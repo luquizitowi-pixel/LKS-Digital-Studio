@@ -1,0 +1,81 @@
+'use strict';
+/**
+ * POST /api/contact — recebe o formulário e encaminha ao Formspree no servidor.
+ *
+ * Variáveis de ambiente:
+ *   FORMSPREE_FORM_ID  (obrigatória p/ o formulário) ID do seu formulário no Formspree
+ *   ALLOWED_ORIGINS    (opcional)
+ *   FORMSPREE_BASE_URL (opcional) sobrescreve https://formspree.io/f (usado nos testes)
+ */
+const S = require('./_lib/security');
+
+const SERVICES = [
+  'Site institucional', 'Landing page', 'Identidade visual',
+  'Design e comunicação visual', 'Atendimento com IA', 'Ainda não sei',
+];
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+
+module.exports = async function handler(req, res) {
+  S.setCommonHeaders(res);
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return S.sendError(res, 405, 'method_not_allowed', 'Método não permitido.');
+  }
+  if (!S.originAllowed(req)) return S.sendError(res, 403, 'forbidden_origin', 'Origem não autorizada.');
+  if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) {
+    return S.sendError(res, 415, 'unsupported_media_type', 'Envie os dados em JSON.');
+  }
+
+  const ip = S.clientIp(req);
+  const rl = S.rateLimit(`contact:${ip}`, { max: 5, windowMs: 60 * 60 * 1000 });
+  if (!rl.ok) {
+    return S.sendError(res, 429, 'rate_limited', 'Muitos envios. Tente novamente mais tarde.', { retryAfter: rl.retryAfter });
+  }
+
+  const body = S.readJsonBody(req);
+  if (!body) return S.sendError(res, 400, 'invalid_body', 'Corpo da requisição inválido.');
+
+  // Campo isca (honeypot): robôs costumam preenchê-lo. Finge sucesso e descarta.
+  if (typeof body.website === 'string' && body.website.trim() !== '') {
+    return res.status(200).json({ ok: true });
+  }
+
+  const name = S.clean(body.name || '');
+  const email = S.clean(body.email || '');
+  const service = S.clean(body.service || '');
+  const message = S.clean(body.message || '');
+  const fields = {};
+  if (name.length < 2 || name.length > 120) fields.name = 'Informe seu nome.';
+  if (!EMAIL_RE.test(email) || email.length > 254) fields.email = 'Informe um e-mail válido.';
+  if (!SERVICES.includes(service)) fields.service = 'Escolha um serviço.';
+  if (message.length < 10 || message.length > 3000) fields.message = 'Descreva o projeto com pelo menos 10 caracteres.';
+  if (Object.keys(fields).length) {
+    return res.status(400).json({ error: { code: 'validation', message: 'Revise os campos.', fields } });
+  }
+
+  const formId = process.env.FORMSPREE_FORM_ID;
+  if (!formId || !/^[A-Za-z0-9]+$/.test(formId)) {
+    return S.sendError(res, 503, 'not_configured', 'O envio por formulário está indisponível no momento.');
+  }
+  const base = process.env.FORMSPREE_BASE_URL || 'https://formspree.io/f';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const r = await fetch(`${base}/${formId}`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ name, email, service, message, _subject: `Novo contato pelo site — ${service}` }),
+    });
+    if (!r.ok) {
+      console.error('[contact] Formspree status', r.status);
+      return S.sendError(res, 502, 'upstream_error', 'Não foi possível enviar agora.');
+    }
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    console.error('[contact] falha:', err && err.name);
+    return S.sendError(res, 502, 'upstream_unreachable', 'Não foi possível enviar agora.');
+  } finally {
+    clearTimeout(timer);
+  }
+};

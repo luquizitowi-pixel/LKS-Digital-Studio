@@ -1,0 +1,4 @@
+/* Sem JavaScript: mostra todas as áreas em sequência e esconde recursos que dependem de JS. */
+#intro, .menu-toggle, .ias-app, .solution-tabs { display: none !important; }
+.view { display: block !important; }
+.view[hidden] { display: block !important; }

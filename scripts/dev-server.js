@@ -1,0 +1,62 @@
+'use strict';
+/**
+ * Servidor local para desenvolvimento e testes (sem dependências).
+ * Serve os arquivos estáticos e executa as funções de /api como na Vercel.
+ * Uso: node scripts/dev-server.js [porta]
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json',
+};
+const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
+const globalHeaders = (vercelCfg.headers.find((h) => h.source === '/(.*)') || { headers: [] }).headers;
+const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js' };
+
+function start(port = 3000) {
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    if (ROUTES[url.pathname]) {
+      const chunks = [];
+      let size = 0;
+      req.on('data', (c) => { size += c.length; if (size > 64 * 1024) req.destroy(); else chunks.push(c); });
+      req.on('end', async () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        if (String(req.headers['content-type'] || '').includes('application/json')) {
+          try { req.body = raw ? JSON.parse(raw) : undefined; } catch (_) { req.body = raw; }
+        }
+        res.status = (code) => { res.statusCode = code; return res; };
+        res.json = (obj) => { if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); };
+        try { await require(ROUTES[url.pathname])(req, res); }
+        catch (e) { console.error(e); res.statusCode = 500; res.end('{"error":{"code":"internal","message":"Erro interno."}}'); }
+      });
+      return;
+    }
+    let p = decodeURIComponent(url.pathname);
+    if (p === '/' ) p = '/index.html';
+    const file = path.join(ROOT, p);
+    if (!file.startsWith(ROOT) || /(^|[\\/])(api|scripts|tests|node_modules|\.)/.test(path.relative(ROOT, file))) {
+      res.statusCode = 404; return res.end('Não encontrado');
+    }
+    fs.readFile(file, (err, data) => {
+      if (err) { res.statusCode = 404; return res.end('Não encontrado'); }
+      globalHeaders.forEach((h) => res.setHeader(h.key, h.value));
+      res.setHeader('Content-Type', MIME[path.extname(file)] || 'application/octet-stream');
+      res.end(data);
+    });
+  });
+  return new Promise((resolve) => server.listen(port, () => resolve(server)));
+}
+
+if (require.main === module) {
+  const port = Number(process.argv[2]) || 3000;
+  start(port).then(() => console.log(`LKS Digital Studio em http://localhost:${port}`));
+}
+module.exports = { start };

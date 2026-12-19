@@ -1,0 +1,88 @@
+# LKS Digital Studio — site oficial
+
+Site com abertura cinematográfica, seis áreas (Início, Estúdio, Serviços, Soluções, **IAs da LKS** e Contato), WhatsApp integrado, formulário e central de três assistentes de inteligência artificial com backend serverless.
+
+- Localização: Bauru, São Paulo, Brasil
+- WhatsApp oficial: +55 14 99104-7184 (`https://wa.me/5514991047184`)
+
+## Estrutura
+
+```
+LKS-Digital-Studio/
+├── index.html              página única com todas as áreas (navegação por #hash)
+├── css/styles.css          estilos (preto, prata, geometria angular)
+├── js/
+│   ├── boot.js             decide se a abertura aparece (1x por sessão)
+│   ├── config.js           número e mensagem do WhatsApp (públicos)
+│   ├── app.js              navegação, abertura, soluções, formulário
+│   └── chat.js             interface das IAs
+├── api/                    funções serverless (rodam só no servidor)
+│   ├── chat.js             POST /api/chat → IAs
+│   ├── contact.js          POST /api/contact → Formspree
+│   └── _lib/               personalidades das IAs e utilitários de segurança
+├── assets/                 logo-lks.png, argola-lks.png/.webp, favicon.png, og.jpg, fontes Inter
+├── scripts/                dev-server.js (servidor local) e set-domain.js (SEO)
+├── tests/                  testes da API (Node) e de navegador (Playwright)
+├── vercel.json             cabeçalhos de segurança (CSP etc.) e cache
+├── .env.example            variáveis de ambiente
+└── robots.txt, site.webmanifest, 404.html
+```
+
+Não há bibliotecas externas no navegador: HTML, CSS e JavaScript puros, e fonte Inter hospedada no próprio site.
+
+## Publicar na Vercel (recomendado)
+
+A Vercel hospeda os arquivos estáticos e executa a pasta `api/` como funções serverless, sem configuração extra.
+
+1. Crie uma conta em vercel.com e um repositório no GitHub com o conteúdo desta pasta (ou use a Vercel CLI: `npx vercel` dentro da pasta).
+2. Na Vercel: **Add New → Project**, importe o repositório. Framework: *Other*. Não precisa de comando de build.
+3. Em **Settings → Environment Variables**, cadastre:
+
+   | Variável | Obrigatória | Para quê |
+   |---|---|---|
+   | `ANTHROPIC_API_KEY` | sim, para as IAs | Chave da API da Anthropic (console.anthropic.com). Fica só no servidor. |
+   | `FORMSPREE_FORM_ID` | sim, para o formulário | Crie um formulário em formspree.io e copie só o código final de `https://formspree.io/f/CODIGO`. |
+   | `ALLOWED_ORIGINS` | recomendada | Seu domínio, ex.: `https://www.seudominio.com.br` (bloqueia o uso da API por outros sites). |
+   | `LKS_AI_MODEL` | não | Modelo das IAs. Padrão: `claude-haiku-5-5`. |
+
+4. Faça o deploy (**Redeploy** depois de cadastrar variáveis).
+5. Em **Settings → Domains**, conecte seu domínio.
+6. Rode, na sua máquina, `node scripts/set-domain.js https://www.seudominio.com.br`, publique de novo e pronto: isso ajusta canonical, `og:url`, imagem de compartilhamento absoluta e cria o `sitemap.xml`.
+
+Sem `ANTHROPIC_API_KEY`, o chat mostra um aviso e leva o visitante ao WhatsApp. Sem `FORMSPREE_FORM_ID`, o formulário faz o mesmo: o botão "Enviar pelo WhatsApp" continua funcionando em todos os casos.
+
+> A Vercel cobra por uso conforme o plano, e a Anthropic cobra por uso da API. Defina um limite de gastos nos dois painéis.
+
+## Rodar no computador
+
+Requer Node 18 ou superior. Sem instalar nada:
+
+```
+node scripts/dev-server.js          # abre em http://localhost:3000
+```
+
+Para testar as IAs de verdade localmente, exporte as variáveis antes (`ANTHROPIC_API_KEY=... node scripts/dev-server.js`).
+
+## Testes
+
+```
+node tests/api.test.js                      # 29 testes da API (provedor de IA simulado)
+node tests/e2e-servers.js &                 # sobe o site + provedores simulados
+python3 tests/e2e.py                        # testes de navegador (precisa de: pip install playwright && playwright install chromium)
+```
+
+Os testes usam um provedor de IA **simulado**. A conversa com a IA real só funciona depois que você cadastra a sua chave.
+
+## Como as IAs funcionam
+
+- O navegador envia a conversa para `/api/chat`; o servidor valida (assistente, papéis, tamanho, quantidade de mensagens), limita requisições por IP, anexa as instruções oficiais da LKS e chama a API da Anthropic. A chave nunca vai para o navegador.
+- Instruções das três IAs: `api/_lib/assistants.js`. Elas foram configuradas para não inventar preços, prazos, clientes, trabalhos ou promessas, e para encaminhar propostas ao WhatsApp. Edite esse arquivo para ajustar o tom ou acrescentar informações oficiais.
+- O controle de requisições em memória é "melhor esforço" em ambiente serverless. Para limite rígido, ative também o firewall/rate limit da hospedagem.
+- Nenhuma conversa é gravada pela LKS. O histórico fica no `sessionStorage` do visitante, durante a sessão.
+
+## Editar conteúdo
+
+- Textos, serviços e soluções: `index.html`.
+- Número e mensagem do WhatsApp: `js/config.js` (e os links estáticos do `index.html`; os botões são reescritos pelo JavaScript ao carregar).
+- Serviços do formulário: `index.html` (lista do `<select>`) e `SERVICES` em `api/contact.js`.
+- Textos legais: seções `#privacidade`, `#termos`, `#cookies` e `#direitos` do `index.html`. Se adicionar novos recursos (análise de acesso, cookies, etc.), atualize esses textos.
