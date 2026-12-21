@@ -1,0 +1,6 @@
+.nav-account{display:none}
+@media (max-width:820px){
+.nav-account{display:list-item}
+.account-trigger{margin-left:auto;margin-right:10px}
+html.menu-open .account-trigger{display:none}
+}

@@ -1,0 +1,5 @@
+.view.is-active{animation:lks-view .35s ease}
+@keyframes lks-view{from{opacity:0}}
+.btn,.main-nav a,.acc-tabs button{transition:transform .15s ease,background-color .2s,border-color .2s,color .2s,filter .2s}
+.btn:active:not(:disabled),.acc-tabs button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.view.is-active{animation:none}.btn,.acc-tabs button{transition:none}}

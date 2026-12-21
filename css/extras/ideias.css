@@ -1,0 +1,3 @@
+.lks-ideas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.lks-ideas button{min-height:40px;padding:8px 14px;background:none;border:1px solid var(--line);color:var(--ink-2);font:inherit;font-size:.82rem;cursor:pointer}
+.lks-ideas button:hover{border-color:#fff;color:#fff}

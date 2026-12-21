@@ -1,15 +1,15 @@
-/* LKS Digital Studio — navegação, abertura, WhatsApp, soluções e formulário. */
+/* LKS Digital Studio — navegação, abertura, soluções e formulário. */
 (function () {
   'use strict';
   var LKS = window.LKS;
   var root = document.documentElement;
-  var VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'contato', 'privacidade', 'termos', 'cookies', 'direitos'];
-  var TAB_VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'contato'];
+  var VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato', 'conta', 'privacidade', 'termos', 'cookies', 'direitos'];
+  var TAB_VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato'];
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 
   /* ---------- WhatsApp ---------- */
-  function wa(message) { return LKS.waLink(message); }
+  function wa(message) { return '#contato'; }
   function setupWhatsApp() {
     $$('[data-wa="default"]').forEach(function (a) { a.href = wa(); });
     $$('[data-wa-service]').forEach(function (a) {
@@ -169,14 +169,8 @@
       status.textContent = '';
       if (typeof html === 'string') status.textContent = html; else status.appendChild(html);
     }
-    function errorWithWhatsApp(text, v) {
-      var frag = document.createDocumentFragment();
-      frag.appendChild(document.createTextNode(text + ' '));
-      var a = document.createElement('a');
-      a.href = wa(waText(v)); a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.textContent = 'Enviar esta mensagem pelo WhatsApp';
-      frag.appendChild(a); frag.appendChild(document.createTextNode('.'));
-      return frag;
+    function errorWithWhatsApp(text) {
+      return text.replace(/ ou$/, '.') + ' Sua mensagem continua no formulário.';
     }
 
     Object.keys(fields).forEach(function (k) {

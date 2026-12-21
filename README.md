@@ -3,7 +3,6 @@
 Site com abertura cinematográfica, seis áreas (Início, Estúdio, Serviços, Soluções, **IAs da LKS** e Contato), WhatsApp integrado, formulário e central de três assistentes de inteligência artificial com backend serverless.
 
 - Localização: Bauru, São Paulo, Brasil
-- WhatsApp oficial: +55 14 99104-7184 (`https://wa.me/5514991047184`)
 
 ## Estrutura
 

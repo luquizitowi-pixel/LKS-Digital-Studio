@@ -84,7 +84,7 @@ module.exports = async function handler(req, res) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return S.sendError(res, 503, 'not_configured',
-      `O atendimento por IA está indisponível no momento. Fale com a equipe pelo WhatsApp: ${WHATSAPP_LINK}`);
+      `O atendimento por IA está indisponível no momento. Fale com a equipe pelo formulário de contato: ${WHATSAPP_LINK}`);
   }
 
   const url = process.env.ANTHROPIC_API_URL || 'https://api.anthropic.com/v1/messages';
@@ -109,7 +109,7 @@ module.exports = async function handler(req, res) {
       console.error('[chat] erro do provedor de IA, status', upstream.status);
       const code = upstream.status === 429 ? 'upstream_busy' : 'upstream_error';
       return S.sendError(res, 502, code,
-        'A IA não conseguiu responder agora. Tente novamente ou fale com a equipe pelo WhatsApp.');
+        'A IA não conseguiu responder agora. Tente novamente ou fale com a equipe pelo formulário de contato.');
     }
 
     const data = await upstream.json();
@@ -124,7 +124,7 @@ module.exports = async function handler(req, res) {
     console.error('[chat] falha na chamada à IA:', err && err.name);
     const timeout = err && err.name === 'AbortError';
     return S.sendError(res, timeout ? 504 : 502, timeout ? 'upstream_timeout' : 'upstream_unreachable',
-      'A IA demorou para responder. Tente novamente ou fale com a equipe pelo WhatsApp.');
+      'A IA demorou para responder. Tente novamente ou fale com a equipe pelo formulário de contato.');
   } finally {
     clearTimeout(timer);
   }

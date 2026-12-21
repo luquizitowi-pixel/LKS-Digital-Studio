@@ -24,7 +24,7 @@ async function t(name, fn) {
   delete process.env.ANTHROPIC_API_KEY;
   await t('sem chave configurada -> 503 not_configured com link do WhatsApp', async () => {
     const r = await post('/api/chat', { assistant: 'web', messages: [msg('Oi')] });
-    const j = await r.json(); assert.equal(r.status, 503); assert.equal(j.error.code, 'not_configured'); assert(j.error.message.includes('wa.me/5514991047184'));
+    const j = await r.json(); assert.equal(r.status, 503); assert.equal(j.error.code, 'not_configured'); assert(j.error.message.includes('#contato'));
   });
   process.env.ANTHROPIC_API_KEY = 'chave-de-teste';
   for (const a of ['atendimento', 'web', 'criativa']) {
@@ -34,7 +34,7 @@ async function t(name, fn) {
       const j = await r.json(); assert.equal(r.status, 200); assert(j.reply.includes('Quero um site')); assert.equal(j.assistant, a);
       const call = up.state.chatCalls[0];
       assert.equal(call.headers['x-api-key'], 'chave-de-teste');
-      assert(call.body.system.includes('Bauru') && call.body.system.includes('5514991047184'));
+      assert(call.body.system.includes('Bauru') && call.body.system.includes('#contato'));
       assert(!JSON.stringify(j).includes('chave-de-teste'));
     });
   }
@@ -84,6 +84,101 @@ async function t(name, fn) {
     const bad = await post('/api/chat', { assistant: 'web', messages: [msg('oi')] }, { origin: 'https://outro.com' });
     const ok = await post('/api/chat', { assistant: 'web', messages: [msg('oi')] }, { origin: 'https://lks.exemplo.com.br' });
     delete process.env.ALLOWED_ORIGINS; assert.equal(bad.status, 403); assert.equal(ok.status, 200);
+  });
+
+
+  console.log('\n/api/builder');
+  const projectPrompt = 'Quero um site profissional para minha empresa de tecnologia.';
+
+  await t('sem chave configurada -> 503 not_configured', async () => {
+    const oldKey = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    try {
+      const r = await post('/api/builder', { prompt: projectPrompt });
+      const j = await r.json();
+      assert.equal(r.status, 503);
+      assert.equal(j.error.code, 'not_configured');
+    } finally {
+      if (oldKey === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = oldKey;
+    }
+  });
+
+  await t('gera projeto estruturado e mantém a chave no servidor', async () => {
+    up.state.chatCalls.length = 0;
+    up.state.mode = 'ok';
+    const r = await post('/api/builder', { prompt: projectPrompt });
+    const j = await r.json();
+
+    assert.equal(r.status, 200);
+    assert.equal(j.project.title, 'Site de teste');
+    assert.equal(j.project.theme, 'dark');
+    assert.equal(j.project.sections[0].type, 'hero');
+
+    const call = up.state.chatCalls[0];
+    assert.equal(call.headers['x-api-key'], 'chave-de-teste');
+    assert(call.body.system.includes('LKS Builder'));
+    assert(!JSON.stringify(j).includes('chave-de-teste'));
+  });
+
+  await t('GET -> 405', async () => {
+    const r = await fetch(B + '/api/builder');
+    assert.equal(r.status, 405);
+  });
+
+  await t('content-type errado -> 415', async () => {
+    const r = await fetch(B + '/api/builder', {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'x'
+    });
+    assert.equal(r.status, 415);
+  });
+
+  await t('JSON inválido -> 400', async () => {
+    const r = await post('/api/builder', '{quebrado');
+    assert.equal(r.status, 400);
+  });
+
+  await t('descrição curta -> 400', async () => {
+    const r = await post('/api/builder', { prompt: 'Site' });
+    assert.equal((await r.json()).error.code, 'prompt_too_short');
+  });
+
+  await t('descrição acima de 3000 caracteres -> 400', async () => {
+    const r = await post('/api/builder', { prompt: 'a'.repeat(3001) });
+    assert.equal((await r.json()).error.code, 'prompt_too_long');
+  });
+
+  await t('resposta que não é JSON -> 502', async () => {
+    up.state.mode = 'invalid-json';
+    const r = await post('/api/builder', { prompt: projectPrompt });
+    assert.equal((await r.json()).error.code, 'invalid_generation');
+    up.state.mode = 'ok';
+  });
+
+  await t('projeto com estrutura inválida -> 502', async () => {
+    up.state.mode = 'invalid-project';
+    const r = await post('/api/builder', { prompt: projectPrompt });
+    assert.equal((await r.json()).error.code, 'invalid_generation');
+    up.state.mode = 'ok';
+  });
+
+  await t('erro 500 do provedor -> 502', async () => {
+    up.state.mode = 'fail';
+    const r = await post('/api/builder', { prompt: projectPrompt });
+    assert.equal((await r.json()).error.code, 'upstream_error');
+    up.state.mode = 'ok';
+  });
+
+  await t('limite de gerações -> 429 com Retry-After', async () => {
+    let last;
+    for (let i = 0; i < 4; i++) {
+      last = await post('/api/builder', { prompt: projectPrompt });
+    }
+    assert.equal(last.status, 429);
+    assert(last.headers.get('retry-after'));
+    up.state.mode = 'ok';
   });
 
   console.log('\n/api/contact');

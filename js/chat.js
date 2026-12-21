@@ -93,8 +93,8 @@
     d.className = 'msg msg-note'; d.setAttribute('data-role', 'note');
     d.appendChild(document.createTextNode(text + ' '));
     var a = document.createElement('a');
-    a.href = LKS.waLink(); a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.textContent = 'Continuar a conversa com a equipe pelo WhatsApp';
+    a.href = '#contato';
+    a.textContent = 'Falar com a equipe pelo formulário';
     d.appendChild(a); d.appendChild(document.createTextNode('.'));
     log.appendChild(d); scrollDown();
   }

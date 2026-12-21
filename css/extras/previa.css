@@ -1,0 +1,20 @@
+.lks-preview-actions{position:relative;display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;grid-column:1/-1}
+.lks-preview-actions[hidden]{display:none}
+.lks-preview-actions>.btn{flex:1 1 130px}
+.lks-preview-actions>.lks-dots{flex:0 0 52px;font-size:1.3rem}
+.lks-preview-actions p{width:100%;margin:0;color:var(--ink-3);font-size:.9rem}
+.lks-menu{position:absolute;right:0;top:100%;z-index:20;display:grid;min-width:230px;background:#000;border:1px solid var(--line)}
+.lks-menu[hidden]{display:none}
+.lks-menu button{padding:14px 16px;text-align:left;background:none;border:0;color:#fff;font:inherit;cursor:pointer}
+.builder-preview{overflow-wrap:anywhere}
+.lks-editing [contenteditable]{outline:1px dashed #9aa1aa;outline-offset:3px}
+.lks-plans{grid-column:1/-1;margin-top:28px}
+.lks-plans dl{margin:0 0 12px}
+.lks-plans dl div{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line-2)}
+.lks-plans dd{margin:0;text-align:right;font-weight:500;white-space:nowrap}
+.lks-plans p{color:var(--ink-3);font-size:.85rem}
+.lks-pix{grid-column:1/-1;display:grid;gap:12px;margin-top:20px;scroll-margin-top:90px}
+.lks-pix[hidden]{display:none}
+.lks-pix canvas{width:min(260px,100%);justify-self:center}
+.lks-pix textarea{width:100%;background:#000;color:#fff;border:1px solid var(--line);padding:10px;word-break:break-all}
+.lks-buy{display:grid;gap:10px}
