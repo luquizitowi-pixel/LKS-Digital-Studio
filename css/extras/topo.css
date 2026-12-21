@@ -1,4 +1,0 @@
-.lks-progress{position:fixed;top:0;left:0;width:100%;height:2px;z-index:120;background:var(--silver);transform-origin:left;transform:scaleX(0);pointer-events:none}
-.lks-top{position:fixed;z-index:90;right:22px;bottom:92px;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#000;color:#fff;display:grid;place-items:center;cursor:pointer}
-.lks-top[hidden],.menu-open .lks-top,.intro-active .lks-top,.view-ias .lks-top,.view-ias .lks-progress{display:none}
-.lks-top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5}
