@@ -1,0 +1,111 @@
+'use strict';
+/**
+ * Ambiente de homologação local, com serviços de verdade: PostgreSQL, login do Supabase (GoTrue) e PostgREST.
+ * Começa com o esquema que está hoje no Supabase da LKS e aplica as migrações novas por cima.
+ * Cada execução usa um banco novo, em portas e pasta próprias, e apaga tudo no fim.
+ */
+const { spawn, execFileSync } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const http = require('http');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '../..');
+const BIN = process.env.LKS_SERVICOS || path.join(os.homedir(), '.cache/lks-servicos');
+const SECRET = 'segredo-jwt-so-dos-testes-com-32-letras-ou-mais';
+const MIGRATIONS = fs.readdirSync(path.join(ROOT, 'supabase/migrations')).filter((f) => f > '002').sort();
+
+const b64 = (v) => Buffer.from(v).toString('base64url');
+function jwt(claims) {
+  const body = `${b64('{"alg":"HS256","typ":"JWT"}')}.${b64(JSON.stringify({ iss: 'teste', exp: Math.floor(Date.now() / 1000) + 86400, ...claims }))}`;
+  return `${body}.${crypto.createHmac('sha256', SECRET).update(body).digest('base64url')}`;
+}
+const freePort = () => new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function ready(check, what) {
+  for (let i = 0; i < 300; i++) { try { if (await check()) return; } catch (_) { /* ainda subindo */ } await sleep(50); }
+  throw new Error(`${what} não subiu`);
+}
+
+async function start() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-amb-')), stops = [];
+  const pgBin = execFileSync('sh', ['-c', 'ls -d /usr/lib/postgresql/*/bin 2>/dev/null | tail -1 || dirname "$(command -v initdb)"'], { encoding: 'utf8' }).trim();
+  const root = process.getuid && process.getuid() === 0; /* o PostgreSQL se recusa a rodar como root */
+  if (root) { execFileSync('chown', ['postgres', dir]); fs.chmodSync(dir, 0o755); }
+  const user = root ? { uid: Number(execFileSync('id', ['-u', 'postgres'])), gid: Number(execFileSync('id', ['-g', 'postgres'])) } : {};
+  const [pg, auth, rest] = await Promise.all([freePort(), freePort(), freePort()]);
+  execFileSync(`${pgBin}/initdb`, ['-D', `${dir}/db`, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C.UTF-8', '--no-sync'], { ...user, stdio: 'ignore' });
+  const run = (file, args, opts = {}) => {
+    const log = fs.openSync(`${dir}/${path.basename(file)}.log`, 'a');
+    const child = spawn(file, args, { stdio: ['ignore', log, log], ...opts });
+    stops.push(() => new Promise((r) => { if (child.exitCode !== null) return r(); child.once('exit', r); child.kill('SIGINT'); }));
+    return child;
+  };
+  run(`${pgBin}/postgres`, ['-D', `${dir}/db`, '-p', pg, '-k', dir, '-c', 'listen_addresses=127.0.0.1', '-c', 'fsync=off'], user);
+  const sql = (text, extra = []) => execFileSync('psql', ['-h', '127.0.0.1', '-p', pg, '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', ...extra], { input: text, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+  await ready(() => { sql('select 1'); return true; }, 'PostgreSQL');
+  sql(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+    create role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;
+    create role supabase_auth_admin login createrole; create schema auth authorization supabase_auth_admin; alter role supabase_auth_admin set search_path = auth;
+    grant usage on schema public to anon, authenticated, service_role; grant usage on schema auth to anon, authenticated, service_role;
+    grant create on database postgres to supabase_auth_admin;`);
+  run(path.join(BIN, 'auth/auth'), [], { cwd: path.join(BIN, 'auth'), env: {
+    PATH: process.env.PATH, GOTRUE_DB_DRIVER: 'postgres', DATABASE_URL: `postgres://supabase_auth_admin@127.0.0.1:${pg}/postgres`, GOTRUE_DB_MIGRATIONS_PATH: path.join(BIN, 'auth/migrations'),
+    GOTRUE_API_HOST: '127.0.0.1', PORT: String(auth), API_EXTERNAL_URL: `http://127.0.0.1:${auth}`, GOTRUE_SITE_URL: 'http://localhost', GOTRUE_JWT_SECRET: SECRET, GOTRUE_JWT_EXP: '3600',
+    GOTRUE_JWT_AUD: 'authenticated', GOTRUE_JWT_DEFAULT_GROUP_NAME: 'authenticated', GOTRUE_MAILER_AUTOCONFIRM: 'true', GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true',
+  } });
+  await ready(async () => (await fetch(`http://127.0.0.1:${auth}/health`)).ok, 'login (GoTrue)');
+  sql('grant execute on function auth.uid(), auth.role() to anon, authenticated, service_role;');
+  sql(fs.readFileSync(path.join(__dirname, 'banco-atual.sql'), 'utf8'));
+  /* duas vezes: aplicar de novo por engano não pode quebrar */
+  for (let i = 0; i < 2; i++) for (const f of MIGRATIONS) sql(fs.readFileSync(path.join(ROOT, 'supabase/migrations', f), 'utf8'));
+  run(path.join(BIN, 'postgrest'), [], { env: { PATH: process.env.PATH, PGRST_DB_URI: `postgres://authenticator@127.0.0.1:${pg}/postgres`, PGRST_DB_SCHEMAS: 'public', PGRST_DB_ANON_ROLE: 'anon', PGRST_JWT_SECRET: SECRET, PGRST_SERVER_PORT: String(rest), PGRST_SERVER_HOST: '127.0.0.1' } });
+  await ready(async () => (await fetch(`http://127.0.0.1:${rest}/`)).ok, 'PostgREST');
+
+  /* Porta única, como o endereço do projeto no Supabase: /auth/v1 e /rest/v1 */
+  const gate = http.createServer((req, res) => {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*, authorization, apikey, content-type, x-client-info, x-supabase-api-version', 'Access-Control-Allow-Methods': '*' };
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+    const [, area, rest2] = /^\/(auth|rest)\/v1(\/.*)$/.exec(req.url) || [];
+    if (!area) { res.writeHead(404); return res.end(); }
+    const headers = { ...req.headers };
+    if (!headers.authorization && headers.apikey) headers.authorization = `Bearer ${headers.apikey}`;
+    const out = http.request({ host: '127.0.0.1', port: area === 'auth' ? auth : rest, path: rest2, method: req.method, headers, agent: false }, (up) => { res.writeHead(up.statusCode, { ...up.headers, ...cors }); up.pipe(res); });
+    out.on('error', () => { res.writeHead(502); res.end(); });
+    req.pipe(out);
+  });
+  await new Promise((r) => gate.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${gate.address().port}`, anon = jwt({ role: 'anon' }), service = jwt({ role: 'service_role' });
+
+  return {
+    dir, url, anon, service, sql, jwt,
+    one: (text) => JSON.parse(sql(`select row_to_json(t) from (${text}) t`) || 'null'),
+    async signUp(email, password = 'senha-de-teste-1') {
+      const r = await fetch(`${url}/auth/v1/signup`, { method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' }, body: JSON.stringify({ email, password, data: { display_name: email.split('@')[0] } }) });
+      const d = await r.json();
+      if (!d.access_token) throw new Error(JSON.stringify(d));
+      return { id: d.user.id, email, token: d.access_token };
+    },
+    async rest(token, method, where, body) {
+      const r = await fetch(`${url}/rest/v1/${where}`, { method, headers: { apikey: anon, authorization: `Bearer ${token || anon}`, 'content-type': 'application/json', prefer: 'return=representation' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const text = await r.text();
+      return { status: r.status, data: text ? JSON.parse(text) : null };
+    },
+    log: (name) => fs.readFileSync(`${dir}/${name}.log`, 'utf8').slice(-3000),
+    async stop() { gate.closeAllConnections(); gate.close(); for (const s of stops.reverse()) await s(); fs.rmSync(dir, { recursive: true, force: true }); },
+  };
+}
+
+/** Executor simples: guarda o resultado de cada teste e continua depois de uma falha. */
+function runner() {
+  const r = { passed: 0, failed: 0 };
+  r.t = async (name, work) => {
+    try { await work(); r.passed++; console.log('  ok  ', name); }
+    catch (e) { r.failed++; console.log('  FALHA', name, '\n       ', String(e.stack || e).split('\n').slice(0, 8).join('\n        ')); }
+  };
+  r.end = () => { console.log(`${r.passed} passaram, ${r.failed} falharam`); process.exitCode = r.failed ? 1 : 0; };
+  return r;
+}
+module.exports = { start, runner, freePort, sleep, ready };

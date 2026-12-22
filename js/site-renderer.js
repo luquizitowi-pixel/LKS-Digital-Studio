@@ -1,6 +1,9 @@
 /* Desenha os sites criados no LKS Estúdio a partir do projeto validado (js/site-projeto.js).
    Só usa textContent, nomes de listas fixas e cores hexadecimais: nada da IA vira HTML ou CSS. */
-(function () {
+(function (start) {
+  if (typeof module === 'object' && module.exports) module.exports = start; /* servidor: ver api/_lib/montar.js */
+  else start(window, document);
+})(function (window, document) {
   'use strict';
 
   var SVG = 'http://www.w3.org/2000/svg';
@@ -560,4 +563,4 @@
     render: render, summary: summary, loadPhotos: loadPhotos, place: place,
     slots: function () { return current.slots; }, page: function () { return current.page || 0; }, motifs: Object.keys(MOTIFS)
   };
-})();
+});

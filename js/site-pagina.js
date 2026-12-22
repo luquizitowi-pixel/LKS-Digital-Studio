@@ -1,0 +1,63 @@
+/* A página pronta de um site: estilos, comportamento e cabeçalho. Usada pela exportação no navegador e pela publicação no servidor. */
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./site-projeto'));
+  else root.LKS.pagina = make(root.LKS.projeto);
+})(typeof window === 'undefined' ? this : window, function (P) {
+  'use strict';
+
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* Letra inicial do nome nas cores do site, quando não há ícone próprio */
+  function iconSvg(project) {
+    var c = project.design.colors, letter = (project.title.match(/[\p{L}\p{N}]/u) || ['L'])[0].toUpperCase();
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="' + c.primary +
+      '"/><text x="32" y="45" font-family="Arial,sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="' + c.onPrimary + '">' + letter + '</text></svg>';
+  }
+
+  /* Só as letras usadas entram. fonts: regras @font-face, cada uma com o caminho do arquivo. */
+  function styles(design, base, site) {
+    var both = base.match(/@font-face\{[^}]*\}/g).join('\n') + '\n' + site.replace(/\/\*[\s\S]*?\*\//g, '');
+    var own = (both.match(new RegExp('\\.type-' + design.type + '\\{([^}]*)\\}')) || ['', ''])[1];
+    var names = (own.match(/"([^"]+)"/g) || []).map(function (n) { return n.slice(1, -1); });
+    if (own.indexOf('--display') < 0) names.push('Inter Display');
+    if (own.indexOf('--body') < 0) names.push('Inter');
+    var fonts = [], css = both.replace(/@font-face\{[^}]*\}\s*/g, function (rule) {
+      if (names.indexOf(rule.match(/font-family:"([^"]+)"/)[1]) >= 0) fonts.push({ rule: rule.trim(), path: rule.match(/url\("\.\.\/([^"]+)"\)/)[1] });
+      return '';
+    });
+    return {
+      fonts: fonts,
+      css: '\n*,*::before,*::after{box-sizing:border-box}\nhtml{-webkit-text-size-adjust:100%}\nbody{margin:0;-webkit-font-smoothing:antialiased}\nimg{max-width:100%;height:auto;display:block}\nbutton,input,textarea{font:inherit;color:inherit}\nh2,h3,h4{line-height:1.1}\n:focus-visible{outline:2px solid currentColor;outline-offset:3px}\n' +
+        css.trim() + '\n.site{border-radius:0;min-height:100vh;max-width:none}\n'
+    };
+  }
+  function fontRule(font, url) { return font.rule.replace(/url\("[^"]+"\)/, 'url("' + url + '")'); }
+
+  /* Comportamento do site publicado: menu, páginas, formulário e entrada das seções. */
+  var SCRIPT = "(function(){var s=document.querySelector('.site'),q=function(x){return [].slice.call(s.querySelectorAll(x))},t=q('[data-page-link]'),n=q('[data-section]');" +
+    "function page(i){if(t.length<2)return;n.forEach(function(e){e.hidden=Number(e.dataset.page)!==i});t.forEach(function(b,k){if(k===i)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}" +
+    "function hash(){var m=/^#pagina-(\\d+)$/.exec(location.hash);page(m&&t[m[1]-1]?m[1]-1:0)}" +
+    "t.forEach(function(b,i){b.onclick=function(){location.hash='pagina-'+(i+1);scrollTo(0,0)}});window.addEventListener('hashchange',hash);hash();" +
+    "q('[data-go]').forEach(function(b){b.onclick=function(){var e=s.querySelector('[data-type=\"'+b.dataset.go+'\"]');if(!e)return;if(t.length>1){page(Number(e.dataset.page))}" +
+    "e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});" +
+    "q('.site-menu nav').forEach(function(m){m.addEventListener('click',function(){m.parentNode.open=false})});" +
+    "q('.site-form').forEach(function(f){f.onsubmit=function(e){e.preventDefault();var l=['Olá! Vim pelo site.'];[].forEach.call(f.querySelectorAll('[name]'),function(i){var v=i.type==='date'?i.value.split('-').reverse().join('/'):i.value.trim();if(v)l.push(i.name+': '+v)});" +
+    "window.open(f.dataset.to+encodeURIComponent(l.join('\\n')),'_blank','noopener')}});" +
+    "if('IntersectionObserver' in window&&!s.classList.contains('motion-still')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){var o=new IntersectionObserver(function(l){l.forEach(function(x){if(x.isIntersecting){x.target.classList.remove('is-waiting');o.unobserve(x.target)}})},{rootMargin:'0px 0px -8% 0px'});" +
+    "q('.preview-section:not(.site-hero)').forEach(function(e){e.classList.add('is-waiting');o.observe(e)})}})();";
+
+  /* parts.head: estilos e ícone. parts.end: comportamento. */
+  function html(project, body, parts) {
+    var title = P.seoTitle(project), text = P.seoDescription(project), c = project.contact;
+    var data = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: project.title, description: text };
+    if (c.phone || c.whatsapp) data.telephone = '+55' + (c.phone || c.whatsapp);
+    if (c.email) data.email = c.email;
+    if (c.address) data.address = c.address;
+    if (c.instagram) data.sameAs = ['https://www.instagram.com/' + c.instagram];
+    return '<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + esc(title) +
+      '</title>\n<meta name="description" content="' + esc(text) + '">\n<meta property="og:type" content="website">\n<meta property="og:locale" content="pt_BR">\n<meta property="og:title" content="' + esc(title) +
+      '">\n<meta property="og:description" content="' + esc(text) + '">\n<meta name="theme-color" content="' + project.design.colors.primary + '">\n<link rel="icon" href="' + esc(parts.icon) +
+      '">\n<script type="application/ld+json">' + JSON.stringify(data).replace(/</g, '\\u003c') + '</' + 'script>\n' + parts.head + '\n</head>\n<body>\n' + body + '\n' + parts.end + '\n</body>\n</html>\n';
+  }
+  return { esc: esc, iconSvg: iconSvg, styles: styles, fontRule: fontRule, SCRIPT: SCRIPT, html: html };
+});

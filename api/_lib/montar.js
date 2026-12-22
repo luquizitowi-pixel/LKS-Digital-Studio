@@ -1,0 +1,51 @@
+'use strict';
+/**
+ * Transforma um projeto validado nos arquivos finais do site: página, estilos, comportamento, letras, ícone e fotos.
+ * O cliente nunca envia HTML: tudo é desenhado aqui, com o mesmo código da prévia.
+ */
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const P = require('../../js/site-projeto');
+const page = require('../../js/site-pagina');
+const document = require('./dom');
+const { AppError } = require('./plataforma');
+
+/* Caminhos escritos por extenso: a Vercel inclui estes arquivos na função (vercel.json, includeFiles). */
+const ROOT = path.join(__dirname, '..', '..');
+const cache = new Map();
+const file = (name) => { if (!cache.has(name)) cache.set(name, fs.readFileSync(path.join(ROOT, name))); return cache.get(name); };
+let site = null;
+function renderer() {
+  if (!site) { const window = { LKS: { projeto: P } }; require('../../js/site-renderer')(window, document); site = window.LKS.site; }
+  return site;
+}
+const named = (data, ext) => ({ data: Buffer.from(data), name: `${crypto.createHash('sha256').update(data).digest('hex')}.${ext}` });
+
+/** Devolve { index, files: [{ name, data }], assets: [nome das fotos] }. */
+function build(raw) {
+  const project = P.clean(raw);
+  if (!project) throw new AppError('invalid_project');
+  if (!project.sections.some((s) => !s.off)) throw new AppError('empty_site');
+  const photos = [...new Set(P.photos(project))];
+  if (photos.some((v) => !P.isAsset(v))) throw new AppError('photos_not_sent');
+
+  const ready = P.mapPhotos(project, (v) => `/a/${v.slice(4)}`), root = document.createElement('main');
+  renderer().render(root, ready, { detached: true });
+  root.classList.remove('builder-preview');
+  /* A política de segurança do site não aceita estilo dentro da página: as cores vão para o arquivo de estilos. */
+  const colors = root.attributes.get('style');
+  root.removeAttribute('style');
+
+  const look = page.styles(project.design, file('css/styles.css').toString('utf8'), file('css/site.css').toString('utf8'));
+  const fonts = look.fonts.map((f) => ({ font: f, ...named(file(f.path), f.path.split('.').pop()) }));
+  const css = named(`${fonts.map((f) => page.fontRule(f.font, f.name)).join('\n')}${look.css}.site{${colors}}\n`, 'css');
+  const js = named(page.SCRIPT, 'js');
+  const icon = project.icon ? null : named(page.iconSvg(project), 'svg');
+  const html = named(page.html(project, root.outerHTML, {
+    icon: icon ? `/a/${icon.name}` : ready.icon,
+    head: `<link rel="stylesheet" href="/a/${css.name}">`, end: `<script src="/a/${js.name}"></script>`,
+  }), 'html');
+  return { index: html.name, files: [html, css, js, ...(icon ? [icon] : []), ...fonts].map(({ name, data }) => ({ name, data })), assets: photos.map((v) => v.slice(4)) };
+}
+module.exports = { build };

@@ -1,0 +1,29 @@
+'use strict';
+/** Fila da plataforma. O Worker da hospedagem chama a cada minuto; nada aqui depende de uma tela aberta. */
+const S = require('./_lib/security');
+const D = require('./_lib/plataforma');
+const M = require('./_lib/publicacao');
+const H = require('./_lib/hospedagem');
+
+const STEPS = [
+  ['sincronizar', async () => { for (const id of await D.rpc('lks_unsynced')) await M.syncSite(id); }],
+  ['publicar', async (until) => { while (Date.now() < until && await M.next()) { /* próximo da fila */ } }],
+  ['limpar', async () => {
+    await M.cleanup();
+    if (!(await D.rpc('lks_hit', { p_key: 'faxina', p_max: 1, p_seconds: 3600 }))) return;
+    await D.rpc('lks_housekeeping');
+    for (const a of await D.rpc('lks_unused_assets')) await H.dropAsset(a.site, a.name);
+  }],
+];
+module.exports = async function handler(req, res) {
+  S.setCommonHeaders(res);
+  if (req.method !== 'POST') return S.sendError(res, 405, 'method_not_allowed', 'Método não permitido.');
+  if (!D.configured() || !D.env('LKS_CRON_SECRET')) return S.sendError(res, 503, 'not_configured', 'A fila ainda não está configurada.');
+  if (!D.sameSecret(String(req.headers.authorization || '').replace(/^Bearer /, ''), D.env('LKS_CRON_SECRET'))) return S.sendError(res, 401, 'unauthorized', 'Não autorizado.');
+  const until = Date.now() + 25000, done = {};
+  /* Uma etapa com defeito não impede as outras. */
+  for (const [name, work] of STEPS) {
+    try { await work(until); done[name] = 'ok'; } catch (e) { done[name] = e.code || 'erro'; console.error('fila', name, e.code || e.message); }
+  }
+  return res.status(200).json({ ok: Object.values(done).every((v) => v === 'ok'), etapas: done });
+};

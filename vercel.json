@@ -60,6 +60,17 @@
     },
     "api/conversa.js": {
       "maxDuration": 60
+    },
+    "api/projetos.js": {
+      "maxDuration": 60
+    },
+    "api/publicacao.js": {
+      "maxDuration": 60,
+      "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**}"
+    },
+    "api/processar.js": {
+      "maxDuration": 60,
+      "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**}"
     }
   }
 }

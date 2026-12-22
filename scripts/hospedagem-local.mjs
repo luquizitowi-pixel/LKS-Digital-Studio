@@ -57,7 +57,7 @@ export function folderBucket(root) {
 }
 
 export function start({ port, folder, env = {} }) {
-  const all = { BUCKET: folderBucket(folder), ADMIN_HOST: 'hospedagem.localhost', ...env };
+  const all = { BUCKET: folderBucket(folder), ADMIN_HOST: '127.0.0.1', ...env };
   const server = http.createServer(async (req, res) => {
     const chunks = [];
     for await (const c of req) chunks.push(c);
@@ -78,5 +78,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const env = { ADMIN_TOKEN: process.env.LKS_HOSTING_TOKEN, CRON_SECRET: process.env.LKS_CRON_SECRET, LKS_URL: process.env.LKS_PUBLIC_URL };
   await start({ port, folder, env });
   setInterval(() => worker.scheduled({}, env).catch((e) => console.error('fila', e.message)), 60000);
-  console.log(`Hospedagem local em http://hospedagem.localhost:${port}`);
+  console.log(`Hospedagem local em http://127.0.0.1:${port}`);
 }

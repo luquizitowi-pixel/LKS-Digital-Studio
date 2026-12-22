@@ -1,0 +1,73 @@
+'use strict';
+/** Plataforma completa para os testes: banco e login reais, hospedagem no motor da Cloudflare e a API da LKS em um servidor local. */
+const crypto = require('crypto');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const zlib = require('zlib');
+const { start: startDb, freePort } = require('./ambiente');
+const ROOT = path.join(__dirname, '../..');
+const TOKEN = 'token-da-hospedagem-de-teste', CRON = 'segredo-da-fila-de-teste', DOMAIN = 'sites.localhost';
+
+/** PNG válido e diferente para cada cor */
+function png(r, g, b, side = 8) {
+  const crc = (d) => { let c = ~0; for (const x of d) { c ^= x; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; };
+  const part = (type, d) => { const body = Buffer.concat([Buffer.from(type), d]), out = Buffer.alloc(8); out.writeUInt32BE(d.length); out.writeUInt32BE(crc(body), 4); return Buffer.concat([out.subarray(0, 4), body, out.subarray(4)]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(side); head.writeUInt32BE(side, 4); head[8] = 8; head[9] = 2;
+  const rows = Buffer.concat(Array(side).fill(Buffer.concat([Buffer.from([0]), ...Array(side).fill(Buffer.from([r, g, b]))])));
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', zlib.deflateSync(rows)), part('IEND', Buffer.alloc(0))]);
+}
+const project = (title = 'Padaria Sol', extra = {}) => ({
+  title, tagline: 'Pão quente todo dia', design: { style: 'organic', seed: 7, colors: { primary: '#7a3b12', secondary: '#a65e2e', accent: '#d79a2b', background: '#fffaf2', surface: '#f4e6cf' } },
+  contact: { whatsapp: '14999998888' }, pages: [], logo: null, icon: null,
+  sections: [{ type: 'hero', heading: 'Pão fresco em Bauru', body: 'Feito na hora.' }, { type: 'about', heading: 'Sobre nós', body: 'Desde 1990.' }], ...extra,
+});
+
+async function start({ env = {} } = {}) {
+  const db = await startDb(), hosting = await freePort(), stops = [];
+  /* Porta na frente do motor da Cloudflare, para simular queda, lentidão e recusa da hospedagem */
+  const { Miniflare } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
+  const mf = new Miniflare({ modules: true, scriptPath: path.join(ROOT, 'hospedagem/worker.mjs'), modulesRules: [{ type: 'ESModule', include: ['**/*.mjs'] }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: { ADMIN_TOKEN: TOKEN, ADMIN_HOST: '127.0.0.1', USAGE_FLUSH_MS: '300' }, port: 0, host: '127.0.0.1' });
+  const inner = Number((await mf.ready).port), fault = { on: null, calls: 0, log: [] };
+  const front = http.createServer((req, res) => {
+    fault.log.push(`${req.method} ${req.url}`);
+    const act = fault.on && fault.on(req);
+    if (act) { fault.calls++; if (act === 'reset') return req.socket.destroy(); res.writeHead(act); return res.end('{"error":"teste"}'); }
+    const out = http.request({ host: '127.0.0.1', port: inner, method: req.method, path: req.url, headers: req.headers, agent: false }, (up) => { res.writeHead(up.statusCode, up.headers); up.pipe(res); });
+    out.on('error', () => res.destroy());
+    req.pipe(out);
+    return undefined;
+  });
+  await new Promise((r) => { front.listen(hosting, '127.0.0.1', r); });
+  stops.push(async () => { front.closeAllConnections(); front.close(); await mf.dispose(); });
+  const port = await freePort();
+  Object.assign(process.env, {
+    SUPABASE_URL: db.url, SUPABASE_ANON_KEY: db.anon, SUPABASE_SERVICE_ROLE_KEY: db.service, LKS_HOSTING_URL: `http://127.0.0.1:${hosting}`, LKS_HOSTING_TOKEN: TOKEN,
+    LKS_SITES_DOMAIN: DOMAIN, LKS_SITES_URL: `http://{host}:${hosting}`, LKS_SITES_RESOLVE: '127.0.0.1', LKS_CRON_SECRET: CRON, LKS_PUBLIC_URL: `http://localhost:${port}`, LKS_CHECK_MS: '9000', ...env,
+  });
+  const server = await require('../../scripts/dev-server').start(port);
+  stops.push(() => new Promise((r) => { server.closeAllConnections(); server.close(r); }));
+
+  async function api(user, method, route, data) {
+    const get = method === 'GET', r = await fetch(`http://localhost:${port}/api/${route}${get ? `?${new URLSearchParams(data)}` : ''}`, {
+      method, headers: { ...(user ? { Authorization: `Bearer ${user.token}` } : {}), ...(get ? {} : { 'Content-Type': 'application/json' }) }, body: get ? undefined : JSON.stringify(data),
+    });
+    const body = Buffer.from(await r.arrayBuffer());
+    let json = null;
+    try { json = JSON.parse(body.toString()); } catch (_) { /* foto */ }
+    return { status: r.status, json, body, headers: r.headers, code: json && json.error && json.error.code };
+  }
+  const visit = (host, where = '/') => new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: hosting, path: where, agent: false, headers: { Host: `${host}:${hosting}` } }, (res) => { const p = []; res.on('data', (c) => p.push(c)).on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(p).toString() })); }).on('error', reject);
+  });
+  return {
+    db, api, visit, fault, port, hosting, DOMAIN, CRON, mf,
+    host: (slug) => `${slug}.${DOMAIN}`,
+    queue: async (secret = CRON) => { const r = await fetch(`http://localhost:${port}/api/processar`, { method: 'POST', headers: { Authorization: `Bearer ${secret}` } }); return { status: r.status, json: await r.json() }; },
+    /* Atalho só dos testes do motor: marca o plano como pago direto no banco */
+    pay: (id, plan = 'mensal') => db.sql(`update public.lks_sites set status = case when status in ('nao_publicado','aguardando_pagamento') then 'pago' else status end, plan='${plan}', setup_paid_at=now(), paid_until=now()+interval '1 month' where project_id='${id}'`),
+    site: (id) => db.one(`select * from public.lks_sites where project_id='${id}'`),
+    async stop() { for (const s of stops.reverse()) await s(); await db.stop(); },
+  };
+}
+module.exports = { start, project, png, dataUrl: (b) => `data:image/png;base64,${b.toString('base64')}`, sha: (b) => crypto.createHash('sha256').update(b).digest('hex'), ROOT, fs };

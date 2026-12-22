@@ -260,7 +260,22 @@
   const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max) : '');
   const list = (v, max, read) => (Array.isArray(v) ? v : []).slice(0, max).map(read);
   const PHOTO = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-  const ownPhoto = (v) => (typeof v === 'string' && v.length < 4e6 && PHOTO.test(v) ? v : null);
+  /* Foto guardada na conta: "lks:" e o hash do arquivo. O endereço real é montado por quem desenha. */
+  const isAsset = (v) => typeof v === 'string' && /^lks:[0-9a-f]{64}\.(?:jpg|png|webp)$/.test(v);
+  const ownPhoto = (v) => (isAsset(v) || (typeof v === 'string' && v.length < 4e6 && PHOTO.test(v)) ? v : null);
+  /** Cópia do projeto trocando cada foto do cliente pelo que work devolver. */
+  function mapPhotos(project, work) {
+    const out = copy(project), one = (v) => (v ? work(v) : v);
+    out.logo = one(out.logo);
+    out.icon = one(out.icon);
+    out.sections.forEach((s) => { s.img = one(s.img); s.imgs = s.imgs.map(one); });
+    return out;
+  }
+  function photos(project) {
+    const all = [];
+    mapPhotos(project, (v) => { all.push(v); return v; });
+    return all;
+  }
   function stockPhoto(v) {
     if (!isObject(v) || !/^https:\/\/images\.pexels\.com\/[^\s"'<>]+$/.test(v.src) || !/^https:\/\/www\.pexels\.com\/[^\s"'<>]+$/.test(v.link)) return null;
     return { src: v.src, link: v.link, alt: str(v.alt, 160), author: str(v.author, 80) || 'Pexels' };
@@ -473,6 +488,6 @@
   return {
     GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, PALETTE,
     contrast, mix, luminance, buildColors, buildPalette, asPalette, seeded, hash,
-    clean, cleanContact, cleanSection, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review,
+    clean, isAsset, photos, mapPhotos, cleanContact, cleanSection, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review,
   };
 });
