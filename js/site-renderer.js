@@ -8,7 +8,7 @@
   var COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'surfaceText', 'muted',
     'surfaceMuted', 'onPrimary', 'onAccent', 'accentText', 'surfaceAccent', 'gradientEnd'];
   var CHOICES = ['style', 'type', 'hero', 'header', 'buttons', 'cards', 'corners', 'motif', 'motifAlt'];
-  var NAV = { about: 'Sobre', features: 'Destaques', catalog: 'Catálogo', gallery: 'Galeria', contact: 'Contato' };
+  var NAV = { about: 'Sobre', features: 'Destaques', catalog: 'Catálogo', gallery: 'Galeria', faq: 'Dúvidas', contact: 'Contato' };
   var NAME = /^[a-z]{2,20}$/;
 
   function valid(design) {
@@ -134,11 +134,90 @@
     return svg;
   }
 
+  function link(href, label, className) {
+    var node = el('a', className, label);
+    node.href = href;
+    node.target = '_blank';
+    node.rel = 'noopener noreferrer';
+    return node;
+  }
+
+  /* Contatos informados pelo cliente. Os endereços são montados aqui, nunca recebidos prontos. */
+  function readContact(raw) {
+    var c = raw && typeof raw === 'object' ? raw : {}, out = { rows: [] };
+    function str(k) { return typeof c[k] === 'string' ? c[k].trim() : ''; }
+    function phone(v) { return '(' + v.slice(0, 2) + ') ' + v.slice(2, -4) + '-' + v.slice(-4); }
+    function add(label, value, href) { out.rows.push({ label: label, value: value, href: href }); }
+    if (/^\d{10,11}$/.test(str('whatsapp'))) {
+      out.whatsapp = { href: 'https://wa.me/55' + str('whatsapp') };
+      add('WhatsApp', phone(str('whatsapp')), out.whatsapp.href);
+    }
+    if (/^\d{10,11}$/.test(str('phone')) && str('phone') !== str('whatsapp')) add('Telefone', phone(str('phone')), 'tel:+55' + str('phone'));
+    if (str('address')) add('Endereço', str('address'), 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(str('address')));
+    if (str('hours')) add('Horário', str('hours'));
+    if (/^[\w.]{2,30}$/.test(str('instagram'))) add('Instagram', '@' + str('instagram'), 'https://www.instagram.com/' + str('instagram') + '/');
+    if (/^[^\s@?&]+@[^\s@?&]+$/.test(str('email'))) add('E-mail', str('email'), 'mailto:' + str('email'));
+    return out;
+  }
+
+  /* ---------- Fotografias ---------- */
+  var current = { slots: [], credit: null }; /* espaços de imagem do site em tela */
+
+  /* Troca o desenho pela foto só depois de ela carregar: nunca aparece imagem quebrada. */
+  function place(slot, photo) {
+    return new Promise(function (resolve) {
+      var img = el('img', 'site-art site-photo');
+      img.alt = photo.alt || '';
+      img.onerror = function () { resolve(false); };
+      img.onload = function () {
+        slot.node.replaceWith(img);
+        slot.node = img;
+        slot.photo = photo;
+        credits();
+        resolve(true);
+      };
+      img.src = photo.src;
+    });
+  }
+  function credits() {
+    var stock = current.slots.map(function (s) { return s.photo; }).filter(function (p) { return p && p.link; });
+    current.credit.hidden = !stock.length;
+    current.credit.replaceChildren('Fotos ilustrativas do ', link('https://www.pexels.com', 'Pexels'), ': ');
+    stock.forEach(function (p, i) { current.credit.append(i ? ', ' : '', link(p.link, p.author)); });
+  }
+  /* Busca as fotos depois de o site já estar na tela; sem elas, ficam os desenhos. */
+  async function loadPhotos() {
+    var site = current;
+    var wanted = site.slots.filter(function (s) { return s.query; }).slice(0, 12);
+    if (!wanted.length) return 0;
+    try {
+      var response = await fetch('/api/photos', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ queries: wanted.map(function (s) { return s.query; }) })
+      });
+      var data = await response.json();
+      if (!response.ok || site !== current) return 0;
+      var placed = await Promise.all(wanted.map(function (slot, i) {
+        var p = data.photos[i];
+        return p && !slot.photo && /^https:\/\/images\.pexels\.com\//.test(p.src) && /^https:\/\/www\.pexels\.com\//.test(p.link) ? place(slot, p) : false;
+      }));
+      return placed.filter(Boolean).length;
+    } catch (e) { return 0; }
+  }
+
   /* ---------- Site ---------- */
   function render(root, project) {
     var design = project.design, random = seeded(design.seed), targets = {};
+    var contact = readContact(project.contact);
+    var slots = [];
     var second = design.motifAlt; /* as artes alternam entre dois desenhos do mesmo tema */
 
+    /* Desenho que dá lugar a uma fotografia quando ela existir. */
+    function picture(motif, className, query, label) {
+      var node = art(motif, random, className);
+      slots.push({ node: node, query: query || null, label: label });
+      return node;
+    }
     root.replaceChildren();
     root.className = ['builder-preview', 'site', design.dark ? 'is-dark' : 'is-light'].concat(
       CHOICES.map(function (k) { return k + '-' + design[k]; })).join(' ');
@@ -155,7 +234,11 @@
       return button;
     }
     function has(type) { return project.sections.some(function (s) { return s.type === type; }); }
-    var action = has('contact') ? ['contact', 'Entrar em contato'] : has('catalog') ? ['catalog', 'Ver catálogo'] : null;
+    var action = contact.whatsapp ? ['whatsapp', 'Chamar no WhatsApp'] : has('contact') ? ['contact', 'Entrar em contato'] : has('catalog') ? ['catalog', 'Ver catálogo'] : null;
+
+    function callToAction() {
+      return action[0] === 'whatsapp' ? link(contact.whatsapp.href, action[1], 'site-button') : jump(action[0], action[1], 'site-button');
+    }
 
     var header = el('header', 'site-top');
     header.appendChild(el('h2', 'preview-title', project.title));
@@ -178,6 +261,11 @@
       root.appendChild(node);
     });
 
+    var credit = el('small', 'site-credit');
+    credit.hidden = true;
+    root.appendChild(credit);
+    current = { slots: slots, credit: credit };
+
     function heading(value) {
       return el('h3', 'preview-heading' + (value.length > 34 ? ' is-long' : ''), value);
     }
@@ -196,9 +284,9 @@
         copy.appendChild(el('p', 'preview-body', section.body));
         if (section.items && section.items.length) copy.appendChild(list(section.items, 'site-badges'));
       }
-      if (action) copy.appendChild(jump(action[0], action[1], 'site-button'));
+      if (action) copy.appendChild(callToAction());
       var visual = el('div', 'site-visual');
-      visual.appendChild(art(design.motif, random));
+      visual.appendChild(picture(design.motif, '', section && section.photo, 'Capa'));
       node.appendChild(visual);
       node.appendChild(copy);
       return node;
@@ -222,7 +310,7 @@
           items.forEach(function (item, i) {
             var tile = el('div', 'site-tile');
             tile.setAttribute('role', 'listitem');
-            tile.appendChild(art(i % 2 ? second : design.motif, random));
+            tile.appendChild(picture(i % 2 ? second : design.motif, '', section.photos && section.photos[i], item));
             tile.appendChild(el('p', '', item));
             tiles.appendChild(tile);
           });
@@ -231,12 +319,33 @@
       } else if (items.length) {
         node.appendChild(list(items, 'site-items count-' + items.length));
       }
+      if (section.faq) {
+        var faq = el('div', 'site-faq');
+        section.faq.forEach(function (entry) {
+          var pair = el('div');
+          pair.appendChild(el('h4', '', entry.q));
+          pair.appendChild(el('p', '', entry.a));
+          faq.appendChild(pair);
+        });
+        node.appendChild(faq);
+      }
+      if (section.type === 'contact' && contact.rows.length && !targets.contact) {
+        var rows = el('dl', 'site-contact');
+        contact.rows.forEach(function (row) {
+          var pair = el('div'), value = el('dd');
+          value.appendChild(row.href ? link(row.href, row.value) : document.createTextNode(row.value));
+          pair.appendChild(el('dt', '', row.label));
+          pair.appendChild(value);
+          rows.appendChild(pair);
+        });
+        node.appendChild(rows);
+      }
       if (layout === 'panel' || section.type === 'cta') {
         var visual = el('div', 'site-visual');
-        visual.appendChild(art(index % 2 ? design.motif : second, random));
+        visual.appendChild(picture(index % 2 ? design.motif : second, '', section.photo, section.heading));
         node.insertBefore(visual, head);
       }
-      if (section.type === 'cta' && action) head.appendChild(jump(action[0], action[1], 'site-button'));
+      if (section.type === 'cta' && action) head.appendChild(callToAction());
       return node;
     }
     reveal(root);
@@ -263,8 +372,17 @@
     var d = project.design, c = d.colors;
     return 'Identidade: ' + d.label + '; cores ' + [c.primary, c.secondary, c.accent, c.background, c.surface].join(' ') +
       '; ' + CHOICES.slice(1).map(function (k) { return k + ' ' + d[k]; }).join(', ') + '; ângulo ' + d.angle + '; semente ' + d.seed +
-      '; seções ' + project.sections.map(function (s) { return s.type + ' ' + s.layout + '/' + s.tone; }).join(', ') + '.';
+      '; seções ' + project.sections.map(function (s) { return s.type + ' ' + s.layout + '/' + s.tone; }).join(', ') + '.' +
+      readContact(project.contact).rows.map(function (r) { return '\n' + r.label + ': ' + r.value; }).join('') +
+      photoList();
   }
 
-  window.LKS.site = { valid: valid, render: render, summary: summary, motifs: Object.keys(MOTIFS) };
+  function photoList() {
+    var stock = current.slots.filter(function (s) { return s.photo && s.photo.link; });
+    var own = current.slots.filter(function (s) { return s.photo && !s.photo.link; });
+    return (stock.length ? '\nFotos: ' + stock.map(function (s) { return (/(\d+)\/?$/.exec(s.photo.link) || [0, s.photo.link])[1]; }).join(', ') + ' (Pexels)' : '') +
+      (own.length ? '\nFotos próprias do cliente: ' + own.map(function (s) { return s.label; }).join(', ') : '');
+  }
+
+  window.LKS.site = { valid: valid, render: render, summary: summary, loadPhotos: loadPhotos, place: place, slots: function () { return current.slots; }, motifs: Object.keys(MOTIFS) };
 })();

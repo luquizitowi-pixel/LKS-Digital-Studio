@@ -87,6 +87,8 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 
 - Preços de publicação, hospedagem e domínio: `PRECOS` em `js/config.js` (textos e Pix usam os mesmos valores).
 - Identidade visual dos sites do Builder: estilos, composições e paletas de inspiração em `api/_lib/design.js`; desenho em `js/site-renderer.js` e `css/site.css`. As cores são livres: o servidor valida e corrige o contraste.
+- Cores por ramo do Builder: `api/_lib/segments.js`. A paleta da IA que não combina com o ramo é trocada, a menos que o cliente tenha pedido a cor.
+- Fotografias dos sites criados: `api/photos.js` busca no Pexels com `PEXELS_API_KEY`; sem a chave ficam as ilustrações.
 - O deploy só leva o que está liberado no `.vercelignore`; libere ali novos arquivos públicos da raiz.
 - Textos, serviços e soluções: `index.html`.
 - Número e mensagem do WhatsApp: `js/config.js` (e os links estáticos do `index.html`; os botões são reescritos pelo JavaScript ao carregar).

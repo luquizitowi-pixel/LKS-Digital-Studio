@@ -1272,6 +1272,7 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
   var box = make('div', 'lks-preview-actions',
     '<button type="button" class="btn btn-primary" data-a="publicar">Publicar no ar</button>' +
     '<button type="button" class="btn btn-ghost" data-a="editar"></button>' +
+    '<button type="button" class="btn btn-ghost" data-a="fotos" aria-expanded="false">Trocar fotos</button>' +
     '<button type="button" class="btn btn-ghost lks-dots" data-a="mais" aria-label="Mais opções" aria-expanded="false">⋮</button>' +
     '<div class="lks-menu" hidden><button type="button" data-a="codigo">Código-fonte do site</button>' +
     '<button type="button" data-a="copiar">Copiar texto</button>' +
@@ -1298,6 +1299,35 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
     if (b) pagar(OPCOES[b.dataset.opcao]);
   });
 
+  var photos = make('section', 'lks-photos', '<h3>Fotos do site</h3><p>Use as suas fotos. Elas ficam só nesta prévia: ao publicar, a equipe da LKS pede os arquivos.</p><ul></ul><p role="status"></p>');
+  photos.hidden = true;
+  box.after(photos);
+  function listPhotos() {
+    photos.querySelector('ul').replaceChildren.apply(photos.querySelector('ul'), window.LKS.site.slots().map(function (slot) {
+      var row = make('li', '', '<span></span><label class="btn btn-ghost">Escolher foto<input type="file" accept="image/*"></label>');
+      row.firstChild.textContent = slot.label;
+      var input = row.querySelector('input');
+      input.setAttribute('aria-label', 'Escolher foto para ' + slot.label);
+      input.onchange = function () { if (input.files[0]) usePhoto(slot, input.files[0]); };
+      return row;
+    }));
+  }
+  /* reduz a foto no próprio aparelho; nada é enviado */
+  async function usePhoto(slot, file) {
+    var note = photos.querySelector('[role="status"]');
+    note.textContent = 'Preparando a foto...';
+    try {
+      var bitmap = await createImageBitmap(file);
+      var scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      if (!(await window.LKS.site.place(slot, { src: canvas.toDataURL('image/jpeg', 0.84), alt: slot.label }))) throw new Error();
+      note.textContent = 'Foto trocada: ' + slot.label + '.';
+    } catch (e) { note.textContent = 'Não foi possível abrir essa imagem. Use JPG, PNG ou WebP.'; }
+  }
+
   var edit = box.querySelector('[data-a="editar"]');
   var menu = box.querySelector('.lks-menu');
   var more = box.querySelector('[data-a="mais"]');
@@ -1306,10 +1336,10 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
   var used = 0;
   try { used = Number(localStorage.getItem('lksEdicoes')) || 0; } catch (e) {}
 
-  function nodes() { return preview.querySelectorAll('h2,h3,p:not(.preview-brand),li'); }
+  function nodes() { return preview.querySelectorAll('h2,h3,h4,p:not(.preview-brand),li'); }
   function text() { return Array.prototype.map.call(nodes(), function (n) { return n.textContent; }).join('\n'); }
   /* a equipe recebe cores, fontes e composição para publicar o site igual à prévia */
-  function identidade() { return window.LKS.identidade ? '\n' + window.LKS.identidade : ''; }
+  function identidade() { return window.LKS.identidade ? '\n' + window.LKS.identidade() : ''; }
   function label() {
     edit.textContent = editing ? 'Salvar edição' : 'Editar (' + Math.max(LIMITE - used, 0) + ' restantes)';
   }
@@ -1368,7 +1398,7 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
   pix.children[4].onclick = function () { wa('Fiz o Pix: ' + pedido + '.\nNome de quem pagou: \nSite: ' + text().slice(0, 1000) + identidade()); };
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function source() {
-    var body = Array.prototype.map.call(preview.querySelectorAll('h2,h3,p:not(.preview-brand),li'), function (n) {
+    var body = Array.prototype.map.call(preview.querySelectorAll('h2,h3,h4,p:not(.preview-brand),li'), function (n) {
       var tag = n.tagName.toLowerCase();
       return '<' + tag + '>' + esc(n.textContent) + '</' + tag + '>';
     }).join('\n').replace(/(<li>[\s\S]*?<\/li>\n?)+/g, '<ul>\n$&</ul>\n');
@@ -1402,6 +1432,11 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
         msg.textContent = 'Edição salva.';
       } else msg.textContent = 'Nada mudou, nenhuma edição foi gasta.';
     },
+    fotos: function () {
+      photos.hidden = !photos.hidden;
+      box.querySelector('[data-a="fotos"]').setAttribute('aria-expanded', String(!photos.hidden));
+      if (!photos.hidden) listPhotos();
+    },
     mais: function () {
       menu.hidden = !menu.hidden;
       more.setAttribute('aria-expanded', String(!menu.hidden));
@@ -1433,7 +1468,8 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
     box.hidden = preview.hidden || !preview.childElementCount;
     if (editing) lock(false);
     menu.hidden = true;
-    plans.hidden = pix.hidden = true;
+    plans.hidden = pix.hidden = photos.hidden = true;
+    box.querySelector('[data-a="fotos"]').setAttribute('aria-expanded', 'false');
     msg.textContent = '';
     label();
   }

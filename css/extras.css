@@ -169,3 +169,14 @@ html:has(.bchat[open]){overflow:hidden}
 .lks-plans>p{margin-top:14px}
 .lks-link{min-height:44px;background:none;border:0;padding:0 4px;color:#fff;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media (min-width:640px){.lks-buy{grid-template-columns:1fr 1fr}}
+
+/* Troca de fotos na prévia */
+.lks-photos{margin-top:20px;padding:20px;border:1px solid var(--line)}
+.lks-photos[hidden]{display:none}
+.lks-photos p{color:var(--ink-2);font-size:.95rem}
+.lks-photos ul{list-style:none;margin:12px 0;padding:0}
+.lks-photos li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line-2)}
+.lks-photos span{min-width:0;overflow-wrap:anywhere}
+.lks-photos label{position:relative;flex:none;cursor:pointer}
+.lks-photos input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.lks-photos label:focus-within{outline:2px solid #fff;outline-offset:3px}

@@ -1,5 +1,5 @@
 """Construtor, prévia, preços e Pix no navegador. Uso: node tests/e2e-servers.js & python3 tests/e2e_construtor.py"""
-import json, os, re, subprocess, sys, urllib.request
+import base64, json, os, re, subprocess, sys, urllib.request
 from playwright.sync_api import sync_playwright
 
 OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
@@ -31,6 +31,8 @@ def pix_fields(code):
     return out
 
 
+# PNG de 1x1 px, no lugar das fotografias
+PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
 IDEA = 'Quero um site para minha padaria em Bauru.'
 SHOTS = os.environ.get('E2E_SHOTS')
 
@@ -49,7 +51,7 @@ def create(pg):
     """Percorre a conversa pulando as perguntas."""
     pg.fill('#builder-prompt', IDEA)
     pg.click('#builder-start')
-    for text in ['Qual cor', 'catálogo', 'O que mais']:
+    for text in ['Qual cor', 'catálogo', 'O que mais', 'Quais contatos']:
         question(pg, text)
         pg.click('#bchat-options button:has-text("Pular")')
     pg.wait_for_selector('#builder-preview .preview-title')
@@ -60,6 +62,7 @@ with sync_playwright() as p:
     errors = []
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR')
     ctx.set_default_timeout(10000)
+    ctx.route('https://images.pexels.com/**', lambda r: r.fulfill(content_type='image/png', body=PNG))  # o CSP continua valendo
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -84,12 +87,20 @@ with sync_playwright() as p:
     pg.click('#bchat-options button:has-text("Sobre nós")'); pg.click('#bchat-options button:has-text("Galeria")')
     shot(pg, '2-opcoes')
     pg.click('#bchat-options button:has-text("Continuar")')
+    question(pg, 'Quais contatos')
+    pg.fill('#bchat-input', 'Whats (14) 99999-0000, Rua das Flores, 10. Seg a sáb 6h às 20h, insta @padarianova'); pg.keyboard.press('Enter')
     pg.wait_for_selector('#builder-preview .preview-title')
     got = [a['answer'] for a in sent[-1]['answers']]
-    check('respostas digitadas, por botão e múltiplas vão para a IA', got == ['Azul bem escuro', 'Sim', 'Sobre nós, Galeria'], got)
-    check('gera e mostra a prévia', pg.inner_text('.preview-title') == 'Site de teste' and pg.locator('.preview-section').count() == 2)
+    check('respostas digitadas, por botão e múltiplas vão para a IA', got[:3] == ['Azul bem escuro', 'Sim', 'Sobre nós, Galeria'], got)
+    check('gera e mostra a prévia', pg.inner_text('.preview-title') == 'Site de teste' and pg.locator('.preview-section').count() == 4)
     check('identidade e catálogo aparecem no site', pg.evaluate("getComputedStyle(document.getElementById('builder-preview')).backgroundColor") == 'rgb(251, 245, 234)' and pg.locator('.preview-catalog .site-tile').count() == 2)
     check('a IA explica a identidade escolhida', 'pão saindo do forno' in pg.inner_text('#bchat-log'))
+    pg.wait_for_function("document.querySelectorAll('#builder-preview img.site-photo').length === 3")
+    check('fotografias entram no lugar das ilustrações, com crédito', pg.evaluate("[...document.querySelectorAll('#builder-preview img')].every(i => i.naturalWidth > 0)") and 'Pexels' in pg.inner_text('.site-credit'))
+    check('botão do site chama no WhatsApp do cliente', pg.get_attribute('.site-hero .site-button', 'href') == 'https://wa.me/5514999990000')
+    contacts = pg.inner_text('.site-contact')
+    check('mostra endereço, horário e Instagram informados', all(v in contacts for v in ['(14) 99999-0000', 'Rua das Flores, 10', '6h às 20h', '@padarianova']) and '3333' not in contacts, contacts)
+    check('perguntas frequentes aparecem', 'Fazem encomendas?' in pg.inner_text('.site-faq'))
     pg.wait_for_timeout(900)
     before = pg.evaluate("document.querySelector('.preview-catalog').getBoundingClientRect().top")
     pg.click('.site-nav button:has-text("Catálogo")'); pg.wait_for_timeout(900)
@@ -101,6 +112,14 @@ with sync_playwright() as p:
     pg.click('#builder-resume')
     check('"Voltar para a conversa" mantém o site criado', pg.is_visible('.preview-title'))
     pg.click('#bchat-close'); pg.wait_for_timeout(200); pg.click('#builder-resume')
+    pg.click('[data-a="fotos"]')
+    check('lista todos os espaços de foto', pg.locator('.lks-photos li').count() == 3)
+    pg.set_input_files('.lks-photos li:first-child input', {'name': 'minha.png', 'mimeType': 'image/png', 'buffer': PNG})
+    pg.wait_for_selector('.lks-photos [role="status"]:has-text("Foto trocada: Capa")')
+    check('a foto do cliente entra na capa sem sair do aparelho', pg.get_attribute('.site-hero img', 'src').startswith('data:image/jpeg'))
+    pg.set_input_files('.lks-photos li:first-child input', {'name': 'x.png', 'mimeType': 'image/png', 'buffer': b'nada'})
+    pg.wait_for_selector('.lks-photos [role="status"]:has-text("Não foi possível abrir")')
+    check('arquivo inválido mantém a foto anterior', pg.get_attribute('.site-hero img', 'src').startswith('data:image/jpeg'))
     pg.click('[data-a="editar"]')
     pg.fill('.preview-title', 'Padaria Nova')
     pg.click('[data-a="editar"]')
@@ -126,6 +145,7 @@ with sync_playwright() as p:
     check('ir ao formulário fecha a tela cheia', not pg.is_visible('#builder-chat') and pg.is_visible('#view-contato h1'))
     check('"Já paguei" leva pedido e valor ao formulário', 'Mensalidade (R$ 12,00)' in message and 'Padaria Nova' in message, message)
     check('a equipe recebe a identidade visual para publicar igual', 'Identidade: Nature & Organic; cores #4b2e20' in message, message)
+    check('a equipe recebe contatos e fotos usadas', 'WhatsApp: (14) 99999-0000' in message and '(Pexels)' in message and 'Fotos próprias do cliente: Capa' in message, message)
 
     pg.evaluate("localStorage.setItem('lksEdicoes', '5')")
     pg.goto(B + '#builder'); pg.reload()
@@ -142,17 +162,18 @@ with sync_playwright() as p:
     pg.fill('#builder-prompt', IDEA); pg.click('#builder-start')
     question(pg, 'Deseja alguma cor')
     colors = pg.locator('#bchat-options button').all_inner_texts()
-    check('sem perguntas da IA, usa as perguntas padrão com cores sorteadas', 'Pode escolher por mim' in colors and len(colors) >= 6, colors)
+    check('sem perguntas da IA, usa as perguntas padrão com cores sorteadas', 'Pode escolher por mim' in colors and len(colors) >= 4, colors)
+    check('para padaria, só sugere cores que combinam', not re.search('preto|vermelho|roxo', ' '.join(colors), re.I), colors)
     urllib.request.urlopen(MODE + 'fail').read()
     pg.locator('#bchat-options button').first.click()
-    for text in ['sensação', 'catálogo', 'mais alguma coisa']:
+    for text in ['sensação', 'catálogo', 'mais alguma coisa', 'Quais contatos']:
         question(pg, text); pg.click('#bchat-options button:has-text("Pular")')
     pg.wait_for_selector('#bchat-options button:has-text("Tentar de novo")')
     check('falha ao criar mostra aviso', 'Não foi possível gerar' in pg.inner_text('#bchat-log'))
     urllib.request.urlopen(MODE + 'ok').read()
     pg.click('#bchat-options button:has-text("Tentar de novo")')
     pg.wait_for_selector('#builder-preview .preview-title')
-    check('"Tentar de novo" cria o site sem repetir as perguntas', pg.locator('.preview-section').count() == 2)
+    check('"Tentar de novo" cria o site sem repetir as perguntas', pg.locator('.preview-section').count() == 3)
     print('\nIdentidades visuais')
     projects = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures-design.js')]))
     pg.close(); problems = []; looks = set()

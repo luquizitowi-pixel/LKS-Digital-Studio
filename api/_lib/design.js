@@ -6,6 +6,8 @@
  * Nada do que a IA escreve vira CSS: só cores hexadecimais e nomes destas listas.
  */
 
+const { fits } = require('./segments');
+
 /* Cada estilo sugere opções compatíveis, usadas quando a IA omite ou erra um campo. */
 const STYLES = {
   luxury: { label: 'Luxury Premium', type: ['playfair', 'cormorant', 'dmserif'], hero: ['framed', 'split', 'centered'], header: ['center', 'left'], buttons: ['outline', 'square'], cards: ['bordered', 'line'], corners: 'sharp', motif: ['rings', 'facets', 'arcs'] },
@@ -42,6 +44,7 @@ const LAYOUTS = {
   gallery: ['mosaic', 'strip', 'grid'],
   contact: ['split', 'card', 'centered'],
   cta: ['band', 'card', 'split'],
+  faq: ['split', 'grid'],
 };
 
 /* Inspirações: principal, secundária, destaque, fundo, superfície. Nenhuma é padrão. */
@@ -150,10 +153,18 @@ const COLOR_NAMES = [
   ['prat[ae]|prateado|cinza|grafite|pret[oa]|branc[oa]', 215, 0.06],
 ];
 
-/** Primeira cor pedida pelo cliente (nome em português ou #hex), ignorando as recusadas ("sem azul"). */
-function requestedColor(answers) {
-  const said = answers.filter((a) => /\bcor(es)?\b|paleta/i.test(a.question)).map((a) => a.answer).join(' ')
-    .replace(/\b(sem|n[aã]o (quero|gosto de|use)|menos|nada de|evitar?)\s+(?:o |a )?[\p{L}-]+/giu, ' ');
+/** O que o cliente disse sobre cores nas respostas e na descrição, sem o que ele recusou ("sem azul"). */
+const REFUSAL = /(?<!\p{L})(?:sem|nem|n[aã]o (?:quero|gosto de|use|usar?)|menos|nada de|evit(?:e|ar?))\s+(?:o |a |as |os )?(?:cor(?:es)? |tons? |fundo )?[\p{L}-]+(?:\s+(?:e|ou|com)\s+(?:vermelh|pret|escur|fort)\p{L}*)?/giu;
+function colorTalk(answers, brief = '') {
+  const wanted = brief.replace(REFUSAL, ' ').match(/(?<!\p{L})(?:cor|cores|tons?|paleta|fundo)(?!\p{L})[^.!?\n]*/giu) || [];
+  return answers.filter((a) => /\bcor(es)?\b|paleta/i.test(a.question)).map((a) => a.answer.replace(REFUSAL, ' ')).concat(wanted).join(' ');
+}
+/** O cliente pediu um clima escuro ou forte? Então o ramo não limita as cores. */
+const wantsIntensity = (talk) => /(?<!\p{L})(escur|dark|fort|viv|vibrant|neon|intens)\p{L}*/iu.test(talk);
+
+/** Primeira cor pedida pelo cliente (nome em português ou #hex). */
+function requestedColor(answers, brief) {
+  const said = colorTalk(answers, brief);
   const hex = /#[0-9a-f]{6}\b/i.exec(said);
   if (hex) return { hex: hex[0].toLowerCase() };
   let first = null;
@@ -176,7 +187,7 @@ function seeded(seed) {
 }
 const pick = (list, random) => list[Math.floor(random() * list.length)];
 
-function fallbackPalette(request, random) {
+function fallbackPalette(request, random, segment) {
   if (request && request.hex) {
     const [r, g, b] = toRgb(request.hex).map((v) => v / 255);
     const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
@@ -184,10 +195,11 @@ function fallbackPalette(request, random) {
     return { ...buildPalette(hue * 60, max ? d / max : 0, random), primary: request.hex };
   }
   if (request) return buildPalette(request.hue, request.saturation, random);
+  if (segment) return asPalette(pick(segment.palettes, random));
   if (random() < 0.5) return buildPalette(random() * 360, 0.45 + random() * 0.45, random);
-  const [, primary, secondary, accent, background, surface] = pick(PALETTES, random);
-  return { primary, secondary, accent, background, surface };
+  return asPalette(pick(PALETTES, random));
 }
+const asPalette = ([name, primary, secondary, accent, background, surface]) => ({ name, primary, secondary, accent, background, surface });
 
 /** Deriva todas as cores de uso. Todo texto fica com contraste de pelo menos 4,5:1. */
 function buildColors(p) {
@@ -222,25 +234,31 @@ function hash(value) {
 /**
  * Transforma a proposta da IA em uma identidade completa e segura.
  * @param raw proposta da IA (pode faltar ou vir errada)
- * @param opts { seedText, answers, concept } — concept já limpo pelo chamador
+ * @param opts { seedText, answers, concept, brief, segment } — concept já limpo; brief é a descrição do cliente
  */
-function sanitizeDesign(raw, { seedText, answers = [], concept = null }) {
+function sanitizeDesign(raw, { seedText, answers = [], concept = null, brief = '', segment = null }) {
   const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const seed = hash(seedText);
   const random = seeded(seed);
   const own = (list, value) => typeof value === 'string' && list.includes(value);
-  const style = own(Object.keys(STYLES), input.style) ? input.style : pick(Object.keys(STYLES), random);
+  const style = own(Object.keys(STYLES), input.style) ? input.style : pick(segment ? segment.styles : Object.keys(STYLES), random);
   const preset = STYLES[style];
 
   const given = input.palette && typeof input.palette === 'object' ? input.palette : {};
   const valid = ['primary', 'secondary', 'accent', 'background', 'surface'].every((k) => typeof given[k] === 'string' && HEX.test(given[k]));
-  const base = valid ? given : fallbackPalette(requestedColor(answers), random);
+  const requested = requestedColor(answers, brief);
+  // Sem pedido do cliente, a paleta da IA precisa combinar com o ramo do negócio.
+  const free = !segment || requested || wantsIntensity(colorTalk(answers, brief));
+  const accepted = valid && (free || fits(segment, given));
+  const base = accepted ? given : fallbackPalette(requested, random, segment);
   const palette = {};
   for (const k of ['primary', 'secondary', 'accent', 'background', 'surface']) palette[k] = base[k].toLowerCase();
-  if (valid && typeof given.text === 'string' && HEX.test(given.text)) palette.text = given.text.toLowerCase();
+  if (accepted && typeof given.text === 'string' && HEX.test(given.text)) palette.text = given.text.toLowerCase();
 
   const design = { style, label: preset.label, seed, colors: buildColors(palette) };
-  if (concept) design.concept = concept;
+  // O conceito escrito pela IA descreve as cores dela: se a paleta mudou, o texto muda junto.
+  if (!accepted && base.name && segment) design.concept = `Escolhi ${base.name}, cores que combinam com ${segment.label}.`;
+  else if (concept) design.concept = concept;
   for (const key of Object.keys(OPTIONS)) {
     const fallback = Array.isArray(preset[key]) ? pick(preset[key], random) : preset[key];
     design[key] = own(OPTIONS[key], input[key]) ? input[key] : fallback;
@@ -269,16 +287,17 @@ function arrangeSections(rawSections, seedText, hero) {
 }
 
 /** Trecho das instruções da IA. As inspirações são sorteadas a cada pedido para não favorecer nenhuma cor. */
-function designPrompt(random = Math.random) {
-  const pool = [...PALETTES];
-  const samples = Array.from({ length: 6 }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]);
+function designPrompt(segment = null, random = Math.random) {
+  const pool = segment ? [...segment.palettes] : [...PALETTES];
+  const samples = Array.from({ length: Math.min(6, pool.length) }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]);
   return [
     'IDENTIDADE VISUAL (campo design): pense como a direção de arte de uma agência. Analise segmento, público, personalidade da marca, produto e a sensação desejada, e crie uma identidade exclusiva para este negócio.',
     'design = {"concept":"...","style":"...","palette":{"primary":"#rrggbb","secondary":"#rrggbb","accent":"#rrggbb","background":"#rrggbb","surface":"#rrggbb","text":"#rrggbb"},"angle":0-360,"type":"...","header":"...","hero":"...","buttons":"...","cards":"...","corners":"...","motif":"..."}',
     'concept: uma frase de até 160 caracteres, em português, dizendo ao cliente por que essa identidade combina com o negócio dele.',
     `style: ${Object.keys(STYLES).map((k) => `${k} (${STYLES[k].label})`).join(', ')}. Os demais campos são livres: combine características de estilos diferentes quando fizer sentido.`,
-    'palette: escolha QUALQUER cor hexadecimal. primary domina, secondary forma o gradiente com ela, accent destaca botões e detalhes, background é o fundo e surface um tom próximo dele para seções alternadas. Fundos claros, escuros ou coloridos são igualmente válidos.',
-    'Se o cliente pediu uma cor, ela deve ser a primary ou dominar a composição, com uma paleta profissional ao redor. Se não pediu, escolha livremente, evitando a cor mais óbvia do segmento e sem repetir sempre preto, roxo ou azul.',
+    'palette: escolha QUALQUER cor hexadecimal. primary domina, secondary forma o gradiente com ela, accent destaca botões e detalhes, background é o fundo e surface um tom próximo dele para seções alternadas. Fundos claros, escuros ou coloridos são válidos quando combinam com o negócio.',
+    'Se o cliente pediu uma cor, ela deve ser a primary ou dominar a composição, com uma paleta profissional ao redor. Se não pediu, escolha as cores que o público espera desse tipo de negócio: comida artesanal, saúde e infantil pedem tons claros e suaves; academia, automotivo e moda jovem aceitam preto e cores fortes.',
+    segment ? `Este negócio é do ramo ${segment.label}. Cores do ramo: ${segment.guide} Só fuja disso se o cliente pedir.` : 'Antes de escolher, imagine três concorrentes de sucesso desse ramo e o que o cliente deles sente ao entrar.',
     `Referências sorteadas só como inspiração, não copie: ${samples.map((p) => `${p[0]} (${p.slice(1).join(' ')})`).join('; ')}.`,
     'type (títulos): playfair, cormorant, fraunces, dmserif e lora são serifadas; grotesk, sora, syne, outfit e inter são modernas; archivo e bebas são de impacto; adventor é geométrica.',
     ...['header', 'hero', 'buttons', 'cards', 'corners', 'motif'].map((k) => `${k}: ${OPTIONS[k].join(', ')}.`),

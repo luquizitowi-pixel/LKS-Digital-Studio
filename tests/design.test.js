@@ -4,6 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const D = require('../api/_lib/design');
+const G = require('../api/_lib/segments');
 
 let passed = 0;
 const t = (name, fn) => { fn(); passed++; console.log('  ok  ', name); };
@@ -84,6 +85,47 @@ t('toda opção oferecida à IA existe no CSS e no renderizador', () => {
   for (const [, preset] of Object.entries(D.STYLES)) {
     for (const k of Object.keys(D.OPTIONS)) for (const o of [].concat(preset[k])) assert(D.OPTIONS[k].includes(o), o);
     assert(preset.motif.length > 1);
+  }
+});
+t('cada ramo é reconhecido na descrição', () => {
+  const cases = { 'Quero um site para minha padaria em Bauru': 'padaria', 'Academia Força Total': 'academia', 'uma loja de roupas femininas': 'moda',
+    'clínica veterinária': 'pet', 'Clínica odontológica': 'saude', 'escritório de advocacia': 'juridico', 'faço bolos sob encomenda': 'confeitaria', 'meu negócio novo': undefined };
+  for (const [said, key] of Object.entries(cases)) assert.equal((G.detectSegment(said) || {}).key, key, said);
+});
+const BLACK_RED = { primary: '#d7182a', secondary: '#ff5340', accent: '#ffd166', background: '#0c0a0a', surface: '#1b1516' };
+const forSegment = (brief, palette, answers = []) => D.sanitizeDesign({ palette, concept: 'Vermelho e preto.' }, { seedText: brief, brief, answers, concept: 'Vermelho e preto.', segment: G.detectSegment(brief) });
+t('padaria não fica preta e vermelha; academia pode', () => {
+  for (let i = 0; i < 40; i++) {
+    const d = forSegment(`Padaria do bairro ${i}`, BLACK_RED);
+    assert(!d.dark && d.colors.background !== BLACK_RED.background);
+    const h = hue(d.colors.primary); assert(h >= 15 && h <= 60, h);
+    assert(/combinam com padaria/.test(d.concept), 'a explicação acompanha a paleta nova');
+  }
+  assert.equal(forSegment('Academia de musculação', BLACK_RED).colors.primary, BLACK_RED.primary);
+  const purple = { primary: '#8b3dff', secondary: '#c04bff', accent: '#e9d8ff', background: '#0b0811', surface: '#181221' };
+  assert.equal(forSegment('Loja de roupas', purple).colors.background, purple.background);
+  assert.notEqual(forSegment('Clínica médica', BLACK_RED).colors.background, BLACK_RED.background);
+});
+t('paleta da IA que combina com o ramo é mantida', () => {
+  const beige = { primary: '#a98459', secondary: '#d8c3a5', accent: '#c98a3c', background: '#ffffff', surface: '#f7f0e6' };
+  const d = forSegment('Padaria', beige);
+  assert.equal(d.colors.primary, beige.primary); assert.equal(d.concept, 'Vermelho e preto.');
+});
+t('a cor pedida pelo cliente vale mais que a do ramo', () => {
+  const ask = [{ question: 'Deseja alguma cor?', answer: 'Preto e vermelho' }];
+  assert.equal(forSegment('Padaria', BLACK_RED, ask).colors.background, BLACK_RED.background);
+  assert.equal(forSegment('Padaria com cores preto e vermelho', BLACK_RED).colors.background, BLACK_RED.background);
+  assert.notEqual(forSegment('Padaria. Não quero cores fortes', BLACK_RED).colors.background, BLACK_RED.background);
+  assert.notEqual(forSegment('Padaria, não quero preto nem vermelho', BLACK_RED).colors.background, BLACK_RED.background);
+  assert.notEqual(forSegment('Padaria, sem fundo preto', BLACK_RED).colors.background, BLACK_RED.background);
+});
+t('toda paleta de ramo respeita as regras do próprio ramo', () => {
+  for (const s of G.SEGMENTS) {
+    for (const [name, primary, secondary, accent, background, surface] of s.palettes) {
+      assert(G.fits(s, { primary, secondary, accent, background, surface }), `${s.key}: ${name}`);
+      assert(G.suits(s, name), `${s.key}: ${name}`);
+    }
+    assert(s.styles.every((x) => x in D.STYLES), s.key);
   }
 });
 console.log(`\n${passed} passaram, 0 falharam`);

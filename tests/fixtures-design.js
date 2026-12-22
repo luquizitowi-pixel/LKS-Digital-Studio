@@ -16,10 +16,11 @@ const projects = Array.from({ length: 42 }, (_, i) => {
     type, layout: type === 'hero' ? undefined : pick(D.LAYOUTS[type]), tone: pick(D.TONES),
     heading: pick(['Responsabilidade', 'Tudo começa por aqui', 'Desenvolvimento e acompanhamento de projetos residenciais']),
     body: 'Um texto de tamanho comum para conferir a composição em telas pequenas e grandes.',
-    items: items.slice(0, Math.floor(random() * 7)),
+    ...(type === 'faq' ? { faq: items.slice(0, 4).map((q) => ({ q: `${q}?`, a: 'Uma resposta curta e direta.' })) } : { items: items.slice(0, Math.floor(random() * 7)) }),
   }));
   const looks = D.arrangeSections(sections, title, design.hero);
-  return { title, tagline: 'Uma frase que resume a marca', design: D.sanitizeDesign(design, { seedText: title }), sections: sections.map((s, n) => ({ ...s, ...looks[n] })) };
+  return { title, tagline: 'Uma frase que resume a marca', design: D.sanitizeDesign(design, { seedText: title }), sections: sections.map((s, n) => ({ ...s, ...looks[n] })),
+    contact: { whatsapp: '14999990000', address: 'Avenida das Nações Unidas, 1500, Bauru', hours: 'seg a sab 8h às 18h', instagram: 'empreendimentos.bauru', email: 'atendimento@empreendimentos.com.br' } };
 });
 if (require.main === module) process.stdout.write(JSON.stringify(projects));
 module.exports = projects;

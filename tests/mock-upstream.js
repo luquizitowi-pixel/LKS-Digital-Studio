@@ -4,7 +4,7 @@
 const http = require('http');
 
 function start(port = 4010) {
-  const state = { chatCalls: [], formCalls: [], mode: 'ok' };
+  const state = { chatCalls: [], formCalls: [], photoCalls: [], mode: 'ok' };
 
   const server = http.createServer((req, res) => {
     let raw = '';
@@ -13,6 +13,18 @@ function start(port = 4010) {
 
     req.on('end', () => {
       const body = raw ? JSON.parse(raw) : {};
+
+      if (req.url.startsWith('/v1/search')) {
+        const query = new URL(req.url, 'http://x').searchParams.get('query');
+        state.photoCalls.push({ query, key: req.headers.authorization });
+        if (state.mode === 'fail') { res.statusCode = 500; return res.end('x'); }
+        res.setHeader('content-type', 'application/json');
+        const host = query.includes('hostile') ? 'evil.example' : 'images.pexels.com';
+        return res.end(JSON.stringify({ photos: [1, 2, 3].map((n) => ({
+          url: `https://www.pexels.com/photo/foto-${n}/`, photographer: `Autor ${n}`, alt: `Foto de ${query}`,
+          src: { original: `https://${host}/photos/${n}/foto-${n}.jpeg` }
+        })) }));
+      }
 
       if (req.url.startsWith('/v1/messages')) {
         state.chatCalls.push({ headers: req.headers, body });
@@ -80,8 +92,10 @@ function start(port = 4010) {
                 body: 'Conteúdo de demonstração para validar o construtor.',
                 items: ['Conheça nossos serviços']
               },
-              { type: 'catalog', heading: 'Catálogo', body: 'Nossos produtos.', items: ['Pães', 'Bolos'] }
-            ]
+              { type: 'catalog', heading: 'Catálogo', body: 'Nossos produtos.', items: ['Pães', 'Bolos'], photo: 'bakery shelf', photos: ['fresh bread loaf', 'homemade cake'] },
+              { type: 'faq', heading: 'Dúvidas', body: 'O que mais perguntam.', faq: [{ q: 'Fazem encomendas?', a: 'Fale com a gente para combinar.' }] }
+            ],
+            contact: { whatsapp: '(14) 99999-0000', phone: '1133334444', address: 'Rua das Flores, 10', hours: 'seg a sab 6h às 20h', instagram: '@padarianova' }
           };
 
           if (state.mode === 'extra-fields') {

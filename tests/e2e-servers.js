@@ -6,6 +6,8 @@
 const OFFSET = Number(process.env.E2E_OFFSET) || 0;
 process.env.ANTHROPIC_API_KEY = 'chave-de-teste';
 process.env.ANTHROPIC_API_URL = `http://localhost:${4210 + OFFSET}/v1/messages`;
+process.env.PEXELS_API_KEY = 'chave-pexels';
+process.env.PEXELS_API_URL = `http://localhost:${4210 + OFFSET}/v1/search`;
 process.env.FORMSPREE_FORM_ID = 'abc123';
 process.env.FORMSPREE_BASE_URL = `http://localhost:${4210 + OFFSET}/f`;
 const mock = require('./mock-upstream');

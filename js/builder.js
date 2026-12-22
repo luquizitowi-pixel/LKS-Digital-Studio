@@ -17,7 +17,7 @@
 
   if (!prompt || !button || !status || !preview || !dialog || !dialog.showModal) return;
 
-  var allowedSections = ['hero', 'about', 'features', 'catalog', 'gallery', 'contact', 'cta'];
+  var allowedSections = ['hero', 'about', 'features', 'catalog', 'gallery', 'contact', 'cta', 'faq'];
 
   function element(tag, className, value) {
     var node = document.createElement(tag);
@@ -31,7 +31,7 @@
     if (typeof project.title !== 'string' || !project.title.trim()) return false;
     if (typeof project.tagline !== 'string') return false;
     if (!window.LKS.site.valid(project.design)) return false;
-    if (!Array.isArray(project.sections) || project.sections.length < 1 || project.sections.length > 6) return false;
+    if (!Array.isArray(project.sections) || project.sections.length < 1 || project.sections.length > 8) return false;
 
     return project.sections.every(function (section) {
       return section &&
@@ -39,6 +39,7 @@
         allowedSections.includes(section.type) &&
         typeof section.heading === 'string' &&
         typeof section.body === 'string' &&
+        (section.faq === undefined || Array.isArray(section.faq)) &&
         (section.items === undefined ||
           (Array.isArray(section.items) &&
            section.items.length <= 6 &&
@@ -50,8 +51,9 @@
 
   function renderProject(project) {
     window.LKS.site.render(preview, project);
-    window.LKS.identidade = window.LKS.site.summary(project);
+    window.LKS.identidade = function () { return window.LKS.site.summary(project); };
     preview.hidden = false;
+    window.LKS.site.loadPhotos();
   }
 
   function updateButton() {
@@ -63,24 +65,6 @@
   }
 
   /* ---------- Conversa em tela cheia ---------- */
-  /* Usadas quando a IA não consegue montar as próprias perguntas. */
-  var DEFAULT_QUESTIONS = [
-    { text: 'Deseja alguma cor específica no site?', options: [] },
-    { text: 'Que sensação o site deve transmitir?', options: ['Luxo e exclusividade', 'Moderno e tecnológico', 'Alegre e vibrante', 'Natural e acolhedor', 'Limpo e minimalista', 'Pode escolher por mim'] },
-    { text: 'Deseja adicionar um catálogo de produtos ou serviços?', options: ['Sim, de produtos', 'Sim, de serviços', 'Não preciso'] },
-    { text: 'Deseja adicionar mais alguma coisa?', options: ['Sobre nós', 'Galeria', 'Destaques', 'Contato'], multiple: true }
-  ];
-  /* As combinações são sorteadas: nenhuma cor aparece sempre em primeiro. */
-  var COLOR_IDEAS = ['Azul-marinho e dourado', 'Azul elétrico e grafite', 'Turquesa e coral', 'Verde-esmeralda e champagne', 'Verde-oliva e bege',
-    'Verde-sálvia e branco', 'Vinho e dourado', 'Vermelho e preto', 'Laranja queimado e creme', 'Laranja e azul-petróleo', 'Amarelo e grafite',
-    'Violeta e menta', 'Lavanda e branco', 'Rosa e vinho', 'Terracota e areia', 'Marrom e creme', 'Prata e preto', 'Branco e cinza metálico'];
-  function defaultQuestions() {
-    var pool = COLOR_IDEAS.slice(), ideas = [];
-    while (ideas.length < 5) ideas.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    return DEFAULT_QUESTIONS.map(function (q, i) {
-      return i ? q : { text: q.text, options: ideas.concat('Pode escolher por mim') };
-    });
-  }
   var chat = null; /* conversa atual: { description, questions, index, answers } */
 
   function scrollDown() { scroller.scrollTop = scroller.scrollHeight; }
@@ -165,11 +149,7 @@
       current.questions = data.questions;
     } catch (error) {
       if (current !== chat) return;
-      /* 502 e 504: só as perguntas falharam, então segue com as padrão */
-      if (error.status !== 502 && error.status !== 504) {
-        return fail(current, error.status ? error.message : 'Sem conexão com a IA. Verifique sua internet.', loadQuestions);
-      }
-      current.questions = defaultQuestions();
+      return fail(current, error.status ? error.message : 'Sem conexão com a IA. Verifique sua internet.', loadQuestions);
     }
     if (current !== chat) return;
     typing();
@@ -229,7 +209,7 @@
       if (!validProject(data.project)) throw new Error('A resposta da IA veio em um formato inesperado.');
       typing();
       if (data.project.design.concept) bubble(false, data.project.design.concept);
-      bubble(false, 'Seu site está pronto! Veja a prévia abaixo. Você pode editar os textos e, quando gostar, tocar em "Publicar no ar".');
+      bubble(false, 'Seu site está pronto! Veja a prévia abaixo. Você pode editar os textos, trocar as fotos e, quando gostar, tocar em "Publicar no ar".');
       var last = log.lastElementChild;
       renderProject(data.project);
       last.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -248,19 +248,45 @@ async function t(name, fn) {
     for (let i = 0; i < 3; i++) {
       const r = await post('/api/builder', { step: 'questions', prompt: projectPrompt });
       const j = await r.json();
-      assert.equal(r.status, 200); assert.equal(j.questions.length, 3);
+      assert.equal(r.status, 200); assert.equal(j.questions.length, 4);
       assert.deepEqual(j.questions[0], { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], multiple: false });
       assert.equal(j.questions[2].multiple, true);
+      assert(j.questions[3].text.includes('WhatsApp'), 'a última pergunta é sempre a dos contatos');
     }
     assert.equal((await post('/api/builder', { step: 'questions', prompt: projectPrompt })).status, 429);
     assert.equal((await post('/api/builder', { prompt: projectPrompt })).status, 200);
   });
 
-  await t('perguntas inválidas da IA -> 502', async () => {
-    up.state.mode = 'bad-questions';
-    const r = await post('/api/builder', { step: 'questions', prompt: projectPrompt });
-    up.state.mode = 'ok';
-    assert.equal(r.status, 502); assert.equal((await r.json()).error.code, 'invalid_generation');
+  await t('sem perguntas da IA, o servidor usa as próprias, com cores do ramo', async () => {
+    for (const mode of ['bad-questions', 'fail']) {
+      up.state.mode = mode;
+      const r = await post('/api/builder', { step: 'questions', prompt: 'Quero um site para minha padaria.' });
+      up.state.mode = 'ok';
+      const { questions } = await r.json();
+      assert.equal(r.status, 200); assert.equal(questions.length, 5);
+      assert(questions[0].options.length >= 4 && !/preto|vermelho|roxo/i.test(questions[0].options.join()), questions[0].options.join());
+    }
+  });
+
+  await t('a IA recebe a orientação de cores do ramo', async () => {
+    up.state.chatCalls.length = 0;
+    await post('/api/builder', { prompt: 'Quero um site para minha padaria.' });
+    await post('/api/builder', { prompt: 'Quero um site para minha academia.' });
+    const [bakery, gym] = up.state.chatCalls.map((c) => c.body.system);
+    assert(bakery.includes('do ramo padaria') && bakery.includes('bege') && !bakery.includes('preto com vermelho'));
+    assert(gym.includes('do ramo academia') && gym.includes('preto com vermelho'));
+  });
+
+  await t('contatos: só entra o que o cliente escreveu', async () => {
+    const brief = 'Quero um site para minha padaria.';
+    const none = await (await post('/api/builder', { prompt: brief })).json();
+    assert.equal(none.project.contact, undefined, 'a IA inventou contatos e eles foram descartados');
+    const answer = 'Whats (14) 99999-0000, Rua das Flores, 10. Seg a sáb 6h às 20h, insta @padarianova';
+    const { project } = await (await post('/api/builder', { prompt: brief, answers: [{ question: 'Quais contatos?', answer }] })).json();
+    assert.deepEqual(project.contact, { whatsapp: '14999990000', instagram: 'padarianova', address: 'Rua das Flores, 10', hours: 'seg a sab 6h às 20h' });
+    assert.equal(project.sections.at(-1).type, 'contact');
+    assert.deepEqual(project.sections.find((s) => s.type === 'catalog').photos, ['fresh bread loaf', 'homemade cake']);
+    assert.equal(project.sections.find((s) => s.type === 'faq').faq.length, 1);
   });
 
   await t('respostas do cliente chegam à IA; catálogo e identidade voltam no projeto', async () => {
@@ -288,7 +314,8 @@ async function t(name, fn) {
     const j = await (await post('/api/builder', { prompt: projectPrompt })).json();
     up.state.mode = 'ok';
     assert.deepEqual(Object.keys(j.project), ['title', 'tagline', 'design', 'sections']);
-    assert.deepEqual(Object.keys(j.project.sections[0]), ['type', 'heading', 'body', 'items', 'layout', 'tone']);
+    const allowed = ['type', 'heading', 'body', 'items', 'photo', 'photos', 'faq', 'layout', 'tone'];
+    for (const s of j.project.sections) assert(Object.keys(s).every((k) => allowed.includes(k)), Object.keys(s).join());
     assert(!/red|url|display|css|constructor/.test(JSON.stringify(j.project.design)), 'nada do texto da IA vira estilo');
     assert(Object.values(j.project.design.colors).every((c) => /^#[0-9a-f]{6}$/.test(c)));
     assert.equal(j.project.title, 'Site de teste');
@@ -309,6 +336,40 @@ async function t(name, fn) {
     assert.equal(last.status, 429);
     assert(last.headers.get('retry-after'));
     up.state.mode = 'ok';
+  });
+
+  console.log('\n/api/photos');
+  process.env.PEXELS_API_URL = 'http://localhost:4010/v1/search';
+  await t('sem chave do Pexels -> 200 sem fotos e sem chamada externa', async () => {
+    const r = await post('/api/photos', { queries: ['bread', 'cake'] });
+    assert.equal(r.status, 200); assert.deepEqual((await r.json()).photos, [null, null]); assert.equal(up.state.photoCalls.length, 0);
+  });
+  process.env.PEXELS_API_KEY = 'chave-pexels';
+  await t('fotos sem repetição, com crédito, cache e chave só no servidor', async () => {
+    const raw = await (await post('/api/photos', { queries: ['bread', 'bread', 'cake'] })).text();
+    const { photos } = JSON.parse(raw);
+    assert(!raw.includes('chave-pexels')); assert.equal(up.state.photoCalls[0].key, 'chave-pexels');
+    assert.equal(new Set(photos.map((p) => p.link)).size, 3);
+    assert(photos.every((p) => p.src.startsWith('https://images.pexels.com/') && p.author));
+    await post('/api/photos', { queries: ['bread'] });
+    assert.equal(up.state.photoCalls.length, 2, 'termos repetidos não gastam a cota');
+  });
+  await t('endereço fora do Pexels ou falha do serviço -> sem foto', async () => {
+    assert.deepEqual((await (await post('/api/photos', { queries: ['hostile'] })).json()).photos, [null]);
+    up.state.mode = 'fail';
+    const r = await post('/api/photos', { queries: ['coffee'] });
+    up.state.mode = 'ok';
+    assert.equal(r.status, 200); assert.deepEqual((await r.json()).photos, [null]);
+  });
+  await t('termos inválidos -> 400; origem externa -> 403; excesso -> 429', async () => {
+    for (const queries of [undefined, [], 'x', [5], ['<b>'], ['a'.repeat(81)], Array(13).fill('bread')]) {
+      security.resetRateLimits();
+      assert.equal((await post('/api/photos', { queries })).status, 400);
+    }
+    assert.equal((await post('/api/photos', { queries: ['bread'] }, { origin: 'https://evil.example' })).status, 403);
+    security.resetRateLimits();
+    let last; for (let i = 0; i < 5; i++) last = await post('/api/photos', { queries: ['bread'] });
+    assert.equal(last.status, 429);
   });
 
   console.log('\n/api/contact');

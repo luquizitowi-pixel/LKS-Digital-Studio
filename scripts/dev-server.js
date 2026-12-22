@@ -18,7 +18,7 @@ const MIME = {
 };
 const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const globalHeaders = (vercelCfg.headers.find((h) => h.source === '/(.*)') || { headers: [] }).headers;
-const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js', '/api/builder': '../api/builder.js' };
+const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js', '/api/builder': '../api/builder.js', '/api/photos': '../api/photos.js' };
 
 function start(port = 3000) {
   const server = http.createServer(async (req, res) => {
