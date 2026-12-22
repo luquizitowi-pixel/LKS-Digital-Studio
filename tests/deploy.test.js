@@ -2,6 +2,10 @@
 /** Confere o que o .vercelignore deixa ir para o deploy: node tests/deploy.test.js */
 const assert = require('assert');
 const { execFileSync } = require('child_process');
+if (!require('fs').existsSync(require('path').join(__dirname, '..', '.git'))) {
+  console.log('  NÃO EXECUTADO: este teste compara com o Git e só roda no repositório, não no ZIP.');
+  process.exit(0);
+}
 const fs = require('fs');
 const path = require('path');
 
