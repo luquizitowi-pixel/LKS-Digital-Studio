@@ -66,7 +66,7 @@ async function start() {
 
   /* Porta única, como o endereço do projeto no Supabase: /auth/v1 e /rest/v1 */
   const gate = http.createServer((req, res) => {
-    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*, authorization, apikey, content-type, x-client-info, x-supabase-api-version', 'Access-Control-Allow-Methods': '*' };
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, x-client-info, x-supabase-api-version', 'access-control-allow-methods': '*' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     const [, area, rest2] = /^\/(auth|rest)\/v1(\/.*)$/.exec(req.url) || [];
     if (!area) { res.writeHead(404); return res.end(); }

@@ -38,6 +38,7 @@
 <link rel="stylesheet" href="css/extras.css?v=7">
   <link rel="stylesheet" href="css/estudio.css?v=2">
 <link rel="stylesheet" href="css/site.css?v=6">
+  <link rel="stylesheet" href="css/plataforma.css?v=1">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -504,7 +505,7 @@
         <div class="acc-tabs" role="tablist" aria-label="Seções da conta"><button type="button" role="tab" id="acc-tab-geral" aria-controls="acc-geral" aria-selected="true" tabindex="0">Visão geral</button><button type="button" role="tab" id="acc-tab-projetos" aria-controls="acc-projetos" aria-selected="false" tabindex="-1">Projetos</button><button type="button" role="tab" id="acc-tab-atividade" aria-controls="acc-atividade" aria-selected="false" tabindex="-1">Atividade</button><button type="button" role="tab" id="acc-tab-preferencias" aria-controls="acc-preferencias" aria-selected="false" tabindex="-1">Preferências</button><button type="button" role="tab" id="acc-tab-seguranca" aria-controls="acc-seguranca" aria-selected="false" tabindex="-1">Segurança</button></div>
         <div>
 <section class="acc-panel" id="acc-geral" role="tabpanel" aria-labelledby="acc-tab-geral"><h2>Visão geral</h2><ul class="acc-stats"><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Sites criados</span><strong id="acc-total">0</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4z"/></svg><span>Conversas</span><strong id="acc-chats">0</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Edições de texto grátis</span><strong id="acc-edits">5</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg><span>Última atividade</span><strong id="acc-last">Nenhuma ainda</strong></li></ul><p>Contagem deste aparelho.</p></section>
-<section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos"><h2>Meus projetos</h2><p>Os sites que você cria ficam guardados neste aparelho. Para usar em outro, faça um backup no LKS Estúdio e abra o arquivo lá.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder">Criar novo projeto</a></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div></section>
+<section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos"><h2>Meus projetos</h2><div id="pl-projetos" hidden></div><div id="acc-local"><p>Os sites que você cria ficam guardados neste aparelho. Para usar em outro, faça um backup no LKS Estúdio e abra o arquivo lá.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder">Criar novo projeto</a></div></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div></section>
 <section class="acc-panel" id="acc-atividade" role="tabpanel" aria-labelledby="acc-tab-atividade"><h2>Histórico e atividade</h2><ul class="acc-sec" id="acc-log"></ul><div class="acc-empty" id="acc-log-empty"><h3>Nenhuma atividade ainda</h3><p>Suas conversas e sites aparecem aqui.</p></div></section>
 <section class="acc-panel" id="acc-preferencias" role="tabpanel" aria-labelledby="acc-tab-preferencias"><h2>Preferências</h2><label class="acc-switch"><span><strong>Reduzir animações</strong>Vale para este navegador.</span><input type="checkbox" role="switch" id="pref-motion"></label></section>
 <section class="acc-panel" id="acc-seguranca" role="tabpanel" aria-labelledby="acc-tab-seguranca"><h2>Segurança e privacidade</h2><ul class="acc-sec"><li><div><h3>Onde ficam seus dados</h3><p>Conversas, sites e a memória da IA ficam guardados só neste navegador. A LKS recebe um projeto apenas quando você envia o formulário.</p></div></li><li><div><h3>O que vai para a IA</h3><p>As mensagens e os anexos que você envia, para ela responder. As fotos que você coloca no site não são enviadas.</p></div></li><li><div><h3>Apagar tudo deste aparelho</h3><p>Remove conversas, sites, memória da IA e rascunhos. Não pode ser desfeito.</p></div><button type="button" class="btn btn-ghost" id="acc-erase">Apagar tudo</button></li></ul></section>
@@ -640,12 +641,11 @@
 <script src="js/estudio/anexos.js?v=1" defer></script>
 <script src="js/estudio/voz.js?v=1" defer></script>
 <script src="js/estudio/arquivo.js?v=2" defer></script>
-<script src="js/builder.js?v=7" defer></script>
+<script src="js/builder.js?v=8" defer></script>
 <script src="js/estudio/painel.js?v=1" defer></script>
 <script src="js/auth-config.js?v=2" defer></script>
 <script src="js/auth-client.js?v=2" defer></script>
 <script src="js/account.js?v=2" defer></script>
-<script src="js/account-auth.js?v=2" defer></script>
 <script src="js/extras/compartilhar.js" defer></script>
 <script src="js/extras/ideias.js?v=3" defer></script>
 <script src="js/extras/menu.js" defer></script>
@@ -656,5 +656,8 @@
 <script src="js/extras/perguntas.js" defer></script>
 <script src="js/vendor/qrcode.js?v=1" defer></script>
 <script src="js/extras/previa.js?v=7" defer></script>
+<script src="js/plataforma/nuvem.js?v=1" defer></script>
+<script src="js/plataforma/projetos.js?v=1" defer></script>
+<script src="js/account-auth.js?v=3" defer></script>
 </body>
 </html>

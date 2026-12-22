@@ -169,10 +169,11 @@ begin
     p := public.lks_my_project(p_project);
     -- salvo em outro aparelho nesse meio tempo: não sobrescreve sem avisar
     if p_base is not null and p_base <> p.current_version then raise exception 'conflict' using detail = p.current_version::text; end if;
-    if p.project_data = p_data and p.title = p_title then
+    -- sem título, o nome dado ao projeto na lista continua o mesmo
+    if p.project_data = p_data and p.title = coalesce(p_title, p.title) then
       return jsonb_build_object('id', p.id, 'version', p.current_version, 'saved', false);
     end if;
-    update public.lks_projects set title = p_title, business_name = coalesce(p_business, ''), project_data = p_data,
+    update public.lks_projects set title = coalesce(p_title, p.title), business_name = coalesce(p_business, ''), project_data = p_data,
       current_version = p.current_version + 1, updated_at = now() where id = p.id returning * into p;
   end if;
   insert into public.lks_project_versions (project_id, user_id, version_number, project_data, label)

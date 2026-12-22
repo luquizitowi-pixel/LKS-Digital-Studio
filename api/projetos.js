@@ -50,9 +50,13 @@ module.exports = D.route({
   POST: {
     salvar: async ({ id, project, label, base }, user) => {
       const clean = readProject(project);
-      if (id !== undefined && id !== null) D.needId(id);
+      if (id !== undefined && id !== null) {
+        D.needId(id);
+        const used = P.photos(clean).map((v) => v.slice(4)), sent = used.length ? await D.select(`lks_assets?project_id=eq.${id}&select=name`, user) : [];
+        if (used.some((name) => !sent.some((a) => a.name === name))) throw new D.AppError('photos_not_sent');
+      } else if (P.photos(clean).length) throw new D.AppError('photos_not_sent');
       return D.rpc('lks_save_project', {
-        p_project: id || null, p_title: clean.title, p_business: clean.title, p_data: clean, p_label: text(label, 80),
+        p_project: id || null, p_title: id ? null : clean.title, p_business: clean.title, p_data: clean, p_label: text(label, 80),
         p_base: Number.isInteger(base) ? base : null,
       }, user);
     },

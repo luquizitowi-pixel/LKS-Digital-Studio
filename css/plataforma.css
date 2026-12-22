@@ -1,0 +1,26 @@
+/* Projetos na conta, publicação e pagamento */
+.pl-cloud{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;margin:8px 0 0;min-height:44px;color:var(--ink-3);font-size:.9rem;grid-column:1/-1}
+.pl-cloud[hidden],.pl-cloud [hidden],#pl-projetos[hidden],#acc-local[hidden]{display:none}
+.pl-tools{display:grid;gap:12px;margin-bottom:12px}
+.pl-tools label{display:block;margin-bottom:6px;color:var(--ink-2);font-size:.85rem}
+.pl-tools :is(input,select),.pl-name{width:100%;min-height:48px;padding:10px 14px;background:#000;border:1px solid rgba(255,255,255,.3);border-radius:0;color:#fff;font:inherit}
+.acc-panel .pl-say{min-height:1.6em;margin-bottom:8px;color:var(--ink-2)}
+.pl-list{display:grid;gap:12px;margin:0 0 20px;padding:0;list-style:none}
+.pl-card{display:grid;gap:8px;padding:18px;border:1px solid var(--line)}
+.pl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.acc-panel .pl-card h3{margin:0;font-size:1.05rem;overflow-wrap:anywhere}
+.pl-actions{display:flex;flex-wrap:wrap;gap:0 14px}
+.pl-actions .lks-link{font-size:.92rem}
+.pl-badge{padding:4px 12px;border:1px solid rgba(255,255,255,.35);border-radius:20px;color:var(--ink-2);font-size:.8rem;white-space:nowrap}
+.pl-badge.is-publicado{border-color:#7fd6a2;color:#9be6b8}
+.pl-badge.is-falha,.pl-badge.is-suspenso{border-color:#ff9d8f;color:#ffb4a8}
+.pl-badge:is(.is-aguardando_pagamento,.is-aguardando_processamento,.is-preparando,.is-publicando,.is-verificando){border-color:#e8cf8a;color:#f0dca4}
+.pl-none{padding:18px;border:1px solid var(--line-2);color:var(--ink-3)}
+.acc-panel .pl-sub{margin:20px 0 12px}
+.pl-versions{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.pl-versions li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line-2)}
+.pl-versions li>div:first-child{flex:1 1 220px}
+.pl-versions strong,.pl-versions span{display:block}
+.pl-versions span{color:var(--ink-3);font-size:.85rem}
+.pl-versions .sp-thumb{flex:1 1 100%;height:220px}
+@media (min-width:640px){.pl-tools{grid-template-columns:2fr 1fr}}

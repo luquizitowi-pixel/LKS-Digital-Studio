@@ -20,7 +20,7 @@
   /* ---------- Conversas ---------- */
   function blank() {
     return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title: '', at: 0, msgs: [], questions: null, index: 0,
-      answers: [], next: null, offer: false, project: null, siteAt: 0, version: 0, versions: [], look: null, request: '' };
+      answers: [], next: null, offer: false, project: null, cloud: null, siteAt: 0, version: 0, versions: [], look: null, request: '' };
   }
   function save(c) {
     if (chats.indexOf(c) < 0) chats.push(c);
@@ -121,7 +121,7 @@
     });
     if (c.project) {
       item('Duplicar', function () {
-        var twin = Object.assign(P.copy(c), { id: blank().id, title: (c.title + ' (cópia)').slice(0, 60), named: true });
+        var twin = Object.assign(P.copy(c), { id: blank().id, title: (c.title + ' (cópia)').slice(0, 60), named: true, cloud: null });
         save(twin);
         show(twin);
         closeSide();
@@ -130,7 +130,7 @@
       item('Baixar cópia', function () { LKS.arquivo.saveProject(c.project); });
     }
     item('Apagar', async function () {
-      if (!(await T.ask('Apagar "' + c.title + '"?' + (c.project ? ' O site criado nela também será apagado.' : '') + ' Isso não pode ser desfeito.', 'Apagar'))) return;
+      if (!(await T.ask('Apagar "' + c.title + '"?' + (c.project ? ' O site criado nela também será apagado deste aparelho.' + (c.cloud ? ' A cópia salva na sua conta continua lá.' : '') : '') + ' Isso não pode ser desfeito.', 'Apagar'))) return;
       chats.splice(chats.indexOf(c), 1);
       stop(c);
       LKS.memoria.remove(c.id).catch(function () { /* não estava guardada */ });
@@ -291,6 +291,22 @@
     keep: function (label) { keepVersion(chat, label); save(chat); changed(); },
     restore: restore,
     chats: function () { return chats; },
+    current: function () { return chat; },
+    /* Guarda a conversa sem mudar a data nem redesenhar a lista */
+    store: function (c) { if (chats.indexOf(c) >= 0) LKS.memoria.put(c).catch(function () { /* já avisado ao salvar */ }); },
+    /* Projeto que veio da conta. Se já existe neste aparelho, a versão daqui fica guardada em "Versões". */
+    fromCloud: function (cloud, project, label) {
+      var c = chats.find(function (x) { return x.cloud && x.cloud.id === cloud.id; });
+      if (c && c.project && JSON.stringify(c.project) !== JSON.stringify(project)) { keepVersion(c, label); change(function () { return project; }, c); }
+      if (!c) {
+        c = Object.assign(blank(), { title: project.title, project: project, siteAt: 1, version: 1, msgs: [{ mine: false, text: 'Abri "' + project.title + '" da sua conta. Pode personalizar ou pedir mudanças aqui.' }] });
+        save(c);
+      }
+      c.cloud = cloud;
+      save(c);
+      show(c);
+      closeSide();
+    },
     /* Abre projetos e conversas de um arquivo */
     open: function (list) {
       list.forEach(function (c) { save(Object.assign(blank(), c, { id: blank().id })); });

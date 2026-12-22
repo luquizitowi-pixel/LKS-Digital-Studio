@@ -18,6 +18,7 @@
     $('lks-account-status').textContent = user && user.email_confirmed_at ? 'Confirmado' : 'Aguardando confirmação';
     logout.hidden = !user;
     form.hidden = Boolean(user);
+    document.dispatchEvent(new CustomEvent('lks:conta', { detail: { user: user || null } }));
     $('lks-auth-title').textContent = user ? 'Você está na sua conta' : 'Acesse sua conta LKS';
   }
 

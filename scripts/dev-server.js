@@ -40,6 +40,12 @@ function start(port = 3000) {
       });
       return;
     }
+    /* Com o Supabase no .env.local, o login funciona no computador local sem editar js/auth-config.js. */
+    const local = process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY;
+    if (local && url.pathname === '/js/auth-config.js') {
+      res.setHeader('Content-Type', MIME['.js']);
+      return res.end(`window.LKS_AUTH_CONFIG = ${JSON.stringify({ url: process.env.SUPABASE_URL, anonKey: process.env.SUPABASE_ANON_KEY })};`);
+    }
     let p = decodeURIComponent(url.pathname);
     if (p === '/' ) p = '/index.html';
     const file = path.join(ROOT, p);
@@ -48,7 +54,7 @@ function start(port = 3000) {
     }
     fs.readFile(file, (err, data) => {
       if (err) { res.statusCode = 404; return res.end('Não encontrado'); }
-      globalHeaders.forEach((h) => res.setHeader(h.key, h.value));
+      globalHeaders.forEach((h) => res.setHeader(h.key, local && h.key === 'Content-Security-Policy' ? h.value.replace("connect-src 'self'", `connect-src 'self' ${new URL(process.env.SUPABASE_URL).origin}`) : h.value));
       res.setHeader('Content-Type', MIME[path.extname(file)] || 'application/octet-stream');
       res.end(data);
     });

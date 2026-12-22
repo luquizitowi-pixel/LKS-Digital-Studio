@@ -67,6 +67,14 @@ console.error = (...a) => { if (process.env.VERBOSE) error(...a); };
       assert.equal((await save(ana, data, { id })).code, 'photos_not_sent');
       data.sections[0].img = ref; assert.equal((await save(ana, data, { id })).json.version, 2);
     });
+    await t('renomear na lista não muda o site, e salvar não desfaz o nome', async () => {
+      assert.equal((await api(ana, 'POST', 'projetos', { acao: 'renomear', id, name: 'Site da matriz' })).status, 200);
+      const data = (await api(ana, 'GET', 'projetos', { acao: 'abrir', id })).json.project; data.tagline = 'Outra frase'; await save(ana, data, { id });
+      data.tagline = 'Pão quente todo dia'; await save(ana, data, { id });
+      const p = (await api(ana, 'GET', 'projetos', { acao: 'listar' })).json.projects.find((x) => x.id === id);
+      assert.equal(p.title, 'Site da matriz'); assert.equal(p.business_name, 'Padaria Sol');
+      db.sql(`delete from public.lks_project_versions where project_id='${id}' and version_number > 2; update public.lks_projects set current_version=2 where id='${id}'`);
+    });
     await t('duplicar leva textos e fotos, sem ligação com o original', async () => {
       const r = await api(ana, 'POST', 'projetos', { acao: 'duplicar', id }); assert.equal(r.status, 200, r.body.toString());
       const twin = (await api(ana, 'GET', 'projetos', { acao: 'abrir', id: r.json.id })).json.project;
@@ -143,7 +151,9 @@ console.error = (...a) => { if (process.env.VERBOSE) error(...a); };
     });
     await t('foto sumida é falha definitiva, sem insistir', async () => {
       const data = project('Quebrado'); data.sections[0].img = `lks:${'1'.repeat(64)}.png`;
-      await save(ana, data, { id }); await act(ana, 'publicar', id); const r = await act(ana, 'andamento', id);
+      assert.equal((await save(ana, data, { id })).code, 'photos_not_sent');
+      const lost = png(9, 9, 9); data.sections[0].img = (await api(ana, 'POST', 'projetos', { acao: 'foto', id, data: dataUrl(lost) })).json.ref;
+      assert.equal((await save(ana, data, { id })).status, 200); await require('../../api/_lib/hospedagem').dropAsset(L.site(id).storage_key, `${sha(lost)}.png`); await act(ana, 'publicar', id); const r = await act(ana, 'andamento', id);
       assert.equal(r.json.deployments[0].status, 'falhou'); assert.equal(r.json.deployments[0].error_code, 'asset_missing'); assert.equal(r.json.deployments[0].attempts, 1); assert.equal(r.json.site.live, true);
     });
     await t('processo que caiu no meio é retomado pela fila', async () => {
