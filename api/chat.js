@@ -5,6 +5,7 @@
  * Variáveis de ambiente (somente servidor):
  *   ANTHROPIC_API_KEY   (obrigatória) chave da API da Anthropic
  *   LKS_AI_MODEL        (opcional)    modelo; padrão: claude-haiku-5-5
+ *   CHAT_SIGNING_SECRET (opcional)    segredo que assina o histórico; padrão: derivado da chave da API
  *   ALLOWED_ORIGINS     (opcional)    origens permitidas, separadas por vírgula
  *   ANTHROPIC_API_URL   (opcional)    sobrescreve a URL da API (usado nos testes)
  */
@@ -13,6 +14,7 @@ const S = require('./_lib/security');
 
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 1000;
+const MAX_REPLY_CHARS = 4000;
 const MAX_TOTAL_CHARS = 8000;
 const UPSTREAM_TIMEOUT_MS = 25000;
 
@@ -26,9 +28,11 @@ module.exports = async function handler(req, res) {
   if (!S.originAllowed(req)) {
     return S.sendError(res, 403, 'forbidden_origin', 'Origem não autorizada.');
   }
-  const ctype = String(req.headers['content-type'] || '');
-  if (!ctype.toLowerCase().includes('application/json')) {
+  if (!S.isJson(req)) {
     return S.sendError(res, 415, 'unsupported_media_type', 'Envie os dados em JSON.');
+  }
+  if (S.bodyTooLarge(req)) {
+    return S.sendError(res, 413, 'payload_too_large', 'Requisição grande demais.');
   }
 
   const ip = S.clientIp(req);
@@ -43,7 +47,10 @@ module.exports = async function handler(req, res) {
   const body = S.readJsonBody(req);
   if (!body) return S.sendError(res, 400, 'invalid_body', 'Corpo da requisição inválido.');
 
-  const assistant = ASSISTANTS[body.assistant];
+  // Só chaves próprias: "constructor" ou "__proto__" chamariam a IA sem instruções.
+  const known = typeof body.assistant === 'string' &&
+    Object.prototype.hasOwnProperty.call(ASSISTANTS, body.assistant);
+  const assistant = known ? ASSISTANTS[body.assistant] : null;
   if (!assistant) return S.sendError(res, 400, 'invalid_assistant', 'Assistente inválido.');
 
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
@@ -62,8 +69,9 @@ module.exports = async function handler(req, res) {
     }
     const content = S.clean(m.content);
     if (!content) return S.sendError(res, 400, 'empty_message', 'Mensagem vazia.');
-    if (content.length > MAX_CHARS) {
-      return S.sendError(res, 400, 'message_too_long', `Cada mensagem pode ter até ${MAX_CHARS} caracteres.`);
+    const limit = m.role === 'user' ? MAX_CHARS : MAX_REPLY_CHARS;
+    if (content.length > limit) {
+      return S.sendError(res, 400, 'message_too_long', `Cada mensagem pode ter até ${limit} caracteres.`);
     }
     total += content.length;
     messages.push({ role: m.role, content });
@@ -85,6 +93,14 @@ module.exports = async function handler(req, res) {
   if (!apiKey) {
     return S.sendError(res, 503, 'not_configured',
       `O atendimento por IA está indisponível no momento. Fale com a equipe pelo formulário de contato: ${WHATSAPP_LINK}`);
+  }
+
+  // As falas da IA voltam pelo navegador: só vale o que este servidor assinou.
+  for (let i = 1; i < messages.length; i += 2) {
+    if (!S.validReply(assistant.id, messages[i - 1].content, messages[i].content, body.messages[i].sig)) {
+      return S.sendError(res, 400, 'invalid_history',
+        'Não foi possível retomar esta conversa. Inicie uma nova conversa para continuar.');
+    }
   }
 
   const url = process.env.ANTHROPIC_API_URL || 'https://api.anthropic.com/v1/messages';
@@ -114,12 +130,13 @@ module.exports = async function handler(req, res) {
 
     const data = await upstream.json();
     const reply = Array.isArray(data.content)
-      ? data.content.filter((b) => b && b.type === 'text').map((b) => b.text).join('\n').trim()
+      ? S.clean(S.clean(data.content.filter((b) => b && b.type === 'text').map((b) => b.text).join('\n')).slice(0, MAX_REPLY_CHARS))
       : '';
     if (!reply) {
       return S.sendError(res, 502, 'empty_reply', 'A IA não retornou uma resposta. Tente novamente.');
     }
-    return res.status(200).json({ reply, assistant: assistant.id });
+    const sig = S.signReply(assistant.id, messages[messages.length - 1].content, reply);
+    return res.status(200).json({ reply, assistant: assistant.id, sig });
   } catch (err) {
     console.error('[chat] falha na chamada à IA:', err && err.name);
     const timeout = err && err.name === 'AbortError';

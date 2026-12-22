@@ -42,6 +42,7 @@ A Vercel hospeda os arquivos estáticos e executa a pasta `api/` como funções 
    | `ANTHROPIC_API_KEY` | sim, para as IAs | Chave da API da Anthropic (console.anthropic.com). Fica só no servidor. |
    | `FORMSPREE_FORM_ID` | sim, para o formulário | Crie um formulário em formspree.io e copie só o código final de `https://formspree.io/f/CODIGO`. |
    | `ALLOWED_ORIGINS` | recomendada | Seu domínio, ex.: `https://www.seudominio.com.br` (bloqueia o uso da API por outros sites). |
+   | `CHAT_SIGNING_SECRET` | não | Assina o histórico do chat. Sem ele, a assinatura deriva da `ANTHROPIC_API_KEY`. |
    | `LKS_AI_MODEL` | não | Modelo das IAs. Padrão: `claude-haiku-5-5`. |
 
 4. Faça o deploy (**Redeploy** depois de cadastrar variáveis).
@@ -67,7 +68,10 @@ Para testar as IAs de verdade localmente, exporte as variáveis antes (`ANTHROPI
 ```
 node tests/api.test.js                      # 29 testes da API (provedor de IA simulado)
 node tests/e2e-servers.js &                 # sobe o site + provedores simulados
-python3 tests/e2e.py                        # testes de navegador (precisa de: pip install playwright && playwright install chromium)
+npm test                            # API, autenticação e conteúdo do deploy
+node tests/e2e-servers.js &         # servidores simulados para os testes de navegador
+python3 tests/e2e.py                # site (precisa de: pip install playwright && playwright install chromium)
+python3 tests/e2e_construtor.py     # construtor, preços e Pix
 ```
 
 Os testes usam um provedor de IA **simulado**. A conversa com a IA real só funciona depois que você cadastra a sua chave.
@@ -81,6 +85,8 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 
 ## Editar conteúdo
 
+- Preços de publicação, hospedagem e domínio: `PRECOS` em `js/config.js` (textos e Pix usam os mesmos valores).
+- O deploy só leva o que está liberado no `.vercelignore`; libere ali novos arquivos públicos da raiz.
 - Textos, serviços e soluções: `index.html`.
 - Número e mensagem do WhatsApp: `js/config.js` (e os links estáticos do `index.html`; os botões são reescritos pelo JavaScript ao carregar).
 - Serviços do formulário: `index.html` (lista do `<select>`) e `SERVICES` em `api/contact.js`.

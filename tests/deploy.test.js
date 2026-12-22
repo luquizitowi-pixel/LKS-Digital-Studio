@@ -1,0 +1,35 @@
+'use strict';
+/** Confere o que o .vercelignore deixa ir para o deploy: node tests/deploy.test.js */
+const assert = require('assert');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const git = (...args) => execFileSync('git', ['ls-files', '-z', ...args], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+const ignored = new Set(git('-ci', '--exclude-from=.vercelignore'));
+const deployed = git().filter((f) => !ignored.has(f));
+
+const allowed = /^(index\.html|404\.html|robots\.txt|sitemap\.xml|site\.webmanifest|vercel\.json|package(-lock)?\.json|(api|assets|css|js)\/.+)$/;
+assert.deepEqual(deployed.filter((f) => !allowed.test(f)), [], 'arquivo interno iria para o deploy');
+assert.deepEqual(deployed.filter((f) => /\.(sql|md|sh|map)$|\.bak|(^|\/)\.env/.test(f)), [], 'extensão proibida no deploy');
+console.log(`  ok   só arquivos públicos vão para o deploy (${deployed.length} de ${git().length})`);
+
+const has = new Set(deployed);
+const refs = [];
+for (const page of ['index.html', '404.html']) {
+  const html = fs.readFileSync(path.join(root, page), 'utf8');
+  for (const m of html.matchAll(/(?:src|href)="\/?((?:assets|css|js)\/[^"?#]+|site\.webmanifest)(?:\?[^"]*)?"/g)) refs.push(m[1]);
+}
+for (const css of deployed.filter((f) => f.endsWith('.css'))) {
+  for (const m of fs.readFileSync(path.join(root, css), 'utf8').matchAll(/url\(["']?(?!data:|#|https?:)([^"')?#]+)/g)) {
+    refs.push(path.posix.join(m[1].startsWith('/') ? '' : path.posix.dirname(css), m[1]).replace(/^(\.\.\/|\/)+/, '')); // o navegador não sobe além da raiz
+  }
+}
+assert(refs.length > 20);
+assert.deepEqual(refs.filter((f) => !has.has(f)), [], 'arquivo usado pelo site ficaria fora do deploy');
+console.log(`  ok   os ${refs.length} arquivos referenciados pelas páginas continuam no deploy`);
+
+const functions = Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).functions);
+for (const f of [...functions, 'api/auth.js', 'api/_lib/security.js', 'api/_lib/assistants.js']) assert(has.has(f), f);
+console.log('  ok   as funções de /api continuam no deploy');

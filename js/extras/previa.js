@@ -1277,17 +1277,24 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
     '<button type="button" data-a="copiar">Copiar texto</button>' +
     '<button type="button" data-a="enviar">Enviar para a LKS</button></div>' +
     '<p role="status"></p>');
+  var P = window.LKS.precos;
+  function reais(centavos) { return 'R$ ' + (centavos / 100).toFixed(2).replace('.', ','); }
+  var OPCOES = {
+    publicar: { nome: 'Publicação + 1º mês', total: P.publicacao + P.hospedagemMes },
+    dominio: { nome: 'Publicação + domínio próprio (1 ano)', total: P.publicacao + P.dominioAno },
+    mes: { nome: 'Mensalidade', total: P.hospedagemMes }
+  };
   var plans = make('section', 'lks-plans',
-    '<h3>Publicar seu site</h3><p>Publicar custa R$ 19,90. Para ficar no endereço da LKS são R$ 5 por mês.</p>' +
-    '<div class="lks-buy"><button type="button" class="btn btn-primary" data-v="24.90" data-n="Publicação + 1º mês">Pagar R$ 24,90 (publicar + 1º mês)</button>' +
-    '<button type="button" class="btn btn-ghost" data-v="69.80" data-n="Publicação + domínio próprio">Pagar R$ 69,80 (publicar + domínio próprio)</button>' +
-    '<button type="button" class="btn btn-ghost" data-v="5.00" data-n="Mensalidade">Já publiquei: pagar o mês (R$ 5)</button></div>' +
-    '<p>Com domínio próprio não há mensalidade, mas a anuidade do domínio é paga à parte por você.</p>');
+    '<h3>Publicar seu site</h3><p>Publicar custa ' + reais(P.publicacao) + ', uma única vez. A hospedagem no endereço da LKS custa ' + reais(P.hospedagemMes) + ' por mês.</p>' +
+    '<div class="lks-buy"><button type="button" class="btn btn-primary" data-opcao="publicar">Pagar ' + reais(OPCOES.publicar.total) + ' (publicar + 1º mês)</button>' +
+    '<button type="button" class="btn btn-ghost" data-opcao="dominio">Pagar ' + reais(OPCOES.dominio.total) + ' (publicar + domínio próprio)</button>' +
+    '<button type="button" class="btn btn-ghost" data-opcao="mes">Já publiquei: pagar o mês (' + reais(OPCOES.mes.total) + ')</button></div>' +
+    '<p>O domínio próprio custa ' + reais(P.dominioAno) + ' por ano. Com ele, não há mensalidade.</p>');
   plans.hidden = true;
   preview.after(box, plans);
   plans.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-v]');
-    if (b) pagar(b.dataset.n, b.dataset.v);
+    var b = e.target.closest('[data-opcao]');
+    if (b) pagar(OPCOES[b.dataset.opcao]);
   });
 
   var edit = box.querySelector('[data-a="editar"]');
@@ -1330,7 +1337,7 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
     }
     return p + ('000' + c.toString(16).toUpperCase()).slice(-4);
   }
-  function pagar(nome, valor) {
+  function pagar(opcao) {
     /* trava: telefone ou CPF nunca aparecem no site */
     var k = window.LKS.pixChave;
     if (!k || /^\+?\d{10,14}$/.test(k)) {
@@ -1340,13 +1347,13 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
       return;
     }
     Array.prototype.forEach.call(pix.children, function (el) { el.hidden = false; });
-    var code = codigoPix(valor), q = new LKSQR.Code(-1, LKSQR.level.M);
+    var code = codigoPix((opcao.total / 100).toFixed(2)), q = new LKSQR.Code(-1, LKSQR.level.M);
     q.addData(code); q.make();
     var n = q.getModuleCount(), cv = pix.querySelector('canvas'), x = cv.getContext('2d');
     cv.width = cv.height = (n + 8) * 6;
     x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
     for (var r = 0; r < n; r++) for (var col = 0; col < n; col++) if (q.isDark(r, col)) x.fillRect((col + 4) * 6, (r + 4) * 6, 6, 6);
-    pedido = nome + ' (R$ ' + valor.replace('.', ',') + ')';
+    pedido = opcao.nome + ' (' + reais(opcao.total) + ')';
     pix.querySelector('h3').textContent = 'Pix: ' + pedido;
     pix.querySelector('textarea').value = code;
     pix.hidden = false;
@@ -1376,8 +1383,8 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
     editar: function () {
       if (!editing) {
         if (used >= LIMITE) {
-          msg.textContent = 'Suas 5 edições grátis acabaram. Para liberar, assine o plano de R$ 5 por mês.';
-          return wa('Usei minhas 5 edições grátis e quero o plano de R$ 5 por mês.');
+          msg.textContent = 'Suas 5 edições grátis acabaram. Para liberar, assine a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.';
+          return wa('Usei minhas 5 edições grátis e quero a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.');
         }
         before = text();
         lock(true);

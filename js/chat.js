@@ -26,7 +26,7 @@
     }
   };
   var MAX_CHARS = 1000, MAX_HISTORY = 20;
-  var KEY = function (id) { return 'lks-chat-v1-' + id; };
+  var KEY = function (id) { return 'lks-chat-v2-' + id; };
 
   var log = document.getElementById('chat-log');
   var input = document.getElementById('chat-input');
@@ -152,7 +152,7 @@
   }
 
   function errorMessage(res, body) {
-    if (res && res.status === 429 && body && body.error) return body.error.message;
+    if (res && (res.status === 429 || res.status === 400) && body && body.error && body.error.message) return body.error.message;
     return 'A IA está indisponível no momento.';
   }
 
@@ -178,7 +178,7 @@
         if (state.id !== id) { /* visitante trocou de assistente: guarda a resposta no histórico certo */ }
         hideTyping();
         if (res0.ok && body.reply) {
-          hist.push({ role: 'assistant', content: body.reply }); save(id);
+          hist.push({ role: 'assistant', content: body.reply, sig: body.sig }); save(id);
           if (state.id === id) { bubble('assistant', body.reply); }
         } else {
           // Remove a pergunta sem resposta para manter o histórico válido e devolve o texto ao campo.

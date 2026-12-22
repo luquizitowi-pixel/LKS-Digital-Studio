@@ -69,6 +69,12 @@ function start(port = 4010) {
             ]
           };
 
+          if (state.mode === 'extra-fields') {
+            generated.title = '  Site de\u0000 teste ';
+            generated.script = 'alert(1)';
+            generated.sections[0].html = '<script>alert(1)</script>';
+          }
+
           return res.end(JSON.stringify({
             content: [{
               type: 'text',

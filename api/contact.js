@@ -22,7 +22,7 @@ module.exports = async function handler(req, res) {
     return S.sendError(res, 405, 'method_not_allowed', 'Método não permitido.');
   }
   if (!S.originAllowed(req)) return S.sendError(res, 403, 'forbidden_origin', 'Origem não autorizada.');
-  if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) {
+  if (!S.isJson(req)) {
     return S.sendError(res, 415, 'unsupported_media_type', 'Envie os dados em JSON.');
   }
 

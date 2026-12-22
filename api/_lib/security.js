@@ -6,25 +6,62 @@
  * rígidos, use também o firewall/rate limiting da hospedagem.
  */
 
+const crypto = require('crypto');
+const net = require('net');
+
+const MAX_BUCKETS = 5000;
+const MAX_BODY_BYTES = 64 * 1024;
 const buckets = new Map();
 
+/** Agrupa IPv6 por /64: um único cliente costuma controlar a faixa inteira. */
+function normalizeIp(value) {
+  const ip = String(value || '').trim();
+  const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (v4) return v4[1];
+  if (!net.isIPv6(ip)) return net.isIPv4(ip) ? ip : '';
+  const [head, tail] = ip.split('%')[0].split('::');
+  const a = head ? head.split(':') : [];
+  const b = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? a : [...a, ...Array(Math.max(8 - a.length - b.length, 0)).fill('0'), ...b];
+  return `${groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':')}::/64`;
+}
+
+/**
+ * IP do visitante. Os dois primeiros cabeçalhos são definidos pela borda da
+ * Vercel. Em X-Forwarded-For vale o ÚLTIMO endereço (o que o proxy anexou);
+ * os anteriores podem ser forjados pelo cliente.
+ */
 function clientIp(req) {
-  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return fwd || (req.socket && req.socket.remoteAddress) || 'desconhecido';
+  const h = req.headers;
+  const candidates = [
+    h['x-vercel-forwarded-for'], h['x-real-ip'], h['x-forwarded-for'],
+    req.socket && req.socket.remoteAddress,
+  ];
+  for (const c of candidates) {
+    const ip = normalizeIp(String(c || '').split(',').pop());
+    if (ip) return ip;
+  }
+  return 'desconhecido';
 }
 
 /** Retorna { ok, retryAfter } — janela deslizante simples por chave. */
 function rateLimit(key, { max, windowMs }) {
   const now = Date.now();
-  const arr = (buckets.get(key) || []).filter((t) => now - t < windowMs);
+  const previous = buckets.get(key);
+  const arr = (previous ? previous.hits : []).filter((t) => now - t < windowMs);
   if (arr.length >= max) {
-    buckets.set(key, arr);
+    buckets.set(key, { hits: arr, windowMs });
     return { ok: false, retryAfter: Math.ceil((windowMs - (now - arr[0])) / 1000) };
   }
   arr.push(now);
-  buckets.set(key, arr);
-  if (buckets.size > 5000) {
-    for (const [k, v] of buckets) if (!v.some((t) => now - t < windowMs)) buckets.delete(k);
+  buckets.set(key, { hits: arr, windowMs });
+  if (buckets.size > MAX_BUCKETS) {
+    // Cada chave expira pela própria janela; se ainda sobrar, descarta as mais antigas.
+    for (const [k, v] of buckets) if (!v.hits.some((t) => now - t < v.windowMs)) buckets.delete(k);
+    for (const k of buckets.keys()) {
+      if (buckets.size <= MAX_BUCKETS * 0.8) break;
+      if (k !== key) buckets.delete(k);
+    }
   }
   return { ok: true, retryAfter: 0 };
 }
@@ -42,19 +79,38 @@ function sendError(res, status, code, message, extra) {
   return res.status(status).json({ error: { code, message } });
 }
 
-/** Se ALLOWED_ORIGINS estiver definida, exige Origin correspondente. */
+/**
+ * Com ALLOWED_ORIGINS definida, exige Origin correspondente. Sem ela, recusa
+ * chamadas de navegador vindas de outro site (Origin diferente do próprio host).
+ */
 function originAllowed(req) {
-  const list = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  if (!list.length) return true;
+  const list = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
   const origin = String(req.headers.origin || '');
-  return list.includes(origin);
+  if (list.length) return list.includes(origin);
+  if (!origin) return true;
+  let host;
+  try { host = new URL(origin).host; } catch (_) { return false; }
+  return Boolean(host) && [req.headers.host, req.headers['x-forwarded-host']].includes(host);
+}
+
+/**
+ * Compara o tipo exato. Procurar "application/json" em qualquer posição aceitaria
+ * "text/plain; x=application/json", que o navegador envia a outro site sem preflight.
+ */
+function isJson(req) {
+  return String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() === 'application/json';
+}
+
+function bodyTooLarge(req) {
+  return Number(req.headers['content-length']) > MAX_BODY_BYTES;
 }
 
 function readJsonBody(req) {
-  let body = req.body;
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body); } catch (_) { return null; }
-  }
+  let body;
+  try {
+    body = req.body; // na Vercel, ler um JSON inválido lança exceção
+    if (typeof body === 'string') body = JSON.parse(body);
+  } catch (_) { return null; }
   return body && typeof body === 'object' && !Array.isArray(body) ? body : null;
 }
 
@@ -63,11 +119,30 @@ function clean(text) {
   return String(text)
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    .replace(/\r\n/g, '\n')
+    .replace(/\r+\n/g, '\n')
     .trim();
+}
+
+/** Chave de assinatura do chat; sem segredo próprio, deriva da chave da API (HMAC é irreversível). */
+function signingKey() {
+  const secret = process.env.CHAT_SIGNING_SECRET || process.env.ANTHROPIC_API_KEY || '';
+  return crypto.createHmac('sha256', secret).update('lks-chat-historico-v1').digest();
+}
+
+/** Assina a resposta da IA junto com o assistente e a pergunta que a originou. */
+function signReply(assistant, question, reply) {
+  return crypto.createHmac('sha256', signingKey())
+    .update(JSON.stringify([assistant, question, reply])).digest('base64url');
+}
+
+function validReply(assistant, question, reply, sig) {
+  if (typeof sig !== 'string') return false;
+  const expected = Buffer.from(signReply(assistant, question, reply));
+  const received = Buffer.from(sig);
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
 }
 
 module.exports = {
   clientIp, rateLimit, resetRateLimits, setCommonHeaders, sendError,
-  originAllowed, readJsonBody, clean,
+  originAllowed, isJson, bodyTooLarge, readJsonBody, clean, signReply, validReply,
 };

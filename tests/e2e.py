@@ -1,12 +1,11 @@
 """Testes de navegador (Playwright/Chromium). Uso: node tests/e2e-servers.js & python3 tests/e2e.py"""
-import json, re, sys, urllib.parse, urllib.request
+import os, re, sys, urllib.request
 from playwright.sync_api import sync_playwright, expect
 
-B = 'http://localhost:3200/'
-MODE = 'http://localhost:4211/'
-WA_NUMBER = '5514991047184'
-DEFAULT_MSG = 'Olá! Conheci a LKS Digital Studio pelo site e gostaria de conhecer melhor os serviços e possibilidades de criação.'
-VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'contato', 'privacidade', 'termos', 'cookies', 'direitos']
+OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
+B = f'http://localhost:{3200 + OFFSET}/'
+MODE = f'http://localhost:{4211 + OFFSET}/'
+VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato', 'conta', 'privacidade', 'termos', 'cookies', 'direitos']
 results = []
 
 
@@ -24,10 +23,6 @@ def set_mode(m): urllib.request.urlopen(MODE + m).read()
 def check(name, cond, detail=''):
     results.append((name, bool(cond), detail))
     print(('  ok   ' if cond else '  FALHA'), name, ('— ' + str(detail)) if (detail and not cond) else '')
-
-def wa_msg(href):
-    u = urllib.parse.urlparse(href)
-    return u.netloc + u.path, urllib.parse.parse_qs(u.query).get('text', [''])[0]
 
 def new_page(browser, vp, mobile=False, ua=None, errors=None):
     ctx = browser.new_context(viewport=vp, is_mobile=mobile, has_touch=mobile, user_agent=ua, locale='pt-BR')
@@ -58,7 +53,6 @@ with sync_playwright() as p:
     check('abertura aparece na primeira visita', pg.is_visible('#intro'))
     check('abertura tem argola, logo, DIGITAL STUDIO e PULAR', all(pg.is_visible(s) for s in ['.intro-ring img', '.intro-logo-img', '.intro-title', '#intro-skip']) )
     check('conteúdo do site fica inerte durante a abertura', pg.get_attribute('#conteudo', 'inert') is not None)
-    check('botão flutuante oculto durante a abertura', not pg.is_visible('#wa-float'))
     pg.wait_for_timeout(1000)
     check('logo ainda oculto no início da revelação', float(pg.evaluate("getComputedStyle(document.querySelector('.intro-logo')).opacity")) >= 0)
     pg.wait_for_timeout(4000)
@@ -72,15 +66,15 @@ with sync_playwright() as p:
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, errors)
     pg.goto(B)
     skip_intro(pg)
-    check('botão PULAR encerra a abertura', pg.is_visible('#view-inicio h1') and pg.is_visible('#wa-float'))
+    check('botão PULAR encerra a abertura', pg.is_visible('#view-inicio h1'))
     ctx.close()
 
     print('\nNavegação e áreas')
     ctx, pg = new_page(br, {'width': 1366, 'height': 800}, False, None, errors)
     pg.goto(B); skip_intro(pg)
     tabs = pg.eval_on_selector_all('#main-nav a', 'els=>els.map(e=>e.textContent.trim())')
-    check('menu principal tem as 6 abas', tabs == ['Início', 'Estúdio', 'Serviços', 'Soluções', 'IAs da LKS', 'Contato'], tabs)
-    for v in ['estudio', 'servicos', 'solucoes', 'ias', 'contato', 'inicio']:
+    check('menu principal tem as 8 abas', tabs == ['Início', 'Estúdio', 'Serviços', 'Soluções', 'IAs da LKS', 'Criar meu site', 'Contato', 'Minha conta'], tabs)
+    for v in ['estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato', 'inicio']:
         pg.click(f'#main-nav a[data-nav="{v}"]')
         wait_js(pg, f"document.getElementById('view-{v}').classList.contains('is-active')")
         vis = pg.eval_on_selector_all('.view', 'els=>els.filter(e=>!e.hidden && getComputedStyle(e).display!=="none").map(e=>e.dataset.view)')
@@ -121,34 +115,12 @@ with sync_playwright() as p:
     check('Esc fecha o menu', pg.get_attribute('#menu-toggle', 'aria-expanded') == 'false')
     ctx.close()
 
-    print('\nWhatsApp')
+    print('\nContato no lugar do WhatsApp')
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, errors)
     pg.goto(B); skip_intro(pg)
-    bad = []
-    for v in VIEWS:
-        pg.evaluate(f"location.hash='#{v}'"); pg.wait_for_timeout(150)
-        box = pg.eval_on_selector('#wa-float', 'e=>{const r=e.getBoundingClientRect();return [r.right,r.bottom,innerWidth,innerHeight,getComputedStyle(e).position]}')
-        if not (pg.is_visible('#wa-float') and box[4] == 'fixed' and box[2] - box[0] < 40 and box[3] - box[1] < 40): bad.append((v, box))
-    check('botão flutuante visível, fixo e no canto inferior direito em todas as áreas', not bad, bad)
-    href = pg.get_attribute('#wa-float', 'href'); dest, text = wa_msg(href)
-    check('botão flutuante aponta para wa.me/5514991047184', dest == f'wa.me/{WA_NUMBER}', dest)
-    check('mensagem automática exata e codificada', text == DEFAULT_MSG and 'text=Ol%C3%A1%21%20Conheci' in href, href)
-    check('botão flutuante abre em nova aba com rel seguro', pg.get_attribute('#wa-float', 'target') == '_blank' and 'noopener' in pg.get_attribute('#wa-float', 'rel'))
-    allwa = pg.eval_on_selector_all('a[href*="wa.me"]', 'els=>els.map(e=>e.href)')
-    badnum = [h for h in allwa if not h.startswith(f'https://wa.me/{WA_NUMBER}?text=')]
-    check(f'todos os {len(allwa)} links de WhatsApp usam o número oficial', not badnum and len(allwa) >= 10, badnum)
-    # serviços
-    pg.evaluate("location.hash='#servicos'")
-    sv = pg.eval_on_selector_all('[data-wa-service]', 'els=>els.map(e=>e.href)')
-    msgs = [wa_msg(h)[1] for h in sv]
-    check('orçamentos por serviço levam mensagem com o nome do serviço', len(sv) == 5 and 'Landing page' in msgs[1] and 'Atendimento com IA' in msgs[4], msgs)
-    ctx.route('https://wa.me/**', lambda route: route.fulfill(status=200, content_type='text/html', body='<title>wa</title>'))
-    with ctx.expect_page() as newp:
-        pg.click('#wa-float')
-    np_ = newp.value; np_.wait_for_load_state()
-    d2, t2 = wa_msg(np_.url)
-    check('clique no botão abre nova aba em wa.me com a mensagem pronta para enviar', d2 == f'wa.me/{WA_NUMBER}' and t2 == DEFAULT_MSG, np_.url)
-    np_.close()
+    check('nenhum link de WhatsApp no site', pg.locator('a[href*="wa.me"]').count() == 0)
+    sv = pg.eval_on_selector_all('[data-wa-service]', 'els=>els.map(e=>e.getAttribute("href"))')
+    check('pedidos de orçamento por serviço levam ao formulário', sv == ['#contato'] * 5, sv)
     ctx.close()
 
     print('\nSoluções')
@@ -159,8 +131,7 @@ with sync_playwright() as p:
         pg.click(f'#tab-{n}')
         shown = pg.eval_on_selector_all('.solution-panel', 'els=>els.filter(e=>!e.hidden).map(e=>e.id)')
         check(f'aba de solução {n} mostra só o painel certo', shown == [f'panel-{n}'], shown)
-    msg = wa_msg(pg.get_attribute('[data-wa-solution]', 'href'))[1]
-    check('botão da solução leva o nome da solução no WhatsApp', 'Atendimento automatizado' in msg, msg)
+    check('botão da solução leva ao formulário', pg.get_attribute('[data-wa-solution]', 'href') == '#contato')
     pg.focus('#tab-atendimento'); pg.keyboard.press('ArrowRight')
     check('setas do teclado trocam de aba', pg.get_attribute('#tab-presenca', 'aria-selected') == 'true')
     ctx.close()
@@ -175,18 +146,15 @@ with sync_playwright() as p:
     pg.click('#form-submit')
     check('e-mail inválido é recusado', pg.is_visible('#e-email') and pg.get_attribute('#f-email', 'aria-invalid') == 'true')
     pg.fill('#f-email', 'maria@exemplo.com')
-    dest, text = wa_msg(pg.get_attribute('#form-wa', 'href'))
-    check('botão "Enviar pelo WhatsApp" leva os dados do formulário', dest == f'wa.me/{WA_NUMBER}' and 'Maria Souza' in text and 'Landing page' in text and 'Preciso de uma landing page.' in text, text)
     pg.click('#form-submit')
     pg.wait_for_selector('#form-status.is-ok')
     check('envio com sucesso mostra confirmação e limpa o formulário', 'Mensagem enviada' in pg.inner_text('#form-status') and pg.input_value('#f-name') == '')
-    # erro do servidor -> alternativa WhatsApp
+    # erro do servidor
     set_mode('formfail')
     pg.fill('#f-name', 'João'); pg.fill('#f-email', 'joao@exemplo.com'); pg.select_option('#f-service', 'Site institucional'); pg.fill('#f-message', 'Quero um site para a minha empresa.')
     pg.click('#form-submit')
     pg.wait_for_selector('#form-status.is-error')
-    link = pg.get_attribute('#form-status a', 'href')
-    check('falha no envio mostra erro e link do WhatsApp com os dados', link and 'João' in wa_msg(link)[1], link)
+    check('falha no envio mostra erro e mantém os dados', 'continua no formulário' in pg.inner_text('#form-status') and pg.input_value('#f-name') == 'João')
     set_mode('ok')
     # sem rede
     ctx.set_offline(True)
@@ -237,13 +205,13 @@ with sync_playwright() as p:
     pg.fill('#chat-input', 'Olá, tudo bem?'); pg.click('#chat-send')
     pg.wait_for_selector('.msg-note')
     note_link = pg.get_attribute('.msg-note a', 'href')
-    check('IA indisponível mostra aviso com WhatsApp oficial', note_link.startswith(f'https://wa.me/{WA_NUMBER}'), note_link)
+    check('IA indisponível mostra aviso com link do formulário', note_link == '#contato', note_link)
     check('texto digitado é devolvido ao campo e histórico segue válido', pg.input_value('#chat-input') == 'Olá, tudo bem?' and pg.locator('.msg-user').count() == 0)
     set_mode('ok'); pg.click('#chat-send'); pg.wait_for_selector('.msg-ai')
     check('depois do erro, reenviar funciona', pg.locator('.msg-ai').count() == 1)
     # sem rede
     ctx.set_offline(True); pg.fill('#chat-input', 'teste offline'); pg.click('#chat-send'); pg.wait_for_selector('.msg-note >> nth=1')
-    check('sem conexão mostra aviso com WhatsApp', 'Sem conexão' in pg.locator('.msg-note').nth(1).inner_text())
+    check('sem conexão mostra aviso', 'Sem conexão' in pg.locator('.msg-note').nth(1).inner_text())
     ctx.set_offline(False)
     # injeção de HTML na resposta
     pg.evaluate("sessionStorage.clear()")
@@ -278,7 +246,6 @@ with sync_playwright() as p:
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, errors)
     pg.goto(B)
     imgs = pg.evaluate("Array.from(document.images).map(i=>i.currentSrc)")
-    import os
     miss = [u for u in imgs if urllib.request.urlopen(u).status != 200]
     check(f'todas as {len(imgs)} imagens da página carregam (HTTP 200)', not miss, miss)
     for a in ['logo-lks.png', 'argola-lks.png', 'favicon.png', 'og.jpg', 'argola-lks.webp', 'apple-touch-icon.png', 'icon-192.png', 'favicon-48.png', 'fonts/Inter-Regular.woff']:

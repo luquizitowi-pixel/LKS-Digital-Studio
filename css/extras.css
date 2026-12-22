@@ -109,7 +109,7 @@ body .lks-top{bottom:calc(152px + env(safe-area-inset-bottom))}
 body .site-footer{padding-bottom:160px}
 body.view-ias .chat{min-height:420px;height:calc(100dvh - var(--head-h) - 100px)}
 /* Enquanto a pessoa digita para a IA, nada fica por cima do teclado. */
-body.view-ias:has(#chat-input:focus) .lks-bar,body.view-ias:has(#chat-input:focus) .wa-float{display:none}
+body.view-ias:has(#composer:focus-within) .lks-bar,body.view-ias:has(#composer:focus-within) .wa-float{display:none}
 }
 
 /* === orcamento === */

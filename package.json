@@ -9,7 +9,11 @@
   "scripts": {
     "dev": "node scripts/dev-server.js 3000",
     "test:api": "node tests/api.test.js",
+    "test": "npm run test:api && npm run test:auth && npm run test:deploy",
+    "test:auth": "node tests/plano-02-auth.test.js",
+    "test:deploy": "node tests/deploy.test.js",
     "test:e2e": "python3 tests/e2e.py",
+    "test:e2e:construtor": "python3 tests/e2e_construtor.py",
     "set-domain": "node scripts/set-domain.js"
   },
   "dependencies": {

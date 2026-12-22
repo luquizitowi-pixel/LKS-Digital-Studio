@@ -1,7 +1,27 @@
-tests
-scripts
-README.md
-.env*
-node_modules
+# Lista de permissão: nada vai para o deploy, exceto o que está liberado abaixo.
+# Documentos, SQL, scripts, testes e arquivos novos ficam de fora por padrão.
+/*
 
+# Páginas e arquivos públicos
+!/index.html
+!/404.html
+!/robots.txt
+!/sitemap.xml
+!/site.webmanifest
+!/assets
+!/css
+!/js
+
+# Funções e configuração da hospedagem
+!/api
+!/vercel.json
+!/package.json
+!/package-lock.json
+
+# Nunca publicar, mesmo dentro das pastas liberadas
+.env*
 *.bak*
+*.map
+*.md
+*.sql
+*.sh

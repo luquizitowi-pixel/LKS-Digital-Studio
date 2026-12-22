@@ -2,11 +2,17 @@
 window.LKS = (function () {
   /* Cole aqui sua CHAVE ALEATÓRIA do Pix (não use o telefone nem o CPF). */
   var PIX_CHAVE = '7a4d71f7-e607-4eee-b4dc-bd57758e9c89';
+  /* Preços oficiais, em centavos. Altere somente aqui: textos e Pix usam estes valores. */
+  var PRECOS = Object.freeze({
+    publicacao: 2990,      /* R$ 29,90, uma vez por site */
+    hospedagemMes: 1200,   /* R$ 12,00 por mês */
+    dominioAno: 7990       /* R$ 79,90 por ano */
+  });
   function contato(message) {
     var campo = document.getElementById('f-message');
     if (campo && message) { campo.value = message.slice(0, 3000); campo.dispatchEvent(new Event('input', { bubbles: true })); }
     location.hash = 'contato';
     return false;
   }
-  return { pixChave: PIX_CHAVE, contato: contato };
+  return { pixChave: PIX_CHAVE, precos: PRECOS, contato: contato };
 })();

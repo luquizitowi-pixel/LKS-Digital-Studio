@@ -9,36 +9,48 @@
 const S = require('./_lib/security');
 
 const MAX_PROMPT = 3000;
-const TIMEOUT_MS = 30000;
+const TIMEOUT_MS = 28000; // abaixo do maxDuration (30 s), para responder antes do corte da Vercel
 const THEMES = ['dark', 'light', 'minimal'];
 const SECTION_TYPES = ['hero', 'about', 'features', 'gallery', 'contact', 'cta'];
 
-function validText(value, max) {
-  return typeof value === 'string' &&
-    value.trim().length > 0 &&
-    value.length <= max;
+/** Texto limpo dentro do limite, ou null. */
+function text(value, max) {
+  if (typeof value !== 'string') return null;
+  const out = S.clean(value);
+  return out && out.length <= max ? out : null;
 }
 
-function validateProject(project) {
-  if (!project || typeof project !== 'object' || Array.isArray(project)) return false;
-  if (!validText(project.title, 100)) return false;
-  if (!validText(project.tagline, 200)) return false;
-  if (!THEMES.includes(project.theme)) return false;
-  if (!Array.isArray(project.sections) || project.sections.length < 1 || project.sections.length > 6) return false;
+function isObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
 
-  return project.sections.every((section) => {
-    if (!section || typeof section !== 'object' || Array.isArray(section)) return false;
-    if (!SECTION_TYPES.includes(section.type)) return false;
-    if (!validText(section.heading, 120)) return false;
-    if (!validText(section.body, 600)) return false;
+/**
+ * Valida o projeto e devolve uma cópia só com os campos previstos
+ * (nada além disso chega ao navegador). Retorna null se for inválido.
+ */
+function sanitizeProject(project) {
+  if (!isObject(project)) return null;
+  const title = text(project.title, 100);
+  const tagline = text(project.tagline, 200);
+  if (!title || !tagline || !THEMES.includes(project.theme)) return null;
+  if (!Array.isArray(project.sections) || project.sections.length < 1 || project.sections.length > 6) return null;
 
+  const sections = [];
+  for (const section of project.sections) {
+    if (!isObject(section) || !SECTION_TYPES.includes(section.type)) return null;
+    const heading = text(section.heading, 120);
+    const body = text(section.body, 600);
+    if (!heading || !body) return null;
+
+    const clean = { type: section.type, heading, body };
     if (section.items !== undefined) {
-      if (!Array.isArray(section.items) || section.items.length > 6) return false;
-      if (!section.items.every((item) => validText(item, 120))) return false;
+      if (!Array.isArray(section.items) || section.items.length > 6) return null;
+      clean.items = section.items.map((item) => text(item, 120));
+      if (clean.items.includes(null)) return null;
     }
-
-    return true;
-  });
+    sections.push(clean);
+  }
+  return { title, tagline, theme: project.theme, sections };
 }
 
 function parseProject(data) {
@@ -73,8 +85,11 @@ module.exports = async function handler(req, res) {
     return S.sendError(res, 403, 'forbidden_origin', 'Origem não autorizada.');
   }
 
-  if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) {
+  if (!S.isJson(req)) {
     return S.sendError(res, 415, 'unsupported_media_type', 'Envie os dados em JSON.');
+  }
+  if (S.bodyTooLarge(req)) {
+    return S.sendError(res, 413, 'payload_too_large', 'Requisição grande demais.');
   }
 
   const ip = S.clientIp(req);
@@ -151,9 +166,9 @@ module.exports = async function handler(req, res) {
     }
 
     const data = await upstream.json();
-    const project = parseProject(data);
+    const project = sanitizeProject(parseProject(data));
 
-    if (!validateProject(project)) {
+    if (!project) {
       return S.sendError(res, 502, 'invalid_generation', 'A IA retornou um projeto em formato inválido. Tente novamente.');
     }
 
