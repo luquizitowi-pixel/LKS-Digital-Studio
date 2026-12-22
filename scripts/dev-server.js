@@ -26,7 +26,7 @@ function start(port = 3000) {
     if (ROUTES[url.pathname]) {
       const chunks = [];
       let size = 0;
-      req.on('data', (c) => { size += c.length; if (size > (url.pathname === '/api/conversa' ? 4096 : 64) * 1024) req.destroy(); else chunks.push(c); });
+      req.on('data', (c) => { size += c.length; if (size > 4608 * 1024) req.destroy(); else chunks.push(c); });
       req.on('end', async () => {
         const raw = Buffer.concat(chunks).toString('utf8');
         if (String(req.headers['content-type'] || '').includes('application/json')) {

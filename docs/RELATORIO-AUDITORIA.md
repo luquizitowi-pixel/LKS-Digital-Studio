@@ -51,7 +51,7 @@ Refeita com ferramentas diferentes da primeira.
 | Rolagem lateral nas mesmas larguras | Nenhuma |
 | Os 26 estilos com site completo, em 390 e 1180 px | Nenhum texto cortado |
 | Arquivo de projeto malicioso, na prévia e no site exportado | Vira só texto |
-| Tamanho dos pedidos | O contato não tinha limite e a edição recusava sites longos; corrigidos |
+| Tamanho dos pedidos | O contato não tinha limite e a edição recusava sites longos; corrigidos, também no servidor local |
 | Dependências (`npm audit`) | 0 vulnerabilidades |
 | Chaves no código | Nenhuma |
 | Peso da primeira visita | 41 arquivos, cerca de 624 KB comprimidos |
@@ -66,7 +66,7 @@ Avisos do Supabase, não corrigidos porque exigem alterar o banco:
 
 | Suíte | Resultado |
 |---|---|
-| API | 96 de 96 |
+| API | 97 de 97 |
 | Autenticação | 13 de 13 |
 | Identidade visual e formato do projeto | 21 de 21 |
 | Site no navegador | 91 de 91 |

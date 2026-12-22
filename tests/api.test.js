@@ -472,6 +472,10 @@ async function t(name, fn) {
     assert.deepEqual(P.clean(next), next);
     assert.deepEqual(P.clean(JSON.parse(JSON.stringify(ready))), ready, 'projeto guardado volta igual');
   });
+  await t('site muito longo ainda pode ser mudado pela IA', async () => {
+    const long = P.copy(ready); while (long.sections.length < 14) long.sections.push(P.cleanSection({ type: 'about', heading: 'Sobre', body: 'á'.repeat(1500), items: Array(12).fill('b'.repeat(160)), details: Array(12).fill('c'.repeat(300)) }, 9));
+    assert(JSON.stringify(long).length > 66000); assert.equal((await change({ project: long, request: 'Mude para azul' })).status, 200);
+  });
   await t('pedido fora das regras: a IA explica e nada muda', async () => {
     up.state.mode = 'edit-refuse'; const j = await (await change({ request: 'Coloque um login' })).json(); up.state.mode = 'ok';
     assert.equal(j.changes, null); assert(j.reply.includes('não dá'));
