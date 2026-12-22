@@ -32,7 +32,9 @@ const client = D.route({
       if (!MP.configured()) throw new D.AppError('payment_not_configured');
       if (plano === 'dominio' && !require('./_lib/dominios').configured()) throw new D.AppError('domain_not_configured');
       await D.limit(`pedido:${user.id}`, 20, 3600);
-      const order = await D.rpc('lks_create_order', { p_owner: user.id, p_project: D.needId(id), p_plan: String(plano), p_prices: PLANS });
+      if (!(await D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id`, user)).length) throw new D.AppError('not_found');
+      await M.rehearse(id); /* só cobra depois de provar que o site vai ao ar */
+      const order = await D.rpc('lks_create_order', { p_owner: user.id, p_project: id, p_plan: String(plano), p_prices: PLANS });
       let url = order.checkout_url;
       if (!url) {
         const made = await MP.createCheckout(order);
@@ -55,6 +57,11 @@ const client = D.route({
   payment_down: [503, 'O Mercado Pago não respondeu agora. Nada foi cobrado. Tente de novo em instantes.'],
   domain_not_configured: [503, 'O plano com domínio próprio ainda não está ligado. Fale com a LKS.'],
   slug_missing: [409, 'Escolha o endereço do site antes de pagar.'],
+  publishing_paused: [503, 'A publicação está em manutenção agora. Nada foi cobrado e a equipe já foi avisada. Tente de novo em alguns minutos.'],
+  empty_site: [409, 'O site está sem nenhuma seção visível. Mostre pelo menos uma em Personalizar, salve e pague depois. Nada foi cobrado.'],
+  photos_not_sent: [409, 'Uma foto ainda não foi enviada. Salve o projeto e tente de novo. Nada foi cobrado.'],
+  asset_missing: [409, 'Uma foto do site não foi encontrada. Troque essa foto, salve e tente de novo. Nada foi cobrado.'],
+  sensitive_form: [409, 'Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo e tente de novo. Nada foi cobrado.'],
   suspended: [409, 'Este site está suspenso. Fale com a LKS.'],
   plan_active: [409, 'O plano com domínio próprio ainda está valendo e não tem mensalidade.'],
   already_paid: [409, 'Este site já está pago por mais de um período adiante.'],

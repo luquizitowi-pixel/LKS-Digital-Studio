@@ -65,6 +65,12 @@ function start(port = 3000) {
 
 if (require.main === module) {
   const port = Number(process.argv[2]) || 3000;
-  start(port).then(() => console.log(`LKS Digital Studio em http://localhost:${port}`));
+  start(port).then(() => {
+    console.log(`LKS Digital Studio em http://localhost:${port}`);
+    /* Na internet quem acorda a fila é o Worker; neste computador é este relógio. */
+    const secret = process.env.LKS_CRON_SECRET;
+    const tick = () => fetch(`http://localhost:${port}/api/processar`, { method: 'POST', headers: { Authorization: `Bearer ${secret}` } }).catch(() => { /* tenta no próximo minuto */ });
+    if (secret) { tick(); setInterval(tick, 60000); }
+  });
 }
 module.exports = { start };

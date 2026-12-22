@@ -3,7 +3,9 @@
 | Risco | Proteção | Teste |
 |---|---|---|
 | Um cliente mexer no site de outro | RLS, conferência do dono em cada função e resposta "não encontrado" | `banco`, `publicacao`, `pagamentos`, `dominios`, `seguranca` |
-| Cliente virar equipe | `lks_admins` só muda por SQL; a API confere em cada pedido | `seguranca` |
+| Cliente virar equipe | Só o proprietário muda a equipe. O primeiro acesso exige o e-mail definido no servidor, confirmado, e fecha depois de usado. A API confere em cada pedido | `seguranca`, `equipe` |
+| Pessoa da equipe fazer mais do que deve | Lista de ações por função no servidor; a recusa vai para a auditoria | `equipe` |
+| Site de golpe pedindo senha ou cartão | Formulário com campo sensível não é publicado | `pagamentos` |
 | Código malicioso no site publicado | O cliente envia dados, nunca HTML. O servidor monta a página e a política do navegador bloqueia scripts de fora | `montar`, `publicacao`, `hospedagem` |
 | Arquivo disfarçado | Confere o conteúdo da imagem, não o nome. SVG e outros tipos são recusados. Nada é executado | `publicacao` |
 | Aviso de pagamento falso | Assinatura, prazo e consulta ao Mercado Pago | `pagamentos` |
@@ -18,7 +20,7 @@
 
 - **`SUPABASE_SERVICE_ROLE_KEY`** dá acesso total ao banco. Se vazar, troque na hora.
 - **Sessão no navegador.** O login fica no `localStorage`. A política do site impede scripts de fora, mas um aparelho infectado pode ler.
-- **Conteúdo abusivo.** Não há filtro automático de golpes. A equipe precisa suspender quando receber denúncia.
+- **Conteúdo abusivo.** O bloqueio de formulários reconhece nomes comuns de campos sensíveis, mas não há filtro geral de golpes. A equipe precisa suspender quando receber denúncia.
 - **Verificação em duas etapas** não existe para a equipe. Use senha forte e única.
 - **Cópias de segurança** dependem do plano do Supabase.
 

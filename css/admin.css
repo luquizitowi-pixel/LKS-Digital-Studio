@@ -40,3 +40,10 @@
   .ad-list td::before{content:attr(data-label);color:var(--ink-3);font-size:.82rem;line-height:1.7}
   .ad-list td:empty{display:none}
 }
+.ad-good{margin:0 0 14px;padding:12px 16px;border-left:2px solid #7fd6a2;background:rgba(127,214,162,.07);color:#c5f2d6}
+.ad-checks{display:grid;gap:1px;margin:0 0 20px;padding:0;border:1px solid var(--line-2);background:var(--line-2);list-style:none}
+.ad-checks li{padding:16px;background:#08090b}
+.ad-checks p{margin:8px 0 0;overflow-wrap:anywhere}
+.ad-checks .pl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.ad-checks .btn{margin-top:12px}
+.ad-roles{margin:0 0 18px;padding-left:18px;color:var(--ink-2);line-height:1.6}

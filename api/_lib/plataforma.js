@@ -99,7 +99,7 @@ function route(actions, { maxBody = 400 * 1024, messages = {}, open = [], perMin
       if (open.includes(name)) return res.status(200).json(await action(input, null, req, res));
       if (!configured()) throw new AppError('not_configured');
       const user = await currentUser(req);
-      if (guard) await guard(user);
+      if (guard) await guard(user, name);
       await limit(`api:${user.id}`, perMinute, 60);
       const result = await action(input, user, req, res);
       return result === undefined ? undefined : res.status(200).json(result);

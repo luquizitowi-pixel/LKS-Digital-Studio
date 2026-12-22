@@ -24,6 +24,7 @@ async function start() {
         if (!same) state.preferences.push(pref);
         return send(201, { id: pref.id, init_point: `http://localhost:${server.address().port}/pagar/${pref.id}` });
       }
+      if (url.pathname === '/v1/payment_methods') return send(200, [{ id: 'pix', payment_type_id: 'bank_transfer', status: state.pix === false ? 'deactive' : 'active' }, { id: 'visa', payment_type_id: 'credit_card', status: 'active' }]);
       if (url.pathname === '/v1/payments/search') return send(200, { results: [...state.payments.values()].filter((p) => p.external_reference === url.searchParams.get('external_reference')) });
       const one = /^\/v1\/payments\/(\d+)$/.exec(url.pathname);
       return one && state.payments.has(one[1]) ? send(200, state.payments.get(one[1])) : send(404, {});

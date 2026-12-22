@@ -36,7 +36,7 @@ console.error = (...a) => { if (process.env.VERBOSE) real(...a); };
     });
     await t('pedir mostra os registros e não coloca nada no ar', async () => {
       const r = await post(ana, 'dominio', id, { nome: 'padaria-sol.com.br' }); assert.equal(r.status, 200, r.body.toString()); d = r.json.domains[0]; assert.equal(d.status, 'aguardando_dns');
-      assert.equal(d.records[0].name, '_lks-verificacao.www.padaria-sol.com.br'); assert.match(d.records[0].value, /^lks=[0-9a-f]{64}$/); assert.equal(d.records[1].value, `dominios.${L.DOMAIN}`);
+      assert.equal(d.records[0].name, '_lks-verificacao.www.padaria-sol.com.br'); assert.deepEqual([d.root, ...d.records.map((r) => r.short)], ['padaria-sol.com.br', '_lks-verificacao.www', 'www']); assert.match(d.records[0].value, /^lks=[0-9a-f]{64}$/); assert.equal(d.records[1].value, `dominios.${L.DOMAIN}`);
       assert.equal((await post(ana, 'dominio', id, { nome: 'www.padaria-sol.com.br' })).code, 'already_done'); assert.equal((await L.visit('www.padaria-sol.com.br')).status, 404);
       assert.equal((await post(bia, 'verificar_dominio', other, { dominio: d.id })).status, 404); assert.equal((await post(bia, 'remover_dominio', other, { dominio: d.id })).status, 404);
       assert.equal((await db.rest(bia.token, 'GET', 'lks_domains?select=token')).data.length, 0); assert.equal((await db.rest(ana.token, 'GET', 'lks_domains?select=cf_id')).status, 403);

@@ -5,10 +5,10 @@ Sem estes passos, a parte de contas, publicação e pagamento fica desligada e o
 ## 1. Banco (Supabase)
 
 1. Faça uma cópia do banco: **Database > Backups** (ou exporte as tabelas).
-2. Em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`. Cada um roda inteiro ou não faz nada, e pode ser repetido.
+2. Em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`, `006_equipe_avisos.sql`. Cada um roda inteiro ou não faz nada, e pode ser repetido.
 3. Eles contam com as tabelas `lks_projects` e `lks_project_versions`, que já existem no projeto atual. Nenhum apaga tabelas ou linhas.
 4. Em **Authentication > URL Configuration**, preencha o endereço do site e libere `https://SEU-DOMINIO/?conta=senha` e `https://SEU-DOMINIO/?conta=confirmada`.
-5. Em **Authentication**, mantenha a confirmação de e-mail ligada e configure um SMTP próprio: o envio padrão do Supabase é só para testes.
+5. Em **Authentication**, mantenha a confirmação de e-mail ligada e configure um SMTP próprio: o envio padrão do Supabase é só para testes. Com a Resend (passo 5), use servidor `smtp.resend.com`, porta `465`, usuário `resend` e a chave da Resend como senha.
 
 ## 2. Hospedagem dos clientes (Cloudflare)
 
@@ -54,7 +54,17 @@ Sem isto, o plano com domínio próprio não é oferecido.
 4. Pague com os cartões de teste do Mercado Pago (nome `APRO` aprova, `OTHE` recusa, `CONT` fica pendente) e confira cada caso no painel.
 5. Só depois troque pelo token de produção.
 
-## 5. Variáveis na Vercel
+## 5. Avisos por e-mail (Resend)
+
+Opcional. Sem isto a venda e a publicação funcionam, mas ninguém recebe e-mail.
+
+1. Crie uma conta em [resend.com](https://resend.com), adicione o seu domínio e crie no DNS os registros que ela mostra.
+2. Crie uma chave de API e preencha `RESEND_API_KEY` e `LKS_EMAIL_FROM` na Vercel. Ex.: `LKS Digital Studio <avisos@SEU-DOMINIO>`.
+3. No painel, em **Pronto para vender**, toque em **Enviar e-mail de teste**.
+
+O cliente recebe: site no ar, publicação com problema, plano perto de vencer, vencido, site suspenso ou de volta e domínio ligado. O proprietário recebe: venda, publicação com problema, pagamento para conferir, pedido de registro de domínio e cobrança segurada. O plano grátis da Resend tem limite por dia; o que passar é enviado depois, em até 1 dia.
+
+## 6. Variáveis na Vercel
 
 **Settings > Environment Variables**. Nunca em arquivos da pasta `js/`.
 
@@ -69,24 +79,26 @@ Sem isto, o plano com domínio próprio não é oferecido.
 | `LKS_SITES_DOMAIN` | `SEU-DOMINIO` (os sites ficam em `cliente.SEU-DOMINIO`) |
 | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | Mercado Pago |
 | `LKS_CF_API_TOKEN`, `LKS_CF_ZONE_ID` | Cloudflare, passo 3. Opcionais |
+| `LKS_OWNER_EMAIL` | O seu e-mail de acesso. É ele que abre o painel na primeira vez |
+| `RESEND_API_KEY`, `LKS_EMAIL_FROM` | Resend, passo 5. Opcionais |
 | `LKS_GRACE_DAYS` | Opcional. Dias de tolerância. Padrão: 7 |
 | `LKS_DOMAIN_TARGET` | Opcional. Padrão: `dominios.LKS_SITES_DOMAIN` |
 
-`LKS_SITES_URL`, `LKS_SITES_RESOLVE`, `LKS_CHECK_MS`, `LKS_DNS_SERVER`, `LKS_CF_API_URL` e `MP_API_URL` existem só para testes. **Não cadastre na Vercel.**
+`LKS_SITES_URL`, `LKS_SITES_RESOLVE`, `LKS_CHECK_MS`, `LKS_DNS_SERVER`, `LKS_CF_API_URL`, `MP_API_URL` e `RESEND_API_URL` existem só para testes. **Não cadastre na Vercel.**
 
 Preencha também `js/auth-config.js` com a URL e a chave **pública** (anon). É isso que faz o login aparecer.
 
-## 6. Primeira pessoa da equipe
+## 7. Primeiro acesso ao painel
 
-Crie a conta normalmente pelo site e rode no SQL Editor, com o seu e-mail:
+1. Preencha `LKS_OWNER_EMAIL` na Vercel com o seu e-mail.
+2. Crie a conta pelo site com esse mesmo e-mail e confirme pelo link recebido.
+3. Entre em `https://SEU-DOMINIO/admin`. Você vira o proprietário.
 
-```sql
-insert into public.lks_admins (user_id) select id from auth.users where email = 'SEU-EMAIL';
-```
+Isso só vale enquanto não existe um proprietário. As outras pessoas entram pela seção **Equipe** do painel.
 
-O painel fica em `https://SEU-DOMINIO/admin`. Para retirar alguém, apague a linha.
+## 8. Conferência antes de vender
 
-## 7. Conferência antes de vender
+Abra **Pronto para vender** no painel. Ele testa cada serviço na hora e diz o que falta. Com tudo certo, faça uma venda de teste:
 
 1. Crie uma conta de teste, um site, escolha o endereço e pague com cartão de teste.
 2. O site precisa abrir sozinho em até 2 minutos, com a janela aberta ou fechada.
@@ -101,6 +113,7 @@ O painel fica em `https://SEU-DOMINIO/admin`. Para retirar alguém, apague a lin
 
 ## Como voltar atrás
 
+- **Parar só os e-mails:** retire `RESEND_API_KEY`.
 - **Desligar tudo sem apagar nada:** esvazie `js/auth-config.js`. O login e a publicação somem, e os sites já publicados continuam no ar.
 - **Parar só as vendas:** retire `MP_ACCESS_TOKEN`.
 - **Worker com problema:** `npx wrangler rollback`.

@@ -59,6 +59,8 @@ async function findPayments(order) {
   const data = await call('GET', `/v1/payments/search?external_reference=${order}&sort=date_created&criteria=asc&limit=30`);
   return ((data && data.results) || []).map(readPayment).filter((p) => p && p.order === order);
 }
+/** Meios de pagamento da conta: consulta sem efeito, que prova que a credencial funciona. */
+const methods = async () => { const list = await call('GET', '/v1/payment_methods'); if (!Array.isArray(list)) throw new D.AppError('payment_down'); return list; };
 const apply = (p) => D.rpc('lks_apply_payment', { p_order: p.order, p_payment: p.id, p_status: p.status, p_amount: p.amount, p_refunded: p.refunded, p_method: p.method, p_detail: p.detail });
 
 /** x-signature: ts=...,v1=... O manifesto omite o que não veio. ts pode chegar em segundos ou milissegundos. */
@@ -71,4 +73,4 @@ function validSignature({ signature, requestId, dataId, now = Date.now() }) {
   const sum = crypto.createHmac('sha256', D.env('MP_WEBHOOK_SECRET')).update(manifest).digest();
   return crypto.timingSafeEqual(sum, Buffer.from(parts.v1, 'hex'));
 }
-module.exports = { configured, createCheckout, getPayment, findPayments, apply, validSignature, readPayment };
+module.exports = { configured, methods, createCheckout, getPayment, findPayments, apply, validSignature, readPayment };

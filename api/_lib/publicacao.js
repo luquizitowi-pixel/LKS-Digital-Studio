@@ -38,7 +38,20 @@ async function online(url, release, index) {
   if (page.headers['x-lks-release'] !== release) return 'OUTRA_VERSAO';
   return `${crypto.createHash('sha256').update(page.body).digest('hex')}.html` === index ? '' : 'CONTEUDO';
 }
-const FINAL = new Set(['invalid_project', 'empty_site', 'photos_not_sent', 'asset_missing']);
+/* Falhas do conteúdo: repetir não resolve, só o cliente mudando o site. */
+const FINAL = new Set(['invalid_project', 'empty_site', 'photos_not_sent', 'asset_missing', 'sensitive_form']);
+const isFinal = (code) => FINAL.has(String(code || '').split(':')[0]);
+
+/** Envia tudo e guarda a lista da publicação. A hospedagem confirma que recebeu cada arquivo, inteiro. */
+async function send(key, release, site) {
+  await inGroups(site.files, 6, (f) => H.putFile(key, f.name, f.data));
+  await inGroups(site.assets, 6, (name) => H.useAsset(key, name).catch((e) => { throw e.status === 404 ? new D.AppError('asset_missing') : e; }));
+  const confirmed = await H.putRelease(key, release, { index: site.index, files: [...site.files.map((f) => f.name), ...site.assets] });
+  /* A página nova é aberta fora do endereço do cliente; o site atual continua no ar. */
+  const preview = await H.getRelease(key, release);
+  if (preview.headers.get('x-lks-release') !== release) throw new D.AppError('preview_failed');
+  return confirmed;
+}
 
 async function run(job) {
   const step = async (status) => {
@@ -49,17 +62,10 @@ async function run(job) {
   try {
     const site = build(job.data);
     await step('publicando');
-    await inGroups(site.files, 6, (f) => H.putFile(job.site, f.name, f.data));
-    await inGroups(site.assets, 6, (name) => H.useAsset(job.site, name).catch((e) => { throw e.status === 404 ? new D.AppError('asset_missing') : e; }));
-    /* A hospedagem confirma que recebeu cada arquivo, inteiro. */
-    const confirmed = await H.putRelease(job.site, job.release, { index: site.index, files: [...site.files.map((f) => f.name), ...site.assets] });
-    const rev = await step('verificando');
-    /* Primeiro a página nova é aberta fora do endereço do cliente; o site atual continua no ar. */
-    const preview = await H.getRelease(job.site, job.release);
-    if (preview.headers.get('x-lks-release') !== job.release) throw new D.AppError('preview_failed');
+    const confirmed = await send(job.site, job.release, site), rev = await step('verificando');
     const target = await D.rpc('lks_target', { p_project: job.project_id });
     for (const [host] of hosts({ ...target, state: 'live' }).filter(([h]) => h === slugHost(job.slug) || target.domains_plan)) await H.setHost(host, { state: 'live', site: job.site, release: job.release, rev });
-    /* Depois, o endereço real. A rede leva alguns segundos para trocar. */
+    /* Agora o endereço real. A rede leva alguns segundos para trocar. */
     const url = publicUrl(slugHost(job.slug)), until = Date.now() + (Number(D.env('LKS_CHECK_MS')) || 25000);
     let problem = await online(url, job.release, site.index);
     while (problem && Date.now() < until) { await wait(1500); problem = await online(url, job.release, site.index); }
@@ -72,20 +78,77 @@ async function run(job) {
     const code = e.code || 'internal';
     if (!e.code) console.error('publicação', String(e.message).slice(0, 200));
     let result = 'interrompida';
-    if (code !== 'stopped') result = await D.rpc('lks_fail', { p_deployment: job.id, p_lease: job.lease, p_code: e.detail && code === 'not_reachable' ? `${code}:${e.detail}` : code, p_final: FINAL.has(code) });
+    if (code !== 'stopped') result = await D.rpc('lks_fail', { p_deployment: job.id, p_lease: job.lease, p_code: e.detail && code === 'not_reachable' ? `${code}:${e.detail}` : code, p_final: isFinal(code) });
     await syncSite(job.project_id); /* devolve o endereço para a versão que funcionava */
     return result;
   }
 }
 /** Guarda os arquivos das 5 últimas publicações que deram certo. */
-async function tidy(projectId, site) {
+async function tidy(projectId, site, extra = []) {
   const rows = await D.select(`lks_deployments?project_id=eq.${projectId}&status=in.(publicada,na_fila,preparando,publicando,verificando)&select=release_id&order=created_at.desc&limit=5`);
-  await H.clean(site, rows.map((r) => r.release_id));
+  await H.clean(site, [...rows.map((r) => r.release_id), ...extra]);
 }
 /** Processa um trabalho, se houver. project limita a um site. */
 async function next(projectId) {
   const job = await D.rpc('lks_claim', { p_project: projectId || null });
   return job ? run(job) : null;
+}
+
+/* ---------- Certeza antes de cobrar ---------- */
+/** A fila deu sinal nos últimos 5 minutos? Quem anota é o /api/processar, a cada minuto. */
+const beat = () => D.rpc('lks_hit', { p_key: 'fila-viva', p_max: 1, p_seconds: 20 });
+async function lastBeat() {
+  const rows = await D.select('lks_rate?key=eq.fila-viva&select=started_at');
+  return rows.length ? Date.parse(rows[0].started_at) : 0;
+}
+const alive = async () => Date.now() - (await lastBeat()) < 5 * 60e3;
+/** O endereço chega à hospedagem da LKS, com certificado válido? Vale mesmo sem site publicado nele. */
+async function reaches(host) {
+  const page = await visit(publicUrl(host));
+  return page.error || (page.headers['x-lks'] === 'sites' ? '' : `HTTP_${page.status}`);
+}
+/**
+ * Ensaio: faz tudo o que a publicação faz, menos trocar o endereço. Monta o site, envia, abre a página na hospedagem
+ * e confere o endereço e a fila. Se algo falhar, o pagamento não é criado e ninguém é cobrado.
+ */
+async function rehearse(projectId) {
+  const row = (await D.select(`lks_projects?id=eq.${projectId}&select=project_data,lks_sites(storage_key,slug,live_release)`))[0], site = row.lks_sites;
+  if (!site.slug) throw new D.AppError('slug_missing');
+  if (site.live_release) return; /* já está no ar: renovar não depende de nada disto */
+  const made = build(row.project_data);
+  let problem = '';
+  try {
+    if (!(await alive())) problem = 'fila_parada';
+    else {
+      await send(site.storage_key, site.storage_key, made); /* o ensaio usa sempre o mesmo número: o novo substitui o antigo */
+      problem = await reaches(slugHost(site.slug));
+      if (problem) problem = `endereco:${problem}`;
+    }
+  } catch (e) {
+    if (isFinal(e.code)) throw e;
+    if (!e.code) throw e;
+    problem = e.code;
+  }
+  await tidy(projectId, site.storage_key, [site.storage_key]).catch((e) => console.error('limpeza', e.code));
+  if (!problem) return;
+  console.error('ensaio', problem);
+  if (await D.rpc('lks_hit', { p_key: `ensaio:${projectId}`, p_max: 1, p_seconds: 3600 })) await D.rpc('lks_log', { p_actor: null, p_kind: 'sistema', p_project: projectId, p_action: 'cobranca_segurada', p_result: 'falhou', p_detail: { motivo: problem } });
+  throw new D.AppError('publishing_paused', problem);
+}
+/**
+ * Site pago que falhou por motivo passageiro volta para a fila sozinho: a cada 30 minutos no primeiro dia e depois a cada 6 horas.
+ * Falha do conteúdo não se repete: a tela explica ao cliente o que mudar.
+ */
+async function insist() {
+  let again = 0;
+  for (const { project_id: id } of await D.select(`lks_sites?status=eq.falha&paid_until=gt.${new Date().toISOString()}&select=project_id&order=updated_at&limit=100`)) {
+    const past = await D.select(`lks_deployments?project_id=eq.${id}&created_at=gt.${new Date(Date.now() - 864e5).toISOString()}&select=status,version_number,error_code,finished_at&order=created_at.desc&limit=20`);
+    const last = past[0] || (await D.select(`lks_deployments?project_id=eq.${id}&select=status,version_number,error_code,finished_at&order=created_at.desc&limit=1`))[0];
+    if (!last || last.status !== 'falhou' || isFinal(last.error_code)) continue;
+    if (Date.now() - Date.parse(last.finished_at) < (past.length < 12 ? 30 * 60e3 : 6 * 36e5)) continue;
+    await D.rpc('lks_enqueue', { p_project: id, p_actor: null, p_kind: 'sistema', p_version: last.version_number }).then(() => { again += 1; }, (e) => console.error('insistir', e.code));
+  }
+  return again;
 }
 
 async function cleanup() {
@@ -102,4 +165,4 @@ async function cleanup() {
     } catch (e) { console.error('limpeza', row.kind, e.code); }
   }
 }
-module.exports = { run, next, syncSite, cleanup, slugHost, publicUrl, inGroups };
+module.exports = { run, next, syncSite, cleanup, slugHost, publicUrl, inGroups, beat, lastBeat, alive, reaches, rehearse, insist, isFinal };

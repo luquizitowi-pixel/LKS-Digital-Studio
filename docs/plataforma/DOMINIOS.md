@@ -21,7 +21,9 @@ Faz parte do plano de R$ 79,90 por ano, mais R$ 29,90 da publicação no primeir
 
 Estados: `aguardando_dns` → `emitindo_certificado` → `ativo`.
 
-## Registro feito pela LKS
+## Quem registra
+
+O caminho principal é o **próprio cliente**: a tela ensina a registrar no nome dele, abre o Registro.br (ou a lista oficial de serviços autorizados, para outras terminações) e entrega os dois registros prontos para copiar. O sistema confere o DNS sozinho, sem ninguém da LKS.
 
 O sistema **não compra domínios**. Quando o cliente toca em **Pedir para a LKS registrar**, o pedido aparece no painel, em Domínios. A equipe registra em nome do cliente, cria os registros de DNS e o sistema termina o resto.
 

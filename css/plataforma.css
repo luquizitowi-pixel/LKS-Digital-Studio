@@ -70,3 +70,7 @@
 .pl-changes strong{font-weight:500}
 .pl-changes ul{display:grid;gap:4px;margin:8px 0 0;padding-left:20px;color:var(--ink-2)}
 .pl-versions .pl-changes li{display:list-item;padding:0;border:0}
+.pb-help{width:100%}
+.pb-help summary{display:flex;align-items:center;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pb-guide{display:grid;gap:8px;margin:6px 0 14px;padding-left:20px;color:var(--ink-2);line-height:1.5}
+.pb-guide li{overflow-wrap:anywhere}

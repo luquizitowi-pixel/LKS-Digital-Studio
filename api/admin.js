@@ -4,6 +4,14 @@ const D = require('./_lib/plataforma');
 const M = require('./_lib/publicacao');
 const MP = require('./_lib/mercadopago');
 const costs = require('./_lib/custos');
+const Mail = require('./_lib/avisos');
+const { diagnose } = require('./_lib/diagnostico');
+
+/* O que cada função pode. O proprietário pode tudo; a tela só mostra o que a pessoa pode, mas quem decide é esta lista. */
+const SUPPORT = ['eu', 'projetos', 'clientes', 'projeto', 'publicacoes', 'dominios', 'tentar_de_novo', 'conferir_pagamento'];
+const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar'];
+const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar'];
+const CAN = { proprietario: OWNER, equipe: TEAM, suporte: SUPPORT };
 
 const text = (v, max) => String(v || '').trim().slice(0, max);
 const page = (v) => (/^\d{1,4}$/.test(v) ? Number(v) * 25 : 0);
@@ -29,6 +37,10 @@ function act(name, work) {
 
 module.exports = D.route({
   GET: {
+    eu: async (_, user) => ({ papel: user.role, pode: CAN[user.role] }),
+    /* Testa cada serviço de verdade. A IA responde uma frase curta, que custa menos de um centavo. */
+    pronto: async (_, user) => { await D.limit(`pronto:${user.id}`, 30, 3600); return diagnose(); },
+    equipe: async () => ({ equipe: await D.rpc('lks_team') }),
     resumo: async () => {
       const month = new Date().toISOString().slice(0, 8) + '01';
       const [numbers, heavy, flagged, failures] = await Promise.all([D.rpc('lks_month', { p_month: month }), D.rpc('lks_heavy_sites', { p_requests: costs.LIMITS.acessos, p_bytes: costs.LIMITS.bytes }),
@@ -37,7 +49,11 @@ module.exports = D.route({
       return { ...costs.report(numbers), acima_do_limite: heavy, pagamentos_para_conferir: flagged, falhas_recentes: failures, configurado: { pagamentos: MP.configured(), dominios: require('./_lib/dominios').configured(), fila: Boolean(D.env('LKS_CRON_SECRET')) } };
     },
     projetos: async ({ busca, filtro, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_projects', { p_search: text(busca, 100), p_filter: text(filtro, 20), p_offset: page(pagina) })) }),
-    clientes: async ({ busca, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_clients', { p_search: text(busca, 100), p_offset: page(pagina) })) }),
+    clientes: async ({ busca, pagina }, user) => {
+      const found = await D.rpc('lks_admin_clients', { p_search: text(busca, 100), p_offset: page(pagina) });
+      if (user.role === 'suporte') found.clientes.forEach((c) => { delete c.pago_centavos; });
+      return { por_pagina: PER, ...found };
+    },
     projeto: async ({ id }) => details(id),
     pagamentos: async ({ situacao, pagina }) => ({ por_pagina: PER, pedidos: await D.select(`lks_orders?select=${ORDER}${/^[a-z]{4,12}$/.test(situacao || '') ? `&status=eq.${situacao}` : ''}&order=created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
     publicacoes: async ({ situacao, pagina }) => ({ por_pagina: PER, publicacoes: await D.select(`lks_deployments?select=id,project_id,version_number,kind,status,attempts,error_code,files,bytes,url,created_at,finished_at,lks_projects(title)${/^[a-z_]{4,12}$/.test(situacao || '') ? `&status=eq.${situacao}` : ''}&order=created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
@@ -45,6 +61,18 @@ module.exports = D.route({
     eventos: async ({ pagina }) => ({ por_pagina: PER, eventos: await D.select(`lks_audit?select=id,at,actor_id,actor_kind,project_id,action,result,detail&order=id.desc&limit=${PER}&offset=${page(pagina)}`) }),
   },
   POST: {
+    equipe_mudar: async ({ email, papel }, user) => {
+      await D.limit(`equipe:${user.id}`, 30, 3600);
+      await D.rpc('lks_set_team', { p_actor: user.id, p_email: text(email, 200), p_role: papel === null ? null : text(papel, 20) || 'invalido' });
+      return { equipe: await D.rpc('lks_team') };
+    },
+    email_teste: async (_, user) => {
+      if (!Mail.configured()) throw new D.AppError('email_not_configured');
+      await D.limit(`email-teste:${user.id}`, 5, 3600);
+      const code = await Mail.send([user.email], { subject: 'Teste de e-mail da LKS', text: 'Se você está lendo isto, os avisos por e-mail da LKS estão funcionando.', html: '<p>Se você está lendo isto, os avisos por e-mail da LKS estão funcionando.</p>' }, `lks-teste-${user.id}-${Date.now()}`);
+      if (code) throw new D.AppError('email_refused');
+      return { ok: true };
+    },
     suspender: act('suspender', async ({ motivo }, user, id) => {
       if (text(motivo, 200).length < 3) throw new D.AppError('reason_required');
       await D.rpc('lks_take_down', { p_project: id, p_actor: user.id, p_kind: 'equipe', p_action: 'suspender', p_reason: text(motivo, 200) });
@@ -65,13 +93,27 @@ module.exports = D.route({
     }),
   },
 }, {
-  guard: async (user) => {
-    if (!(await D.select(`lks_admins?user_id=eq.${user.id}&select=user_id`)).length) {
+  guard: async (user, name) => {
+    const find = async () => (await D.select(`lks_admins?user_id=eq.${user.id}&select=role`))[0];
+    let row = await find();
+    /* Primeiro acesso do dono: o e-mail está definido no servidor e o banco confere se ele foi confirmado. */
+    const owner = D.env('LKS_OWNER_EMAIL').toLowerCase();
+    if (owner && user.email.toLowerCase() === owner && (!row || row.role !== 'proprietario') && await D.rpc('lks_first_owner', { p_user: user.id })) row = await find();
+    if (!row) {
       if (await D.rpc('lks_hit', { p_key: `admin-negado:${user.id}`, p_max: 5, p_seconds: 3600 })) await D.rpc('lks_log', { p_actor: user.id, p_kind: 'cliente', p_project: null, p_action: 'painel_da_equipe', p_result: 'negado', p_detail: {} });
       throw new D.AppError('forbidden');
     }
+    user.role = row.role;
+    if (!CAN[row.role].includes(name)) {
+      await D.rpc('lks_log', { p_actor: user.id, p_kind: 'equipe', p_project: null, p_action: name, p_result: 'negado', p_detail: { funcao: row.role } });
+      throw new D.AppError('role_denied');
+    }
   },
   messages: {
+    role_denied: [403, 'A sua função no painel não permite isto. Peça ao proprietário.'],
+    person_not_found: [404, 'Não há conta confirmada com este e-mail. A pessoa precisa criar a conta no site da LKS e confirmar o e-mail primeiro.'],
+    last_owner: [409, 'A LKS precisa de pelo menos um proprietário. Escolha outro antes.'],
+    email_not_configured: [503, 'O envio de e-mail ainda não está configurado.'], email_refused: [503, 'O serviço de e-mail recusou o envio. Confira a chave e se o domínio foi verificado na Resend.'],
     reason_required: [400, 'Escreva o motivo. Ele fica na auditoria.'], already_done: [409, 'Isso já foi feito.'], suspended: [409, 'O site está suspenso. Reative antes.'],
     payment_required: [409, 'O plano deste site não está pago.'], slug_missing: [409, 'O cliente ainda não escolheu o endereço.'], already_publishing: [409, 'Já existe uma publicação em andamento.'],
     payment_not_configured: [503, 'O Mercado Pago ainda não está configurado.'], payment_down: [503, 'O Mercado Pago não respondeu agora.'],

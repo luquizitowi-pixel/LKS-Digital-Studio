@@ -465,6 +465,12 @@
     return text.length <= 155 ? text : `${text.slice(0, 154).replace(/\s+\S*$/, '')}…`;
   }
 
+  /** Campo que um site honesto não pede em formulário: senha, código ou dados do cartão. Site com um destes não é publicado. */
+  function sensitive(field) {
+    const f = String(field).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    return /\b(senha|password|cvv|cvc|token|pin)\b|codigo (de seguranca|de verificacao|do sms|do whatsapp|recebido)|(numero|validade|dados|codigo|foto|nome) (impresso )?(do|no|de) (seu )?cartao|^cartao( de (credito|debito))?$/.test(f);
+  }
+
   /** O que falta para o site ficar pronto. tab: aba de Personalizar que resolve. must: impede algo de funcionar. */
   function review(p) {
     const tips = [], on = p.sections.filter((s) => !s.off), has = (t) => on.some((s) => s.type === t);
@@ -472,6 +478,7 @@
     if (!p.contact.whatsapp && !p.contact.phone && !p.contact.email) tip('Coloque um WhatsApp, telefone ou e-mail para o cliente conseguir falar com você.', 'contato', true);
     else if (!p.contact.whatsapp) tip('Com o WhatsApp, o botão principal abre a conversa direto.', 'contato');
     if (has('form') && !p.contact.whatsapp && !p.contact.email) tip('O formulário precisa de um WhatsApp ou e-mail para enviar as mensagens.', 'contato', true);
+    if (on.some((s) => s.type === 'form' && s.fields.some(sensitive))) tip('Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo para poder publicar.', 'secoes', true);
     [['faq', 'faq', 'perguntas'], ['prices', 'offers', 'preços'], ['testimonials', 'quotes', 'depoimentos'], ['catalog', 'items', 'itens'], ['gallery', 'items', 'fotos'], ['features', 'items', 'itens'], ['steps', 'items', 'etapas']].forEach((r) => {
       on.filter((s) => s.type === r[0] && !(s[r[1]] || []).some((v) => v) && !s.imgs.some(Boolean)).forEach((s) => tip(`A seção "${s.heading || SECTIONS[s.type][0]}" ainda não tem ${r[2]}.`, 'secoes', true));
     });
@@ -528,6 +535,6 @@
   return {
     compare, GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, PALETTE,
     contrast, mix, luminance, buildColors, buildPalette, asPalette, seeded, hash,
-    clean, isAsset, photos, mapPhotos, cleanContact, cleanSection, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review,
+    clean, isAsset, photos, mapPhotos, cleanContact, cleanSection, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review, sensitive,
   };
 });

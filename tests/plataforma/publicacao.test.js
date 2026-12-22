@@ -141,6 +141,18 @@ console.error = (...a) => { if (process.env.VERBOSE) error(...a); };
       assert.equal(r.site.status, 'falha'); assert.equal(r.deployments[0].status, 'falhou'); assert.equal(r.deployments[0].attempts, 5);
       assert.equal(r.site.live_version, 3); assert.match((await L.visit(L.host('padaria-sol'))).text, /Texto novo/);
     });
+    await t('site pago que falhou volta para a fila sozinho depois de 30 minutos, sem ninguém clicar', async () => {
+      const runs = () => Number(db.sql(`select count(*) from public.lks_deployments where project_id='${id}'`)), before = runs(); assert.equal((await state(ana, id)).site.retrying, true);
+      const age = (m) => db.sql(`update public.lks_deployments set finished_at=now()-interval '${m} minutes' where project_id='${id}' and status='falhou'; delete from public.lks_rate where key='insistir'`);
+      age(20); await L.queue(); assert.equal(runs(), before, 'espera 30 minutos');
+      age(31); await L.queue(); assert.equal(runs(), before + 1); const r = await state(ana, id); assert.equal(r.site.status, 'publicado'); assert.equal(r.site.live_version, 2, 'publica a versão que o cliente pediu'); assert.equal(r.site.retrying, false);
+      db.sql(`update public.lks_sites set status='aguardando_processamento' where project_id='${id}'; update public.lks_sites set status='falha' where project_id='${id}'`);
+      const last = (v) => db.sql(`update public.lks_deployments set ${v} where id=(select id from public.lks_deployments where project_id='${id}' order by created_at desc limit 1)`);
+      last("status='falhou', error_code='empty_site', finished_at=now()-interval '9 hours'"); db.sql("delete from public.lks_rate where key='insistir'"); await L.queue(); assert.equal(runs(), before + 1, 'falha do conteúdo não se repete'); assert.equal((await state(ana, id)).site.retrying, false);
+      last("error_code='hosting_down'"); db.sql(`update public.lks_sites set paid_until=now()-interval '1 minute' where project_id='${id}'; delete from public.lks_rate where key='insistir'`); await L.queue(); assert.equal(runs(), before + 1, 'plano vencido não insiste');
+      L.pay(id); db.sql("delete from public.lks_rate where key='insistir'"); await L.queue(); assert.equal((await state(ana, id)).site.status, 'publicado');
+      await act(ana, 'publicar', id, { numero: 3 }); await act(ana, 'andamento', id); assert.equal((await state(ana, id)).site.live_version, 3);
+    });
     await t('endereço que não responde: não diz que publicou e devolve a versão anterior', async () => {
       const real = process.env.LKS_SITES_URL; process.env.LKS_SITES_URL = 'http://{host}:1'; process.env.LKS_CHECK_MS = '500';
       await act(ana, 'publicar', id, { numero: 2 }); await act(ana, 'andamento', id);

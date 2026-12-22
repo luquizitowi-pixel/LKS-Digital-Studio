@@ -40,4 +40,24 @@ async function startCertificates() {
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
   return { state, TOKEN, ZONE, url: `http://127.0.0.1:${server.address().port}`, names: () => [...state.hosts.values()].map((h) => h.hostname), stop: () => { server.closeAllConnections(); server.close(); } };
 }
-module.exports = { startDns, startCertificates };
+/** API de e-mail da Resend SIMULADA, no formato documentado: guarda o que seria enviado, sem enviar nada. */
+async function startEmail() {
+  const state = { sent: [], calls: 0, fail: null, verified: true }, TOKEN = 're_chave-de-teste', keys = new Map();
+  const server = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; }).on('end', () => {
+      const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+      if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { name: 'validation_error', message: 'API key is invalid' });
+      if (req.method === 'GET' && req.url.startsWith('/domains')) return send(200, { object: 'list', has_more: false, data: [{ id: 'd1', name: 'lks.teste', status: state.verified ? 'verified' : 'pending' }] });
+      if (req.method !== 'POST' || req.url !== '/emails') return send(404, { name: 'not_found' });
+      state.calls += 1;
+      if (state.fail) return send(state.fail[0], { name: state.fail[1] });
+      const key = req.headers['idempotency-key'];
+      if (!keys.has(key)) { keys.set(key, `e${keys.size + 1}`); state.sent.push({ key, ...JSON.parse(raw) }); }
+      return send(200, { id: keys.get(key) });
+    });
+  });
+  await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
+  return { state, TOKEN, url: `http://127.0.0.1:${server.address().port}`, stop: () => { server.closeAllConnections(); server.close(); } };
+}
+module.exports = { startDns, startCertificates, startEmail };

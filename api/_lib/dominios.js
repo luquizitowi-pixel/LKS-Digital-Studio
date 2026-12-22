@@ -109,6 +109,8 @@ async function checkDue() {
     try { await check(row); } catch (e) { await note(row, null, e.code || 'internal', null, 600); }
   }
 }
+/** Consulta sem efeito, que prova que o token e a zona estão certos. */
+const ping = async () => { if (!Array.isArray(await cf('GET', '?per_page=5'))) throw new D.AppError('certificate_down'); };
 /** Limpeza: apaga o certificado, a não ser que o mesmo domínio já esteja em uso de novo. */
 async function removeHostname({ host, cf_id: id }) {
   if (!configured()) throw new D.AppError('certificate_down');
@@ -116,4 +118,4 @@ async function removeHostname({ host, cf_id: id }) {
   const all = id ? [{ id }] : ((await cf('GET', `?hostname=${encodeURIComponent(host)}`)) || []).filter((h) => h.hostname === host);
   for (const h of all) await cf('DELETE', `/${h.id}`);
 }
-module.exports = { configured, target, txtName, normalize, availability, check, checkDue, removeHostname };
+module.exports = { configured, ping, target, txtName, normalize, availability, check, checkDue, removeHostname };

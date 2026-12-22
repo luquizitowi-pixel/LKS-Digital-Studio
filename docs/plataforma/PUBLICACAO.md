@@ -10,6 +10,15 @@
 4. **Troca.** O endereço passa a apontar para a versão nova.
 5. **Conferência.** O servidor abre o endereço e procura o código daquela publicação. Só então ela vira `publicada`.
 
+## Antes de cobrar
+
+Quando o cliente toca em pagar, o servidor faz antes um **ensaio completo**: monta o site, confere se a fila deu sinal nos últimos 5 minutos, envia os arquivos e as fotos para a hospedagem e abre o endereço pela internet. O Mercado Pago só abre se tudo deu certo.
+
+- **Problema no conteúdo** (foto que não chegou, site vazio, campo que pede senha ou cartão): a tela diz o que ajustar.
+- **Problema nosso:** a tela avisa que nada foi cobrado e o proprietário recebe um aviso. As vendas voltam sozinhas quando o problema acaba.
+
+Isso reduz muito o risco, mas não é garantia absoluta: um serviço pode cair entre o ensaio e o pagamento. Nesse caso vale a insistência, abaixo.
+
 ## Quando algo falha
 
 - Erro passageiro: tenta de novo sozinho, até 5 vezes, com espera crescente.
@@ -18,6 +27,10 @@
 - Função que caiu no meio: a trava vence e a fila continua o trabalho.
 
 **O último site que funcionava continua no ar em todos os casos.**
+
+## Insistência
+
+Site pago que falhou por problema passageiro volta para a fila sozinho a cada 30 minutos, e a cada 6 horas depois de 12 falhas em um dia, até publicar. Ninguém precisa clicar. Falha de conteúdo não entra aqui, porque só o cliente pode ajustar.
 
 ## Quem move a fila
 

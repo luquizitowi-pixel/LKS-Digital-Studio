@@ -27,6 +27,7 @@ function build(raw) {
   const project = P.clean(raw);
   if (!project) throw new AppError('invalid_project');
   if (!project.sections.some((s) => !s.off)) throw new AppError('empty_site');
+  if (project.sections.some((s) => !s.off && s.type === 'form' && s.fields.some(P.sensitive))) throw new AppError('sensitive_form');
   const photos = [...new Set(P.photos(project))];
   if (photos.some((v) => !P.isAsset(v))) throw new AppError('photos_not_sent');
 

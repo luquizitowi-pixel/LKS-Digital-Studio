@@ -1,14 +1,30 @@
 # Painel da equipe
 
-Fica em `/admin`. Só entra quem está em `lks_admins` (veja [CONFIGURAR.md](CONFIGURAR.md), passo 6). A tela sozinha não dá acesso: a API confere em cada pedido.
+Fica em `/admin`. O primeiro acesso está em [CONFIGURAR.md](CONFIGURAR.md), passo 7. A tela sozinha não dá acesso: a API confere em cada pedido.
 
 | Seção | Para quê |
 |---|---|
+| Pronto para vender | Testa na hora banco, hospedagem, endereços, fila, Mercado Pago, IA, fotos, domínios e e-mail, e diz o que fazer em cada problema |
 | Resumo | Números do mês, custo estimado, pagamentos para conferir, falhas e sites com consumo alto |
 | Projetos | Busca por nome, e-mail, endereço ou código. Filtros: no ar, fora, aguardando pagamento, vencidos, falha, suspensos, domínio para registrar, excluídos |
 | Clientes | Contas, sites no ar e total pago |
 | Pagamentos, Publicações, Domínios | Listas completas |
 | Eventos | Auditoria: quem, quando, o quê e o resultado |
+| Equipe | Incluir, mudar a função e retirar pessoas |
+
+## Funções
+
+| | Suporte | Equipe | Proprietário |
+|---|---|---|---|
+| Ver projetos, clientes, publicações e domínios | Sim | Sim | Sim |
+| Tentar publicar de novo e conferir pagamento | Sim | Sim | Sim |
+| Ver resumo, pagamentos, total pago e eventos | | Sim | Sim |
+| Suspender, reativar e tirar do ar | | Sim | Sim |
+| Pronto para vender, e-mail de teste e Equipe | | | Sim |
+
+- A pessoa precisa ter conta no site, com o e-mail confirmado.
+- Sempre sobra um proprietário: o sistema não deixa retirar o último.
+- A mudança vale no próximo toque da pessoa, sem ela precisar sair.
 
 ## Ações em um projeto
 
@@ -21,5 +37,5 @@ Toda ação fica na auditoria, inclusive as recusadas e as tentativas de quem n�
 
 ## Rotina sugerida
 
-- **Todo dia:** Resumo (falhas e pagamentos para conferir) e Domínios (pedidos de registro).
+- **Quando chegar um e-mail da LKS:** ele diz o que aconteceu e se você precisa agir. Sem o e-mail ligado, olhe o Resumo e os Domínios todo dia.
 - **Todo mês:** compare o custo estimado com as faturas.

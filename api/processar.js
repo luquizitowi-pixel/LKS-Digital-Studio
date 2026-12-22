@@ -6,13 +6,16 @@ const M = require('./_lib/publicacao');
 const H = require('./_lib/hospedagem');
 const MP = require('./_lib/mercadopago');
 const Domains = require('./_lib/dominios');
+const Mail = require('./_lib/avisos');
 
 const grace = () => { const n = D.env('LKS_GRACE_DAYS'); return /^\d{1,2}$/.test(n) ? Number(n) : 7; };
 const STEPS = [
   ['pagamentos', async () => { if (MP.configured()) await require('./pagamentos').check(); }],
   ['vencimentos', async () => { for (const id of await D.rpc('lks_due', { p_grace_days: grace() })) await M.syncSite(id); }],
   ['sincronizar', async () => { for (const id of await D.rpc('lks_unsynced')) await M.syncSite(id); }],
+  ['insistir', async () => { if (await D.rpc('lks_hit', { p_key: 'insistir', p_max: 1, p_seconds: 240 })) await M.insist(); }],
   ['publicar', async (until) => { while (Date.now() < until && await M.next()) { /* próximo da fila */ } }],
+  ['avisos', async () => { if (Mail.configured()) await Mail.deliver(); }],
   ['dominios', async () => { if (Domains.configured()) await Domains.checkDue(); }],
   ['consumo', async () => {
     if (!(await D.rpc('lks_hit', { p_key: 'consumo', p_max: 1, p_seconds: 900 }))) return;
@@ -35,6 +38,7 @@ module.exports = async function handler(req, res) {
   if (!D.configured() || !D.env('LKS_CRON_SECRET')) return S.sendError(res, 503, 'not_configured', 'A fila ainda não está configurada.');
   if (!D.sameSecret(String(req.headers.authorization || '').replace(/^Bearer /, ''), D.env('LKS_CRON_SECRET'))) return S.sendError(res, 401, 'unauthorized', 'Não autorizado.');
   const until = Date.now() + 25000, done = {};
+  await M.beat().catch((e) => console.error('fila', 'sinal', e.code)); /* prova de que a fila está viva: sem ela, a LKS não cobra ninguém */
   /* Uma etapa com defeito não impede as outras. */
   for (const [name, work] of STEPS) {
     try { await work(until); done[name] = 'ok'; } catch (e) { done[name] = e.code || 'erro'; console.error('fila', name, e.code || e.message); }

@@ -1,6 +1,6 @@
 # Testes da plataforma
 
-Rodam com **Postgres, login do Supabase e PostgREST de verdade**, e com o motor da Cloudflare (Miniflare). São **simulados**: Mercado Pago, API de certificados da Cloudflare e IA.
+Rodam com **Postgres, login do Supabase e PostgREST de verdade**, e com o motor da Cloudflare (Miniflare). São **simulados**: Mercado Pago, API de certificados da Cloudflare, Resend, Pexels e IA.
 
 Só em Linux x86_64 com PostgreSQL. No Termux, `bash COMECAR.sh` roda os testes que funcionam no celular.
 
@@ -12,6 +12,7 @@ node tests/plataforma/publicacao.test.js
 node tests/plataforma/pagamentos.test.js
 node tests/plataforma/dominios.test.js
 node tests/plataforma/seguranca.test.js
+node tests/plataforma/equipe.test.js
 node tests/plataforma/hospedagem.test.mjs
 python3 tests/plataforma/montar.test.py
 python3 tests/plataforma/projetos_tela.py
@@ -25,9 +26,10 @@ Os últimos quatro usam `pip install playwright`.
 |---|---|
 | `banco` | Regras de acesso, limites, versões e auditoria |
 | `publicacao` | Fila, falhas, retomada, fotos e endereço |
-| `pagamentos` | Pedido, assinatura, duplicidade, estorno e vencimento |
+| `pagamentos` | Ensaio antes de cobrar, pedido, assinatura, duplicidade, estorno e vencimento |
 | `dominios` | Posse, certificado, tomada, abandono, SSRF e consumo |
 | `seguranca` | Varre todas as tabelas, funções e ações do painel; custos e segredos |
+| `equipe` | Funções da equipe, avisos por e-mail e a conferência Pronto para vender, com defeitos provocados em cada item |
 | `hospedagem` | O Worker |
 | `montar` | O HTML do servidor é igual ao da prévia |
 | `*_tela` | O caminho completo pelo navegador |

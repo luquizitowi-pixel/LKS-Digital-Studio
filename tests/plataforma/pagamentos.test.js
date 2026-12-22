@@ -23,6 +23,21 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       const P = window.LKS.precos, S = require('../../api/_lib/planos');
       assert.deepEqual([S.publicacao.centavos, S.mensalidade.centavos, S.publicacao_dominio.centavos, S.dominio.centavos], [P.publicacao + P.hospedagemMes, P.hospedagemMes, P.publicacao + P.dominioAno, P.dominioAno]);
     });
+    await t('só cobra depois de provar que o site vai ao ar: fila, hospedagem, endereço e conteúdo', async () => {
+      const none = async (code, why) => { const r = await buy(ana, id, 'mensal'); assert.equal(r.code, code, why + r.body.toString()); assert.equal(mp.state.preferences.length, 0, why); assert.deepEqual(await list(ana, id), [], why); assert.equal(L.site(id).status, 'nao_publicado', why); };
+      const beat = db.sql("select started_at from public.lks_rate where key='fila-viva'"); assert(beat);
+      db.sql("update public.lks_rate set started_at=now()-interval '6 minutes' where key='fila-viva'"); await none('publishing_paused', 'fila parada');
+      assert.equal(db.sql("select detail->>'motivo' from public.lks_audit where action='cobranca_segurada'"), 'fila_parada'); await L.queue(); assert(db.sql("select 1 from public.lks_rate where key='fila-viva' and started_at > now()-interval '5 seconds'"));
+      L.fault.on = (q) => (q.url.includes('/_lks/') ? 503 : null); await none('publishing_paused', 'hospedagem fora'); L.fault.on = null;
+      const real = process.env.LKS_SITES_URL; process.env.LKS_SITES_URL = `http://localhost:${L.port}/?{host}`; await none('publishing_paused', 'endereço que cai em outro lugar'); process.env.LKS_SITES_URL = 'http://{host}:1'; await none('publishing_paused', 'endereço que não abre'); process.env.LKS_SITES_URL = real;
+      assert.equal(db.sql("select count(*) from public.lks_audit where action='cobranca_segurada'"), '1', 'avisa uma vez por hora');
+      const change = async (extra) => assert.equal((await api(ana, 'POST', 'projetos', { acao: 'salvar', id, project: project('padaria-sol', extra) })).status, 200);
+      await change({ sections: [{ type: 'about', heading: 'Sobre', body: 'x', off: true }] }); await none('empty_site', 'site vazio');
+      for (const f of ['Senha do banco', 'Número do cartão', 'CVV', 'Cartão de crédito', 'Código do SMS']) { await change({ sections: [{ type: 'form', heading: 'Fale', body: 'x', fields: ['Nome', f] }] }); await none('sensitive_form', f); }
+      const { sensitive } = require('../../js/site-projeto'); for (const f of ['Nome', 'Telefone', 'Forma de pagamento', 'Vai pagar com cartão ou Pix?', 'Nome para o cartão de visita?', 'Mensagem', 'Pintura desejada']) assert.equal(sensitive(f), false, f);
+      await change({}); assert.equal((await L.visit(L.host('padaria-sol'))).status, 404, 'o ensaio não coloca nada no ar'); assert.equal(db.sql('select count(*) from public.lks_deployments'), '0');
+      db.sql("delete from public.lks_rate where key like 'pedido:%'"); /* os testes seguintes não herdam as tentativas deste */
+    });
     await t('pedido: valor do servidor, sem aceitar valor do cliente', async () => {
       const r = await buy(ana, id, 'mensal', { amount: 1, amount_cents: 1, p_prices: { publicacao: { centavos: 1 } } }); assert.equal(r.status, 200, r.body.toString()); order = r.json.order.id;
       assert.equal(r.json.order.amount_cents, 4190); const sent = mp.state.preferences[0].body;

@@ -2,15 +2,18 @@
 (function () {
   'use strict';
   var T = window.LKS.tela, el = T.el, auth = window.LKSAuth, $ = function (id) { return document.getElementById(id); };
-  var body = $('ad-body'), say = $('ad-say'), nav = $('ad-nav'), login = $('ad-login'), out = $('ad-out'), turn = 0;
+  var body = $('ad-body'), say = $('ad-say'), nav = $('ad-nav'), login = $('ad-login'), out = $('ad-out'), turn = 0, me = null;
   var STATUS = { nao_publicado: 'Não publicado', aguardando_pagamento: 'Aguardando pagamento', pago: 'Pago', aguardando_processamento: 'Aguardando processamento', preparando: 'Preparando', publicando: 'Publicando', verificando: 'Verificando', publicado: 'Publicado', falha: 'Falha', suspenso: 'Suspenso', despublicado: 'Despublicado',
     na_fila: 'Na fila', publicada: 'Publicada', falhou: 'Falhou', cancelada: 'Cancelada', aprovado: 'Aprovado', pendente: 'Pendente', recusado: 'Recusado', cancelado: 'Cancelado', expirado: 'Expirado', estornado: 'Estornado', contestado: 'Contestado',
     publicacao: 'Publicação', atualizacao: 'Atualização', recuperacao: 'Recuperação', dominio: 'Domínio', endereco: 'Endereço', versao: 'Versão', credit_card: 'Cartão', debit_card: 'Cartão de débito', account_money: 'Saldo Mercado Pago', reembolso_parcial: 'Reembolso parcial', sem_projeto: 'Projeto apagado', duplicado: 'Pago em duplicidade',
-    publicacao_pedida: 'Publicação pedida', publicacao_automatica: 'Publicação automática', projeto_excluido: 'Projeto excluído', dominio_pedido: 'Domínio pedido', dominio_verificado: 'Domínio verificado', dominio_ativo: 'Domínio ativo', dominio_removido: 'Domínio removido', mensalidade: 'Mensalidade vencida', aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo' };
-  var SECTIONS = { resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', publicacoes: 'Publicações', dominios: 'Domínios', eventos: 'Eventos' };
+    publicacao_pedida: 'Publicação pedida', publicacao_automatica: 'Publicação automática', projeto_excluido: 'Projeto excluído', dominio_pedido: 'Domínio pedido', dominio_verificado: 'Domínio verificado', dominio_ativo: 'Domínio ativo', dominio_removido: 'Domínio removido', mensalidade: 'Mensalidade vencida', aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo',
+    proprietario: 'Proprietário', equipe: 'Equipe', suporte: 'Suporte', retirada: 'Retirada', equipe_mudou: 'Equipe alterada', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
+  var ROLES = { proprietario: 'Proprietário: faz tudo, inclusive mudar a equipe', equipe: 'Equipe: cuida dos sites e vê os pagamentos', suporte: 'Suporte: atende clientes, sem ver valores totais nem tirar sites do ar' };
+  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', publicacoes: 'Publicações', dominios: 'Domínios', eventos: 'Eventos', equipe: 'Equipe' };
   var FILTERS = { projetos: { '': 'Todos', no_ar: 'No ar', fora: 'Fora do ar', pagamento: 'Aguardando pagamento', vencidos: 'Vencidos', falha: 'Com falha', suspensos: 'Suspensos', registrar: 'Domínio para registrar', excluidos: 'Excluídos' },
     pagamentos: { '': 'Todos', aprovado: 'Aprovados', pendente: 'Pendentes', recusado: 'Recusados', estornado: 'Estornados', contestado: 'Contestados' }, publicacoes: { '': 'Todas', falhou: 'Falharam', na_fila: 'Na fila', publicada: 'Publicadas' } };
 
+  var can = function (what) { return Boolean(me && me.pode.indexOf(what) >= 0); };
   var name = function (v) { return STATUS[v] || String(v || '').replace(/_/g, ' ').replace(/^[a-z]/, function (c) { return c.toUpperCase(); }); };
   var money = function (cents) { return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
   var dollars = function (v) { return 'US$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); };
@@ -30,6 +33,7 @@
     var answer = await response.json().catch(function () { return {}; });
     if (response.ok) return answer;
     if (response.status === 401) show(false);
+    if (response.status === 403 && !me) show(false);
     throw new Error((answer.error && answer.error.message) || 'Não foi possível concluir agora.');
   }
 
@@ -92,9 +96,60 @@
     box.push(el('h3', '', 'Sites com consumo alto no mês'), table(d.acima_do_limite, [['Projeto', function (s) { return open(s.id, s.title); }], ['Acessos', function (s) { return number(s.acessos); }], ['Transferência', function (s) { return size(s.bytes); }]], 'Nenhum site acima de ' + number(d.limites.acessos) + ' acessos ou ' + size(d.limites.bytes) + '.'));
     return box;
   }
+  var STATE = { ok: 'Funcionando', aviso: 'Atenção', falta: 'Falta ligar', erro: 'Com problema' };
+  function ready(d) {
+    var list = el('ul', 'ad-checks'), pick = function (states) { return d.items.filter(function (i) { return i.needed && states.indexOf(i.state) >= 0; }).map(function (i) { return i.name; }).join(', '); }, care = pick(['aviso']);
+    d.items.forEach(function (i) {
+      var li = el('li', 'is-' + i.state), head = el('div', 'pl-head');
+      head.append(el('strong', '', i.name), el('span', 'pl-badge is-' + ({ ok: 'publicado', erro: 'falha', falta: i.needed ? 'falha' : '' }[i.state] || 'verificando'), STATE[i.state]));
+      li.append(head, el('p', '', i.text));
+      if (i.fix) li.append(el('p', 'ad-note', 'O que fazer: ' + i.fix));
+      if (!i.needed) li.append(el('p', 'ad-note', 'Opcional: dá para vender sem isto.'));
+      if (i.key === 'email' && i.state !== 'falta') li.append(T.button('Enviar e-mail de teste', async function (e) {
+        var b = e.currentTarget;
+        b.disabled = true; tell('Enviando...');
+        try { await api('POST', { acao: 'email_teste' }); tell('Enviado para o seu e-mail. Confira também a caixa de spam.'); } catch (error) { tell(error.message, true); }
+        b.disabled = false;
+      }, 'btn btn-ghost'));
+      list.append(li);
+    });
+    return [el('h2', '', 'Pronto para vender'), el('p', d.ready ? 'ad-good' : 'ad-warn', d.ready ? 'Tudo o que é obrigatório responde. O cliente paga e o site vai ao ar sozinho.' + (care ? ' Antes de vender, veja os itens com atenção: ' + care + '.' : '') : 'Ainda não dá para vender. Falta resolver: ' + pick(['falta', 'erro']) + '.'),
+      list, T.button('Testar tudo de novo', function () { go(); }, 'btn btn-primary'), el('p', 'ad-note', 'Teste feito em ' + when(d.at) + '. Cada item é testado de verdade na hora. A LKS também refaz o teste da publicação antes de cada cobrança.')];
+  }
+  function team(d) {
+    var form = el('form', 'ad-tools'), a = el('div'), b = el('div'), email = el('input'), la = el('label', '', 'E-mail de quem já tem conta na LKS'), role = el('select'), lb = el('label', '', 'Função'), help = el('ul', 'ad-roles');
+    async function change(data, done) {
+      tell('Aguarde...');
+      try { render(team(await api('POST', Object.assign({ acao: 'equipe_mudar' }, data)))); tell(done); } catch (e) { tell(e.message, true); }
+    }
+    email.type = 'email'; email.required = true; email.maxLength = 200; email.id = la.htmlFor = 'ad-member';
+    role.id = lb.htmlFor = 'ad-role';
+    ['suporte', 'equipe', 'proprietario'].forEach(function (r) { role.add(new Option(STATUS[r], r)); help.append(el('li', '', ROLES[r] + '.')); });
+    a.append(la, email); b.append(lb, role);
+    form.append(a, b, el('button', 'btn btn-primary', 'Incluir na equipe'));
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var who = email.value.trim(), what = role.value;
+      if (what !== 'proprietario' || await T.ask('Dar a ' + who + ' o mesmo poder que você tem, inclusive o de retirar você da equipe?', 'Tornar proprietário')) change({ email: who, papel: what }, 'Equipe atualizada.');
+    });
+    return [el('h2', '', 'Equipe'), help, form, table(d.equipe, [['E-mail', function (p) { return p.email; }], ['Função', function (p) { return STATUS[p.papel]; }], ['Desde', function (p) { return day(p.desde); }], ['Último acesso', function (p) { return when(p.ultimo_acesso); }],
+      ['Mudar', function (p) {
+        var pick = el('select');
+        pick.setAttribute('aria-label', 'Função de ' + p.email);
+        Object.keys(ROLES).forEach(function (r) { pick.add(new Option(STATUS[r], r)); });
+        pick.add(new Option('Retirar da equipe', ''));
+        pick.value = p.papel;
+        pick.addEventListener('change', async function () {
+          var to = pick.value;
+          if (await T.ask(to ? 'Mudar a função de ' + p.email + ' para ' + STATUS[to] + '?' : 'Retirar ' + p.email + ' da equipe? A conta dessa pessoa continua existindo, mas ela não abre mais o painel.', to ? 'Mudar' : 'Retirar')) change({ email: p.email, papel: to || null }, 'Equipe atualizada.');
+          else pick.value = p.papel;
+        });
+        return pick;
+      }]], 'Ninguém na equipe.')];
+  }
   var LISTS = {
     projetos: ['projetos', [['Projeto', function (p) { return open(p.id, p.title); }], ['Cliente', function (p) { return p.email; }], ['Situação', function (p) { return badge(p.status); }], ['Endereço', function (p) { return [p.slug, p.domains].filter(Boolean).join(', '); }], ['Plano', function (p) { return p.plan ? name(p.plan) + (p.paid_until ? ' até ' + day(p.paid_until) : '') : ''; }], ['Alterado', function (p) { return when(p.updated_at); }]]],
-    clientes: ['clientes', [['E-mail', function (c) { return c.email; }], ['Projetos', function (c) { var a = el('a', 'lks-link', String(c.projetos)); a.href = '#projetos?busca=' + encodeURIComponent(c.email); return a; }], ['No ar', function (c) { return String(c.no_ar); }], ['Pago', function (c) { return money(c.pago_centavos); }], ['Cadastro', function (c) { return day(c.created_at); }], ['Último acesso', function (c) { return when(c.last_sign_in_at); }]]],
+    clientes: ['clientes', [['E-mail', function (c) { return c.email; }], ['Projetos', function (c) { var a = el('a', 'lks-link', String(c.projetos)); a.href = '#projetos?busca=' + encodeURIComponent(c.email); return a; }], ['No ar', function (c) { return String(c.no_ar); }], ['Pago', function (c) { return c.pago_centavos === undefined ? '' : money(c.pago_centavos); }], ['Cadastro', function (c) { return day(c.created_at); }], ['Último acesso', function (c) { return when(c.last_sign_in_at); }]]],
     pagamentos: ['pedidos', [['Projeto', projectOf]].concat(ORDER)],
     publicacoes: ['publicacoes', [['Projeto', projectOf]].concat(DEPLOY)],
     dominios: ['dominios', [['Domínio', function (d) { return d.host; }], ['Projeto', projectOf], ['Situação', function (d) { return badge(d.status); }], ['Registro pela LKS', function (d) { return d.needs_registration ? 'Pedido' : ''; }], ['Aviso', function (d) { return name(d.error_code); }], ['Pedido em', function (d) { return when(d.created_at); }]]],
@@ -141,11 +196,11 @@
       try { render(project(await api('POST', Object.assign({ acao: acao, id: id }, extra)))); tell(done); } catch (e) { tell(e.message, true); actions.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); }
     }
     if (!p.deleted_at) {
-      if (s.status === 'suspenso') actions.append(T.button('Reativar', function () { act('reativar', {}, 'Site reativado.'); }, 'btn btn-primary'));
+      if (s.status === 'suspenso') { if (can('reativar')) actions.append(T.button('Reativar', function () { act('reativar', {}, 'Site reativado.'); }, 'btn btn-primary')); }
       else {
         actions.append(T.button('Tentar publicar de novo', async function () { if (await T.ask('Publicar a versão atual de "' + p.title + '"?', 'Publicar')) act('tentar_de_novo', {}, 'Publicação na fila.'); }, 'btn btn-ghost'));
-        actions.append(T.button('Suspender', async function () { var why = await reason('O site mostra um aviso de indisponível e o cliente não consegue publicar até você reativar. Nada é apagado.', 'Suspender'); if (why) act('suspender', { motivo: why }, 'Site suspenso.'); }, 'btn btn-ghost'));
-        if (s.live_version) actions.append(T.button('Tirar do ar', async function () { var why = await reason('O endereço deixa de abrir. O cliente pode publicar de novo quando quiser.', 'Tirar do ar'); if (why) act('despublicar', { motivo: why }, 'Site fora do ar.'); }, 'btn btn-ghost'));
+        if (can('suspender')) actions.append(T.button('Suspender', async function () { var why = await reason('O site mostra um aviso de indisponível e o cliente não consegue publicar até você reativar. Nada é apagado.', 'Suspender'); if (why) act('suspender', { motivo: why }, 'Site suspenso.'); }, 'btn btn-ghost'));
+        if (s.live_version && can('despublicar')) actions.append(T.button('Tirar do ar', async function () { var why = await reason('O endereço deixa de abrir. O cliente pode publicar de novo quando quiser.', 'Tirar do ar'); if (why) act('despublicar', { motivo: why }, 'Site fora do ar.'); }, 'btn btn-ghost'));
       }
       actions.append(T.button('Conferir pagamento', function () { act('conferir_pagamento', {}, 'Pagamento conferido no Mercado Pago.'); }, 'btn btn-ghost'));
       box.push(actions);
@@ -157,33 +212,39 @@
 
   /* ---------- Navegação ---------- */
   function render(parts) { body.replaceChildren.apply(body, parts); }
-  function show(inside) { login.hidden = inside; nav.hidden = out.hidden = !inside; if (!inside) render([]); }
+  function show(inside) { login.hidden = inside; nav.hidden = out.hidden = !inside; if (!inside) { me = null; render([]); nav.replaceChildren(); } }
+  /* O menu só mostra o que a função da pessoa permite. */
+  async function enter() {
+    me = await api('GET', { acao: 'eu' });
+    show(true);
+    nav.replaceChildren();
+    Object.keys(SECTIONS).filter(can).forEach(function (k) { var a = el('a', '', SECTIONS[k]); a.href = '#' + k; nav.append(a); });
+    await go();
+  }
   async function go() {
     var mine = ++turn, raw = location.hash.slice(1) || 'resumo', kind = raw.split(/[/?]/)[0], query = new URLSearchParams(raw.split('?')[1] || '');
-    if (!SECTIONS[kind] && kind !== 'projeto') kind = 'resumo';
-    nav.querySelectorAll('a').forEach(function (a) { if (a.hash === '#' + (kind === 'projeto' ? 'projetos' : kind)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    tell('Carregando...');
+    if (!can(kind)) kind = can('resumo') ? 'resumo' : 'projetos';
+    nav.querySelectorAll('a').forEach(function (a) { if (a.hash === '#' + (kind === 'projeto' ? 'projetos' : kind)) { a.setAttribute('aria-current', 'page'); nav.scrollLeft = a.offsetLeft - nav.offsetLeft - 20; } else a.removeAttribute('aria-current'); });
+    tell(kind === 'pronto' ? 'Testando cada serviço de verdade. Leva alguns segundos...' : 'Carregando...');
     try {
       var data = await api('GET', kind === 'projeto' ? { acao: 'projeto', id: raw.split('/')[1] || '' } : Object.assign({ acao: kind }, Object.fromEntries(query)));
       if (mine !== turn) return;
-      show(true);
-      render(kind === 'resumo' ? summary(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
+      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
       tell('');
     } catch (e) { if (mine === turn) { render([]); tell(e.message, true); } }
   }
 
-  Object.keys(SECTIONS).forEach(function (k) { var a = el('a', '', SECTIONS[k]); a.href = '#' + k; nav.append(a); });
   if (!auth || !auth.isConfigured()) { tell('O login ainda não foi ligado. Preencha js/auth-config.js com os dados do Supabase.', true); return; }
   login.addEventListener('submit', async function (e) {
     e.preventDefault();
     var b = login.querySelector('button');
     b.disabled = true; tell('Entrando...');
-    try { await auth.signIn($('ad-email').value, $('ad-password').value); $('ad-password').value = ''; show(true); await go(); } catch (error) { tell(error.message, true); }
+    try { await auth.signIn($('ad-email').value, $('ad-password').value); $('ad-password').value = ''; tell('Abrindo o painel...'); await enter(); } catch (error) { tell(error.message, true); }
     b.disabled = false;
   });
   out.addEventListener('click', async function () { turn += 1; try { await auth.signOut(); show(false); tell('Você saiu.'); } catch (e) { tell(e.message, true); } });
   window.addEventListener('hashchange', function () { if (!nav.hidden) go(); });
   (async function () {
-    try { if (await auth.getSession()) { show(true); await go(); } else show(false); } catch (e) { show(false); tell(e.message, true); }
+    try { if (await auth.getSession()) await enter(); else show(false); } catch (e) { show(false); tell(e.message, true); }
   })();
 })();

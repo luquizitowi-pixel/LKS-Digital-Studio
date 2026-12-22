@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 005. Elas só acrescentam, e podem ser repetidas.
+Migrações em `supabase/migrations/`, de 002 a 006. Elas só acrescentam, e podem ser repetidas.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|
@@ -11,7 +11,8 @@ Migrações em `supabase/migrations/`, de 002 a 005. Elas só acrescentam, e pod
 | `lks_orders` | Pedidos. Valor e dono não mudam; não podem ser apagados | Lê os próprios |
 | `lks_domains` | Domínios próprios | Lê os próprios |
 | `lks_payment_events` | Avisos de pagamento | Sem acesso |
-| `lks_admins` | Equipe | Sem acesso |
+| `lks_admins` | Equipe e a função de cada pessoa | Sem acesso |
+| `lks_notices` | Avisos por e-mail: o que aconteceu, para quem e se foi enviado. Sem o texto nem o endereço | Sem acesso |
 | `lks_audit` | Auditoria. Só recebe linhas | Sem acesso |
 | `lks_usage_daily`, `lks_ai_daily` | Consumo por dia | Sem acesso |
 | `lks_rate`, `lks_cleanup`, `lks_slug_hold` | Limites, limpeza e endereços reservados | Sem acesso |
@@ -22,5 +23,7 @@ Migrações em `supabase/migrations/`, de 002 a 005. Elas só acrescentam, e pod
 - As mudanças de situação do site seguem uma lista de caminhos permitidos (`lks_can_move`).
 
 ## Atenção ao aplicar
+
+A 006 dá a função de proprietário a quem já estava em `lks_admins`, porque essas pessoas já podiam tudo. O painel precisa dela: sem a 006, ele não abre.
 
 A 002 retira do cliente a gravação **direta** em `lks_projects` e `lks_project_versions`. Nada no site atual grava ali. Se você usa essas tabelas em outro sistema, avise antes.

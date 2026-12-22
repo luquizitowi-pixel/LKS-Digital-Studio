@@ -11,7 +11,7 @@
   var KIND = { publicacao: 'Primeira publicação', atualizacao: 'Atualização', recuperacao: 'Volta de versão' };
   var WHY = {
     hosting_down: 'A hospedagem não respondeu.', hosting_refused: 'A hospedagem recusou os arquivos.', not_reachable: 'O endereço não abriu com a versão nova a tempo.', asset_missing: 'Uma foto do site não foi encontrada. Troque a foto e publique de novo.',
-    empty_site: 'O site está sem nenhuma seção visível.', photos_not_sent: 'As fotos ainda não foram enviadas. Salve o projeto e publique de novo.', invalid_project: 'O projeto não pôde ser lido.', interrompida: 'A publicação foi interrompida várias vezes.'
+    empty_site: 'O site está sem nenhuma seção visível.', sensitive_form: 'Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo e publique de novo.', photos_not_sent: 'As fotos ainda não foram enviadas. Salve o projeto e publique de novo.', invalid_project: 'O projeto não pôde ser lido.', interrompida: 'A publicação foi interrompida várias vezes.'
   };
   var money = function (c) { return 'R$ ' + (c / 100).toFixed(2).replace('.', ','); };
   var date = function (t) { return new Date(t).toLocaleDateString('pt-BR'); };
@@ -119,7 +119,7 @@
     look();
   }
   function pay(plano) {
-    run('Abrindo o pagamento...', async function () {
+    run(data.site.live ? 'Abrindo o pagamento...' : 'Testando se o seu site está pronto para ir ao ar. Só depois disso abrimos o pagamento...', async function () {
       var r = await N.api('POST', 'pagamentos', { acao: 'criar', id: id, plano: plano });
       location.assign(r.url);
       return new Promise(function () { /* a página está saindo para o Mercado Pago */ });
@@ -177,7 +177,7 @@
       if (last && (last.status === 'na_fila' || last.status === 'preparando')) box.append(T.button('Cancelar publicação', function () { run('Cancelando...', function () { return post('cancelar'); }, 'Publicação cancelada.'); }, 'btn btn-ghost'));
       return;
     }
-    if (s.status === 'falha' && last) box.append(el('p', 'pb-warn', why(last.error_code) + (s.live ? ' A versão anterior continua no ar.' : '')));
+    if (s.status === 'falha' && last) box.append(el('p', 'pb-warn', why(last.error_code) + (s.retrying ? ' Vamos tentar de novo sozinhos até dar certo; você não precisa fazer nada.' : '') + (s.live ? ' A versão anterior continua no ar.' : '')));
     var missing = [];
     if (!s.slug) missing.push('escolher o endereço');
     if (!s.paid) missing.push(s.paid_until ? 'renovar o plano' : 'pagar o plano');
@@ -201,6 +201,31 @@
     domain_taken: 'Este domínio já está ligado a outro site da LKS e o registro dele continua no DNS.', certificate_pending: 'DNS certo. O certificado de segurança está sendo emitido.', certificate_failed: 'O certificado não pôde ser emitido. Confira se não há outros registros para este endereço.',
     certificate_down: 'O serviço de certificados não respondeu. Vamos tentar de novo sozinhos.', dns_down: 'Não foi possível consultar o DNS. Vamos tentar de novo sozinhos.', not_answering: 'Certificado pronto. Falta o endereço abrir com o seu site.'
   };
+  function steps(lines) { var ol = el('ol', 'pb-guide'); lines.forEach(function (t) { ol.append(typeof t === 'string' ? el('li', '', t) : t); }); return ol; }
+  /* Registro no nome do cliente: o domínio é dele, com ou sem a LKS. */
+  function howToRegister(root) {
+    var br = /\.br$/.test(root), box = el('details', 'pb-help'), link = el('a', 'btn btn-ghost', br ? 'Abrir o Registro.br' : 'Ver serviços de registro autorizados');
+    link.href = br ? 'https://registro.br/' : 'https://www.icann.org/en/contracted-parties/accredited-registrars/list-of-accredited-registrars'; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    box.open = true;
+    box.append(el('summary', '', 'Como registrar ' + root + ' no seu nome'), steps([
+      (br ? 'Abra o Registro.br, o serviço oficial dos endereços .br' : 'Escolha um serviço de registro') + ' e crie a sua conta. O domínio fica no seu nome: ele é seu, não da LKS.',
+      'Pesquise ' + root + ', confirme e pague por lá. O valor do registro é cobrado pelo serviço, à parte do plano da LKS.',
+      'Volte aqui e toque em Já registrei, ligar ao site. Mostramos os dois registros que faltam, prontos para copiar.'
+    ]), link);
+    return box;
+  }
+  function howToDns(d) {
+    var br = /\.br$/.test(d.root), box = el('details', 'pb-help');
+    box.append(el('summary', '', 'Passo a passo para criar os registros'), steps([
+      br ? 'Entre no Registro.br, abra ' + d.root + ' e procure a parte de DNS. Se o seu domínio usa os servidores de outra empresa, faça estes passos no painel dela.' : 'Entre no serviço onde ' + d.root + ' foi registrado e procure a parte de DNS.',
+      br ? 'Ative o modo avançado, se ele aparecer, e abra a edição da zona DNS.' : 'Abra a lista de registros DNS.',
+      'Crie uma entrada do tipo TXT. Cole o nome e o valor do primeiro quadro.',
+      'Crie uma entrada do tipo CNAME. Cole o nome e o valor do segundo quadro. Se já existir outro registro com esse mesmo nome, apague o antigo.',
+      'Salve. Pode fechar esta tela: conferimos sozinhos, e o domínio passa para Ativo quando tudo estiver certo.'
+    ]), el('p', 'st-small', 'Os nomes dos botões podem mudar de um serviço para outro. Se travar em algum passo, fale com a LKS.'));
+    return box;
+  }
+  function copy(label, value) { return T.button('Copiar ' + label, function () { navigator.clipboard.writeText(value).then(function () { say.textContent = 'Copiado: ' + label + '.'; }, function () { say.textContent = 'Não foi possível copiar. Toque e segure no texto para selecionar.'; }); }, 'lks-link'); }
   function drawDomain() {
     var s = data.site;
     if (!data.domains.length && !(s.plan === 'dominio' && s.paid && config.domains)) return;
@@ -212,12 +237,15 @@
       if (d.status === 'ativo') { var a = el('a', 'lks-link', 'Abrir ' + d.host); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; card.append(a); }
       if (d.needs_registration) card.append(el('p', '', 'Pedido de registro enviado para a equipe da LKS. Ela combina o registro com você antes de qualquer custo novo. O pedido vale até ' + date(d.expires_at) + '.'));
       if (d.status === 'aguardando_dns') {
-        card.append(el('p', '', 'No painel onde o domínio foi registrado, crie estes dois registros:'));
+        card.append(el('p', '', 'Falta criar dois registros no serviço onde o domínio foi registrado:'));
         d.records.forEach(function (r) {
           var row = el('dl', 'pb-record');
-          [['Tipo', r.type], ['Nome', r.name], ['Valor', r.value]].forEach(function (x) { var pair = el('div'); pair.append(el('dt', '', x[0]), el('dd', '', x[1])); row.append(pair); });
-          card.append(row, T.button('Copiar valor do ' + r.type, function () { navigator.clipboard.writeText(r.value).then(function () { say.textContent = 'Valor copiado.'; }, function () { say.textContent = 'Não foi possível copiar.'; }); }, 'lks-link'));
+          [['Tipo', r.type], ['Nome', r.short], ['Valor', r.value]].forEach(function (x) { var pair = el('div'); pair.append(el('dt', '', x[0]), el('dd', '', x[1])); row.append(pair); });
+          var tools = el('div', 'pl-actions');
+          tools.append(copy('nome do ' + r.type, r.short), copy('valor do ' + r.type, r.value));
+          card.append(row, tools);
         });
+        card.append(el('p', 'st-small', 'Se o painel pedir o nome completo, use ' + d.records[0].name + ' e ' + d.records[1].name + '.'), howToDns(d));
       }
       if (d.error_code) card.append(el('p', 'st-small', DNS[d.error_code] || 'Vamos conferir de novo sozinhos.'));
       var row = el('div', 'pl-actions');
@@ -245,7 +273,7 @@
         result.replaceChildren(el('p', '', r.registered ? r.root + ' já está registrado. Se ele é seu, ligue ao site.' : r.root + ' parece livre: não encontramos nenhum registro. Quem confirma é o serviço de registro.'));
         if (r.www) result.append(el('p', 'st-small', 'O site vai abrir em ' + r.host + '. No seu provedor, crie um redirecionamento de ' + r.root + ' para ' + r.host + '.'));
         result.append(T.button(r.registered ? 'Este domínio é meu, ligar ao site' : 'Já registrei, ligar ao site', add(false), 'btn btn-ghost'));
-        if (!r.registered) result.append(T.button('Pedir para a LKS registrar', add(true), 'btn btn-ghost'));
+        if (!r.registered) result.append(howToRegister(r.root), el('p', 'st-small', 'Não quer fazer sozinho? A equipe pode registrar no seu nome. Ela fala com você antes de qualquer custo.'), T.button('Pedir para a LKS registrar', add(true), 'btn btn-ghost'));
       } catch (error) { result.replaceChildren(el('p', '', error.message)); }
     });
     box.append(form);
@@ -274,13 +302,14 @@
     body.append(paid);
   }
   function draw() {
-    var opened = Array.prototype.map.call(body.querySelectorAll('details'), function (d) { return d.open; }), top = body.scrollTop;
+    var name = function (d) { return d.firstChild.textContent.replace(/ \(\d+\)$/, ''); }, opened = {}, top = body.scrollTop;
+    body.querySelectorAll('details').forEach(function (d) { opened[name(d)] = d.open; });
     var typing = document.activeElement && document.activeElement.id === 'pb-slug' ? document.activeElement.value : null;
     body.replaceChildren();
     drawTop(); drawSlug(); drawPay(); drawPublish();
     drawDomain();
     drawHistory();
-    body.querySelectorAll('details').forEach(function (d, i) { d.open = Boolean(opened[i]); });
+    body.querySelectorAll('details').forEach(function (d) { d.open = Boolean(opened[name(d)]); });
     body.scrollTop = top;
     var field = document.getElementById('pb-slug');
     if (typing !== null && field) { field.value = typing; field.focus(); }

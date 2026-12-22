@@ -33,12 +33,16 @@ async function situation(id, user) {
   if (!rows.length) throw new D.AppError('not_found');
   const { lks_sites: site, ...project } = rows[0];
   const paid = Boolean(site.paid_until && Date.parse(site.paid_until) > Date.now());
-  const live = site.live_version !== null;
+  const live = site.live_version !== null, last = deployments[0];
   return {
-    project, site: { ...site, live, paid, url: site.slug ? M.publicUrl(M.slugHost(site.slug)) : null },
+    project, site: { ...site, live, paid, url: site.slug ? M.publicUrl(M.slugHost(site.slug)) : null,
+      retrying: site.status === 'falha' && paid && Boolean(last) && !M.isFinal(last.error_code) }, /* a fila tenta de novo sozinha */
     changed: live && project.current_version !== site.live_version,
     deployments, versions,
-    domains: domains.map(({ token, ...d }) => ({ ...d, url: M.publicUrl(d.host), records: [{ type: 'TXT', name: Domains.txtName(d.host), value: `lks=${token}` }, { type: 'CNAME', name: d.host, value: Domains.target() }] })),
+    domains: domains.map(({ token, ...d }) => {
+      const { root } = Domains.normalize(d.host), record = (type, name, value) => ({ type, name, short: name.slice(0, -root.length - 1), value }); /* a maioria dos painéis completa o domínio sozinha e pede só o começo do nome */
+      return { ...d, root, url: M.publicUrl(d.host), records: [record('TXT', Domains.txtName(d.host), `lks=${token}`), record('CNAME', d.host, Domains.target())] };
+    }),
   };
 }
 const config = () => ({ enabled: D.configured(), payments: MP.configured(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null });

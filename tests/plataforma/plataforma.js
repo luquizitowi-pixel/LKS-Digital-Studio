@@ -42,16 +42,18 @@ async function start({ env = {} } = {}) {
   });
   await new Promise((r) => { front.listen(hosting, '127.0.0.1', r); });
   stops.push(async () => { front.closeAllConnections(); front.close(); await mf.dispose(); });
-  const mp = await mercado.start(), dns = await rede.startDns(), cf = await rede.startCertificates();
-  stops.push(mp.stop, dns.stop, cf.stop);
+  const mp = await mercado.start(), dns = await rede.startDns(), cf = await rede.startCertificates(), mail = await rede.startEmail();
+  stops.push(mp.stop, dns.stop, cf.stop, mail.stop);
   const port = await freePort();
   Object.assign(process.env, {
     SUPABASE_URL: db.url, SUPABASE_ANON_KEY: db.anon, SUPABASE_SERVICE_ROLE_KEY: db.service, LKS_HOSTING_URL: `http://127.0.0.1:${hosting}`, LKS_HOSTING_TOKEN: TOKEN,
     LKS_SITES_DOMAIN: DOMAIN, LKS_SITES_URL: `http://{host}:${hosting}`, LKS_SITES_RESOLVE: '127.0.0.1', LKS_CRON_SECRET: CRON, LKS_PUBLIC_URL: `http://localhost:${port}`, LKS_CHECK_MS: '9000',
-    MP_API_URL: mp.url, MP_ACCESS_TOKEN: mp.TOKEN, MP_WEBHOOK_SECRET: mp.SECRET, LKS_DNS_SERVER: dns.address, LKS_CF_API_URL: cf.url, LKS_CF_API_TOKEN: cf.TOKEN, LKS_CF_ZONE_ID: cf.ZONE, ...env,
+    MP_API_URL: mp.url, MP_ACCESS_TOKEN: mp.TOKEN, MP_WEBHOOK_SECRET: mp.SECRET, LKS_DNS_SERVER: dns.address, LKS_CF_API_URL: cf.url, LKS_CF_API_TOKEN: cf.TOKEN, LKS_CF_ZONE_ID: cf.ZONE,
+    RESEND_API_URL: mail.url, RESEND_API_KEY: mail.TOKEN, LKS_EMAIL_FROM: 'LKS Digital Studio <avisos@lks.teste>', ...env,
   });
   const server = await require('../../scripts/dev-server').start(port);
   stops.push(() => new Promise((r) => { server.closeAllConnections(); server.close(r); }));
+  await require('../../api/_lib/publicacao').beat(); /* como se o Worker já tivesse acordado a fila */
 
   async function api(user, method, route, data) {
     const get = method === 'GET', r = await fetch(`http://localhost:${port}/api/${route}${get ? `?${new URLSearchParams(data)}` : ''}`, {
@@ -66,7 +68,7 @@ async function start({ env = {} } = {}) {
     http.get({ host: '127.0.0.1', port: hosting, path: where, agent: false, headers: { Host: `${host}:${hosting}` } }, (res) => { const p = []; res.on('data', (c) => p.push(c)).on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(p).toString() })); }).on('error', reject);
   });
   return {
-    db, api, visit, fault, mp, dns, cf, port, hosting, DOMAIN, CRON, mf,
+    db, api, visit, fault, mp, dns, cf, mail, port, hosting, DOMAIN, CRON, mf,
     host: (slug) => `${slug}.${DOMAIN}`,
     queue: async (secret = CRON) => { const r = await fetch(`http://localhost:${port}/api/processar`, { method: 'POST', headers: { Authorization: `Bearer ${secret}` } }); return { status: r.status, json: await r.json() }; },
     notify: async (id, options = {}) => {
