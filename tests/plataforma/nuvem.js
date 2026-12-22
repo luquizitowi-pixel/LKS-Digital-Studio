@@ -20,7 +20,7 @@ function bundle(entry, out) {
   execFileSync(path.join(ROOT, 'hospedagem/node_modules/.bin/wrangler'), ['deploy', ...(entry ? [entry] : []), '-c', 'wrangler.toml', '--dry-run', '--outdir', out], { cwd: path.join(ROOT, 'nuvem'), stdio: 'pipe', env: { ...process.env, NODE_OPTIONS: '', WRANGLER_SEND_METRICS: 'false' } });
 }
 
-/* A "internet" dos testes: o DNS simulado e os servidores deste computador. */
+/* A "internet" dos testes: o DNS simulado e os servidores deste computador. Pede sem compressão: por este caminho o simulador perde o aviso de que a resposta vem comprimida. */
 async function internet(request) {
   stats.outbound++;
   const { Response } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
@@ -29,7 +29,7 @@ async function internet(request) {
   const local = /localhost$|^127\./.test(url.hostname) || process.env.LKS_SITES_RESOLVE;
   if (!local) return new Response('sem internet nos testes', { status: 530 });
   return new Promise((resolve) => {
-    const out = http.request({ host: '127.0.0.1', port: url.port || 80, path: url.pathname + url.search, method: request.method, agent: false, headers: { ...Object.fromEntries(request.headers), host: url.host, ...(body ? { 'content-length': body.length } : {}) } }, (up) => {
+    const out = http.request({ host: '127.0.0.1', port: url.port || 80, path: url.pathname + url.search, method: request.method, agent: false, headers: { ...Object.fromEntries(request.headers), host: url.host, 'accept-encoding': 'identity', ...(body ? { 'content-length': body.length } : {}) } }, (up) => {
       const parts = [];
       up.on('data', (c) => parts.push(c)).on('error', () => resolve(new Response('queda', { status: 520 }))).on('end', () => {
         const headers = { ...up.headers }; delete headers['transfer-encoding']; delete headers.connection;

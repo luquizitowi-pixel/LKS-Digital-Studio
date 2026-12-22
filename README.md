@@ -48,7 +48,7 @@ LKS-Digital-Studio/
 
 HTML, CSS e JavaScript puros, com as fontes hospedadas no próprio site. A biblioteca do Supabase só é carregada quando o login está configurado.
 
-Outros documentos: [mudar para a Cloudflare](docs/plataforma/CLOUDFLARE.md), [cópia de segurança](docs/plataforma/BACKUP.md), [plataforma de publicação](docs/plataforma/ARQUITETURA.md), [guia de configuração e publicação](docs/GUIA.md) e [relatório das auditorias, testes e custos](docs/RELATORIO-AUDITORIA.md).
+Outros documentos: [mudar para a Cloudflare](docs/plataforma/CLOUDFLARE.md), [cópia de segurança](docs/plataforma/BACKUP.md), [plataforma de publicação](docs/plataforma/ARQUITETURA.md), [guia de configuração e publicação](docs/GUIA.md), [relatório de engenharia](docs/RELATORIO-ENGENHARIA.md) e [relatório das auditorias anteriores](docs/RELATORIO-AUDITORIA.md).
 
 ## Publicar na Vercel (onde a LKS está hoje)
 
