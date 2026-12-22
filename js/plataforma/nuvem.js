@@ -36,6 +36,16 @@
     throw fail((body.error && body.error.code) || 'internal', (body.error && body.error.message) || 'Não foi possível concluir agora. Tente de novo.');
   }
 
+  /* Lista com o que mudou entre duas versões guardadas na conta */
+  async function changes(id, from, to) {
+    var both = await Promise.all([from, to].map(function (n) { return api('GET', 'projetos', { acao: 'versao', id: id, numero: n }); }));
+    var found = P.compare(both[0].project, both[1].project), box = LKS.tela.el('div', 'pl-changes'), ul = LKS.tela.el('ul');
+    found.slice(0, 30).forEach(function (text) { ul.append(LKS.tela.el('li', '', text)); });
+    box.append(LKS.tela.el('strong', '', found.length ? 'Mudanças da versão ' + from + ' para a ' + to : 'Nenhuma diferença da versão ' + from + ' para a ' + to), ul);
+    if (found.length > 30) box.append(LKS.tela.el('span', '', 'E mais ' + (found.length - 30) + ' mudanças.'));
+    return box;
+  }
+
   /* ---------- Salvar ---------- */
   function mark(project) { var text = JSON.stringify(project); return P.hash(text) + ':' + text.length; }
   function photoKey(v) { return P.hash(v) + ':' + v.length; }
@@ -121,7 +131,7 @@
   }
 
   LKS.nuvem = {
-    STATUS: STATUS, setup: setup, me: me, known: known, api: api, save: save, open: open,
+    STATUS: STATUS, setup: setup, me: me, known: known, api: api, changes: changes, save: save, open: open,
     state: function (chat) { return state.get(chat) || null; },
     clean: function (chat) { return Boolean(chat.cloud && chat.cloud.sum === mark(chat.project)); }
   };

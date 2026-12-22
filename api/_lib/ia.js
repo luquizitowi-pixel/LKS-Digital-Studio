@@ -87,6 +87,9 @@ async function askAI({ model, system, messages, maxTokens, effort = 'low', timeo
       // A resposta pode começar com blocos de raciocínio: lê só os de texto.
       const text = (Array.isArray(data.content) ? data.content : [])
         .filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('\n').trim();
+      if (data.usage && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        await require('./plataforma').rpc('lks_put_ai', { p_label: label, p_input: usage.input, p_output: usage.output, p_usd: usage.usd }).catch(() => { /* a medição nunca atrapalha a resposta */ });
+      }
       return { ok: true, status: 200, reason: null, text: data.stop_reason === 'refusal' ? '' : text, stop: data.stop_reason || null, usage };
     } catch (err) {
       const network = !err || err.name !== 'AbortError';

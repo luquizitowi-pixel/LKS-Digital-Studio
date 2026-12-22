@@ -3,6 +3,7 @@
 const D = require('./_lib/plataforma');
 const M = require('./_lib/publicacao');
 const MP = require('./_lib/mercadopago');
+const Domains = require('./_lib/dominios');
 
 const MESSAGES = {
   suspended: [409, 'Este site está suspenso. Fale com a LKS para reativar.'],
@@ -13,14 +14,21 @@ const MESSAGES = {
   too_many_publications: [429, 'Este site chegou ao limite de publicações de hoje. Tente amanhã.'],
   cannot_cancel: [409, 'A publicação já está na etapa final e não pode ser cancelada.'],
   already_done: [409, 'Isso já foi feito.'],
+  domain_not_configured: [503, 'O domínio próprio ainda não está ligado. Fale com a LKS.'],
+  domain_invalid: [400, 'Esse domínio não é válido. Escreva como seusite.com.br.'],
+  domain_plan_required: [402, 'O domínio próprio faz parte do plano anual.'],
+  too_many_domains: [409, 'Cada site pode ter até 3 domínios.'],
+  dns_down: [503, 'Não foi possível consultar o DNS agora. Tente de novo em instantes.'],
+  certificate_down: [503, 'O serviço de certificados não respondeu agora. Vamos tentar de novo sozinhos.'],
 };
 const slug = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 
 async function situation(id, user) {
-  const [rows, deployments, versions] = await Promise.all([
+  const [rows, deployments, versions, domains] = await Promise.all([
     D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id,title,business_name,current_version,updated_at,lks_sites(status,slug,plan,setup_paid_at,paid_until,live_version,live_deployment_id,suspended_reason)`, user),
     D.select(`lks_deployments?project_id=eq.${id}&select=id,version_number,kind,status,attempts,error_code,files,bytes,url,created_at,finished_at&order=created_at.desc&limit=20`, user),
     D.select(`lks_project_versions?project_id=eq.${id}&select=version_number,label,created_at&order=version_number.desc&limit=50`, user),
+    D.select(`lks_domains?project_id=eq.${id}&select=id,host,token,needs_registration,status,error_code,created_at,active_at,expires_at&order=created_at`, user),
   ]);
   if (!rows.length) throw new D.AppError('not_found');
   const { lks_sites: site, ...project } = rows[0];
@@ -30,14 +38,20 @@ async function situation(id, user) {
     project, site: { ...site, live, paid, url: site.slug ? M.publicUrl(M.slugHost(site.slug)) : null },
     changed: live && project.current_version !== site.live_version,
     deployments, versions,
+    domains: domains.map(({ token, ...d }) => ({ ...d, url: M.publicUrl(d.host), records: [{ type: 'TXT', name: Domains.txtName(d.host), value: `lks=${token}` }, { type: 'CNAME', name: d.host, value: Domains.target() }] })),
   };
 }
-const config = () => ({ enabled: D.configured(), payments: MP.configured(), domain: D.env('LKS_SITES_DOMAIN') || null });
+const config = () => ({ enabled: D.configured(), payments: MP.configured(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null });
 
 module.exports = D.route({
   GET: {
     config: async () => config(),
     situacao: async ({ id }, user) => situation(id, user),
+    dominio: async ({ nome }, user) => {
+      if (!Domains.configured()) throw new D.AppError('domain_not_configured');
+      await D.limit(`dominio:${user.id}`, 60, 3600);
+      return Domains.availability(nome);
+    },
     endereco: async ({ id, nome }, user) => {
       const name = slug(nome);
       await situation(id, user);
@@ -64,6 +78,25 @@ module.exports = D.route({
     cancelar: async ({ id }, user) => {
       await D.rpc('lks_cancel', { p_project: D.needId(id), p_owner: user.id });
       await M.syncSite(id);
+      return situation(id, user);
+    },
+    dominio: async ({ id, nome, registrar }, user) => {
+      if (!Domains.configured()) throw new D.AppError('domain_not_configured');
+      await D.limit(`dominio:${user.id}`, 60, 3600);
+      await D.rpc('lks_add_domain', { p_owner: user.id, p_project: D.needId(id), p_host: Domains.normalize(nome).host, p_register: registrar === true });
+      return situation(id, user);
+    },
+    verificar_dominio: async ({ id, dominio }, user) => {
+      if (!Domains.configured()) throw new D.AppError('domain_not_configured');
+      const mine = await D.select(`lks_domains?id=eq.${D.needId(dominio)}&project_id=eq.${D.needId(id)}&select=id`, user);
+      if (!mine.length) throw new D.AppError('not_found');
+      await D.limit(`dominio:${user.id}`, 60, 3600);
+      await Domains.check((await D.select(`lks_domains?id=eq.${dominio}&select=*`))[0]);
+      return situation(id, user);
+    },
+    remover_dominio: async ({ id, dominio }, user) => {
+      await D.rpc('lks_remove_domain', { p_domain: D.needId(dominio), p_project: D.needId(id), p_actor: user.id, p_kind: 'cliente', p_reason: 'pedido do cliente' });
+      await M.cleanup();
       return situation(id, user);
     },
     despublicar: async ({ id }, user) => {

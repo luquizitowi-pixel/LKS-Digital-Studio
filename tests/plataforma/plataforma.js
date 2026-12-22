@@ -7,6 +7,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { start: startDb, freePort } = require('./ambiente');
 const mercado = require('./mercadopago-simulado');
+const rede = require('./rede-simulada');
 const ROOT = path.join(__dirname, '../..');
 const TOKEN = 'token-da-hospedagem-de-teste', CRON = 'segredo-da-fila-de-teste', DOMAIN = 'sites.localhost';
 
@@ -41,13 +42,13 @@ async function start({ env = {} } = {}) {
   });
   await new Promise((r) => { front.listen(hosting, '127.0.0.1', r); });
   stops.push(async () => { front.closeAllConnections(); front.close(); await mf.dispose(); });
-  const mp = await mercado.start();
-  stops.push(mp.stop);
+  const mp = await mercado.start(), dns = await rede.startDns(), cf = await rede.startCertificates();
+  stops.push(mp.stop, dns.stop, cf.stop);
   const port = await freePort();
   Object.assign(process.env, {
     SUPABASE_URL: db.url, SUPABASE_ANON_KEY: db.anon, SUPABASE_SERVICE_ROLE_KEY: db.service, LKS_HOSTING_URL: `http://127.0.0.1:${hosting}`, LKS_HOSTING_TOKEN: TOKEN,
     LKS_SITES_DOMAIN: DOMAIN, LKS_SITES_URL: `http://{host}:${hosting}`, LKS_SITES_RESOLVE: '127.0.0.1', LKS_CRON_SECRET: CRON, LKS_PUBLIC_URL: `http://localhost:${port}`, LKS_CHECK_MS: '9000',
-    MP_API_URL: mp.url, MP_ACCESS_TOKEN: mp.TOKEN, MP_WEBHOOK_SECRET: mp.SECRET, ...env,
+    MP_API_URL: mp.url, MP_ACCESS_TOKEN: mp.TOKEN, MP_WEBHOOK_SECRET: mp.SECRET, LKS_DNS_SERVER: dns.address, LKS_CF_API_URL: cf.url, LKS_CF_API_TOKEN: cf.TOKEN, LKS_CF_ZONE_ID: cf.ZONE, ...env,
   });
   const server = await require('../../scripts/dev-server').start(port);
   stops.push(() => new Promise((r) => { server.closeAllConnections(); server.close(r); }));
@@ -65,7 +66,7 @@ async function start({ env = {} } = {}) {
     http.get({ host: '127.0.0.1', port: hosting, path: where, agent: false, headers: { Host: `${host}:${hosting}` } }, (res) => { const p = []; res.on('data', (c) => p.push(c)).on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(p).toString() })); }).on('error', reject);
   });
   return {
-    db, api, visit, fault, mp, port, hosting, DOMAIN, CRON, mf,
+    db, api, visit, fault, mp, dns, cf, port, hosting, DOMAIN, CRON, mf,
     host: (slug) => `${slug}.${DOMAIN}`,
     queue: async (secret = CRON) => { const r = await fetch(`http://localhost:${port}/api/processar`, { method: 'POST', headers: { Authorization: `Bearer ${secret}` } }); return { status: r.status, json: await r.json() }; },
     notify: async (id, options = {}) => {
@@ -75,6 +76,8 @@ async function start({ env = {} } = {}) {
     /* Atalho só dos testes do motor: marca o plano como pago direto no banco */
     pay: (id, plan = 'mensal') => db.sql(`update public.lks_sites set status = case when status in ('nao_publicado','aguardando_pagamento') then 'pago' else status end, plan='${plan}', setup_paid_at=now(), paid_until=now()+interval '1 month' where project_id='${id}'`),
     site: (id) => db.one(`select * from public.lks_sites where project_id='${id}'`),
+    /* Registros de DNS de um domínio, como o cliente faria no provedor dele */
+    point: (d, { txt = true, cname = true } = {}) => { const [t, c] = d.records; if (txt) dns.zone[t.name] = { TXT: [t.value] }; if (cname) dns.zone[c.name] = { CNAME: [c.value] }; },
     async stop() { for (const s of stops.reverse()) await s(); await db.stop(); },
   };
 }

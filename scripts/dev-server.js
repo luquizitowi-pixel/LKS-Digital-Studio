@@ -19,7 +19,7 @@ const MIME = {
 const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const globalHeaders = (vercelCfg.headers.find((h) => h.source === '/(.*)') || { headers: [] }).headers;
 const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js', '/api/builder': '../api/builder.js', '/api/photos': '../api/photos.js', '/api/conversa': '../api/conversa.js', '/api/auth': '../api/auth.js',
-  '/api/projetos': '../api/projetos.js', '/api/publicacao': '../api/publicacao.js', '/api/pagamentos': '../api/pagamentos.js', '/api/processar': '../api/processar.js' };
+  '/api/projetos': '../api/projetos.js', '/api/publicacao': '../api/publicacao.js', '/api/pagamentos': '../api/pagamentos.js', '/api/admin': '../api/admin.js', '/api/processar': '../api/processar.js' };
 
 function start(port = 3000) {
   const server = http.createServer(async (req, res) => {
@@ -48,6 +48,7 @@ function start(port = 3000) {
     }
     let p = decodeURIComponent(url.pathname);
     if (p === '/' ) p = '/index.html';
+    if (p === '/admin') p = '/admin.html'; /* como o cleanUrls da Vercel */
     const file = path.join(ROOT, p);
     if (!file.startsWith(ROOT) || /(^|[\\/])(api|scripts|tests|node_modules|\.)/.test(path.relative(ROOT, file))) {
       res.statusCode = 404; return res.end('Não encontrado');

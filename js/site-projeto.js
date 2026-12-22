@@ -485,8 +485,48 @@
     return tips;
   }
 
+  /** O que mudou de um projeto para outro, em frases. As seções são casadas por tipo, na ordem em que aparecem. */
+  function compare(before, after) {
+    const out = [], same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    const say = (cond, text) => { if (cond) out.push(text); };
+    const short = (v) => (v.length > 60 ? `${v.slice(0, 57)}...` : v);
+    say(before.title !== after.title, `Nome do site: de "${short(before.title)}" para "${short(after.title)}"`);
+    say(before.tagline !== after.tagline, 'Frase de apresentação alterada');
+    say(!same(before.design.colors, after.design.colors), 'Cores alteradas');
+    Object.keys(GROUPS).forEach((k) => {
+      const [name, options] = GROUPS[k], a = before.design[k], b = after.design[k];
+      say(a !== b, `${name}: de ${options[a] || 'outro'} para ${options[b] || 'outro'}`);
+    });
+    const name = (s) => `"${short(s.heading || SECTIONS[s.type][0])}"`, left = before.sections.slice(), order = [];
+    after.sections.forEach((s) => {
+      let i = left.findIndex((o) => same(o, s));
+      if (i < 0) i = left.findIndex((o) => o.type === s.type && o.heading === s.heading);
+      if (i < 0) i = left.findIndex((o) => o.type === s.type && !after.sections.some((n) => same(n, o)));
+      if (i < 0) { out.push(`Seção nova: ${name(s)}`); return; }
+      const old = left.splice(i, 1)[0];
+      order.push(before.sections.indexOf(old));
+      if (same(old, s)) return;
+      const parts = [], photo = (v) => [v.photo, v.photos, v.img, v.stock, v.imgs, v.stocks], text = (v) => [v.heading, v.body, v.items, v.details, v.faq, v.offers, v.quotes, v.fields];
+      if (!same(text(old), text(s))) parts.push('textos');
+      if (!same(photo(old), photo(s))) parts.push('fotos');
+      if (old.tone !== s.tone || old.layout !== s.layout) parts.push('visual');
+      if (old.page !== s.page) parts.push('página');
+      if (Boolean(old.off) !== Boolean(s.off)) parts.push(s.off ? 'agora escondida' : 'agora visível');
+      if (parts.length) out.push(`Seção ${name(s)}: ${parts.join(', ')}`);
+    });
+    left.forEach((s) => out.push(`Seção retirada: ${name(s)}`));
+    say(order.some((v, i) => i && v < order[i - 1]), 'Ordem das seções alterada');
+    say(!same(before.pages, after.pages), 'Páginas alteradas');
+    say(!same(before.contact, after.contact), 'Dados de contato alterados');
+    say(before.logo !== after.logo || before.icon !== after.icon, 'Logotipo ou ícone alterado');
+    say(!same(before.seo, after.seo), 'Título ou descrição para buscas alterados');
+    say(!same(before.cta, after.cta) || before.float !== after.float || before.note !== after.note, 'Botões ou avisos alterados');
+    if (!out.length && !same(before, after)) out.push('Pequenos ajustes de visual');
+    return out;
+  }
+
   return {
-    GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, PALETTE,
+    compare, GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, PALETTE,
     contrast, mix, luminance, buildColors, buildPalette, asPalette, seeded, hash,
     clean, isAsset, photos, mapPhotos, cleanContact, cleanSection, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review,
   };

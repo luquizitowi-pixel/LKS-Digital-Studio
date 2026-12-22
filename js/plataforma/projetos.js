@@ -77,6 +77,11 @@
         } catch (e) { note.textContent = e.message; see.disabled = false; }
       }, 'btn btn-ghost');
       li.append(info, see);
+      if (v.version_number !== p.current_version) li.append(T.button('Comparar com a atual', async function (e) {
+        var b = e.currentTarget;
+        b.disabled = true;
+        try { b.replaceWith(await N.changes(p.id, v.version_number, p.current_version)); note.textContent = ''; } catch (error) { note.textContent = error.message; b.disabled = false; }
+      }, 'btn btn-ghost'));
       if (v.version_number !== p.current_version) li.append(T.button('Voltar para esta', function () {
         dialog.close();
         run('Recuperando a versão...', async function () {

@@ -46,6 +46,7 @@ with Plataforma() as P, sync_playwright() as pw:
     check('plano pago libera as edições', pg.inner_text('[data-a="editar"]') == 'Editar textos')
     pg.evaluate("LKS.estudio.change(p => { p.sections[0].heading = 'Título novo no ar'; })"); pg.click('[data-a="publicar"]')
     upd = pg.locator('button:has-text("Atualizar o site no ar")'); upd.wait_for(); check('avisa que há mudanças não publicadas', not upd.is_disabled() and 'Há mudanças' in pg.inner_text('.pb'))
+    pg.click('text=Ver o que mudou'); pg.wait_for_selector('.pb .pl-changes'); check('mostra o que mudou desde a versão no ar', 'Seção "Título novo no ar": textos' in pg.inner_text('.pb .pl-changes'), pg.inner_text('.pb .pl-changes'))
     site.reload(); check('site no ar não muda antes de atualizar', 'Título novo no ar' not in site.content())
     P.cmd('fault', '/file/'); upd.click(); until(pg, "() => document.querySelector('.pb').textContent.includes('Tentando de novo sozinho')", limit=20)
     check('falha da hospedagem aparece e o site antigo segue', site.reload().status == 200); shot(pg, 'pub-andamento')

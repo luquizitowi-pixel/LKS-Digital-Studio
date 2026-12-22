@@ -9,11 +9,12 @@ const https = require('https');
 const net = require('net');
 const { env } = require('./plataforma');
 
-const blocked = new net.BlockList();
+/* Duas listas: em uma só, o Node trata todo IPv4 como se estivesse em ::ffff:0:0/96. */
+const blocked4 = new net.BlockList(), blocked6 = new net.BlockList();
 [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4]]
-  .forEach(([a, n]) => blocked.addSubnet(a, n, 'ipv4'));
-[['::', 96], ['::ffff:0:0', 96], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['2002::', 16]].forEach(([a, n]) => blocked.addSubnet(a, n, 'ipv6'));
-const isPublic = (ip) => net.isIP(ip) > 0 && !blocked.check(ip, net.isIPv6(ip) ? 'ipv6' : 'ipv4');
+  .forEach(([a, n]) => blocked4.addSubnet(a, n, 'ipv4'));
+[['::', 96], ['::ffff:0:0', 96], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['2002::', 16]].forEach(([a, n]) => blocked6.addSubnet(a, n, 'ipv6'));
+const isPublic = (ip) => (net.isIPv4(ip) ? !blocked4.check(ip, 'ipv4') : net.isIPv6(ip) && !blocked6.check(ip, 'ipv6'));
 
 /* A conferência é feita na hora de conectar: trocar o DNS no meio do caminho não adianta. */
 function lookup(host, options, done) {

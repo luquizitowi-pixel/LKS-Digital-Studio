@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#000000">
+  <title>Painel da equipe | LKS Digital Studio</title>
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/estudio.css?v=2">
+  <link rel="stylesheet" href="css/plataforma.css?v=2">
+  <link rel="stylesheet" href="css/admin.css?v=1">
+</head>
+<body class="ad">
+  <header class="ad-head">
+    <a href="/" class="ad-logo"><img src="assets/logo-lks.png" alt="LKS Digital Studio" height="34"></a>
+    <h1>Painel da equipe</h1>
+    <button type="button" id="ad-out" class="lks-link" hidden>Sair</button>
+  </header>
+  <main class="ad-main">
+    <form id="ad-login" class="ad-login" hidden>
+      <h2>Entrar</h2>
+      <label for="ad-email">E-mail</label>
+      <input id="ad-email" type="email" autocomplete="username" required>
+      <label for="ad-password">Senha</label>
+      <input id="ad-password" type="password" autocomplete="current-password" required>
+      <button class="btn btn-primary">Entrar</button>
+    </form>
+    <nav id="ad-nav" class="ad-nav" aria-label="Seções do painel" hidden></nav>
+    <p id="ad-say" class="ad-say" role="status"></p>
+    <section id="ad-body" class="ad-body" aria-live="off"></section>
+  </main>
+  <noscript><p class="ad-main">Ative o JavaScript para usar o painel.</p></noscript>
+  <script src="js/config.js?v=4" defer></script>
+  <script src="js/estudio/tela.js?v=1" defer></script>
+  <script src="js/auth-config.js?v=2" defer></script>
+  <script src="js/auth-client.js?v=2" defer></script>
+  <script src="js/plataforma/admin.js?v=1" defer></script>
+</body>
+</html>

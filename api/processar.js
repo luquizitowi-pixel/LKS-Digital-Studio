@@ -5,6 +5,7 @@ const D = require('./_lib/plataforma');
 const M = require('./_lib/publicacao');
 const H = require('./_lib/hospedagem');
 const MP = require('./_lib/mercadopago');
+const Domains = require('./_lib/dominios');
 
 const grace = () => { const n = D.env('LKS_GRACE_DAYS'); return /^\d{1,2}$/.test(n) ? Number(n) : 7; };
 const STEPS = [
@@ -12,6 +13,15 @@ const STEPS = [
   ['vencimentos', async () => { for (const id of await D.rpc('lks_due', { p_grace_days: grace() })) await M.syncSite(id); }],
   ['sincronizar', async () => { for (const id of await D.rpc('lks_unsynced')) await M.syncSite(id); }],
   ['publicar', async (until) => { while (Date.now() < until && await M.next()) { /* próximo da fila */ } }],
+  ['dominios', async () => { if (Domains.configured()) await Domains.checkDue(); }],
+  ['consumo', async () => {
+    if (!(await D.rpc('lks_hit', { p_key: 'consumo', p_max: 1, p_seconds: 900 }))) return;
+    /* o dia de ontem é lido de novo: o último bloco pode ter chegado depois da virada */
+    for (const ago of [1, 0]) {
+      const day = new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10), { sites } = await H.usage(day);
+      if (Object.keys(sites).length) await D.rpc('lks_put_usage', { p_day: day, p_sites: sites });
+    }
+  }],
   ['limpar', async () => {
     await M.cleanup();
     if (!(await D.rpc('lks_hit', { p_key: 'faxina', p_max: 1, p_seconds: 3600 }))) return;

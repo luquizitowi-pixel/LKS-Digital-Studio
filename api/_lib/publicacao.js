@@ -10,7 +10,7 @@ const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const slugHost = (slug) => `${slug}.${D.env('LKS_SITES_DOMAIN')}`;
 /* LKS_SITES_URL só muda em desenvolvimento, por exemplo http://{host}:8787 */
 const publicUrl = (host) => (D.env('LKS_SITES_URL') || 'https://{host}').replace('{host}', host);
-const hosts = (target) => [...(target.slug ? [slugHost(target.slug)] : []), ...(target.domains || [])];
+const hosts = (target) => [...(target.slug ? [[slugHost(target.slug), target.state]] : []), ...target.domains.map((host) => [host, target.domains_state])];
 
 async function inGroups(list, size, work) {
   for (let i = 0; i < list.length; i += size) await Promise.all(list.slice(i, i + size).map(work));
@@ -21,7 +21,7 @@ async function syncSite(projectId) {
   const target = await D.rpc('lks_target', { p_project: projectId });
   if (!target) return false;
   try {
-    for (const host of hosts(target)) await H.setHost(host, { state: target.state, site: target.site, release: target.release, rev: target.rev });
+    for (const [host, state] of hosts(target)) await H.setHost(host, { state, site: target.site, release: target.release, rev: target.rev });
     await D.rpc('lks_synced', { p_project: projectId, p_rev: target.rev });
     return true;
   } catch (e) {
@@ -58,7 +58,7 @@ async function run(job) {
     const preview = await H.getRelease(job.site, job.release);
     if (preview.headers.get('x-lks-release') !== job.release) throw new D.AppError('preview_failed');
     const target = await D.rpc('lks_target', { p_project: job.project_id });
-    for (const host of hosts(target)) await H.setHost(host, { state: 'live', site: job.site, release: job.release, rev });
+    for (const [host] of hosts({ ...target, state: 'live' }).filter(([h]) => h === slugHost(job.slug) || target.domains_plan)) await H.setHost(host, { state: 'live', site: job.site, release: job.release, rev });
     /* Depois, o endereço real. A rede leva alguns segundos para trocar. */
     const url = publicUrl(slugHost(job.slug)), until = Date.now() + (Number(D.env('LKS_CHECK_MS')) || 25000);
     let problem = await online(url, job.release, site.index);
@@ -97,7 +97,7 @@ async function cleanup() {
         /* se o endereço já é de outro site, não há o que desligar */
         await H.setHost(host, { state: 'off', site: row.ref.site, rev: row.ref.rev }).catch((e) => { if (e.detail !== 'host_taken') throw e; });
       }
-      if (row.kind === 'dominio') await require('./dominios').drop(row.ref);
+      if (row.kind === 'dominio') await require('./dominios').removeHostname(row.ref);
       await D.del(`lks_cleanup?id=eq.${row.id}`);
     } catch (e) { console.error('limpeza', row.kind, e.code); }
   }

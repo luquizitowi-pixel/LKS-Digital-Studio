@@ -30,6 +30,7 @@ const client = D.route({
   POST: {
     criar: async ({ id, plano }, user) => {
       if (!MP.configured()) throw new D.AppError('payment_not_configured');
+      if (plano === 'dominio' && !require('./_lib/dominios').configured()) throw new D.AppError('domain_not_configured');
       await D.limit(`pedido:${user.id}`, 20, 3600);
       const order = await D.rpc('lks_create_order', { p_owner: user.id, p_project: D.needId(id), p_plan: String(plano), p_prices: PLANS });
       let url = order.checkout_url;
@@ -52,6 +53,7 @@ const client = D.route({
 }, { messages: {
   payment_not_configured: [503, 'O pagamento pela conta ainda não está configurado. Fale com a LKS.'],
   payment_down: [503, 'O Mercado Pago não respondeu agora. Nada foi cobrado. Tente de novo em instantes.'],
+  domain_not_configured: [503, 'O plano com domínio próprio ainda não está ligado. Fale com a LKS.'],
   slug_missing: [409, 'Escolha o endereço do site antes de pagar.'],
   suspended: [409, 'Este site está suspenso. Fale com a LKS.'],
   plan_active: [409, 'O plano com domínio próprio ainda está valendo e não tem mensalidade.'],

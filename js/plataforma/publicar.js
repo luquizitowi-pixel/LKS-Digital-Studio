@@ -138,6 +138,7 @@
     var first = !s.setup_paid_at, values = { mensal: first ? PRICE.publicacao + PRICE.hospedagemMes : PRICE.hospedagemMes, dominio: PRICE.dominioAno };
     var choices = { mensal: ['Hospedagem mensal', first ? money(PRICE.publicacao) + ' para publicar, uma única vez, e ' + money(PRICE.hospedagemMes) + ' por mês.' : money(PRICE.hospedagemMes) + ' por mês.'],
       dominio: ['Domínio próprio, sem mensalidade', money(PRICE.dominioAno) + ' por ano, com a publicação incluída.'] };
+    if (!config.domains) { plan = 'mensal'; delete choices.dominio; }
     if (s.plan === 'dominio' && s.paid) { plan = 'dominio'; delete choices.mensal; }
     var set = el('fieldset', 'pb-plans'), go = T.button('', function () { pay(plan); }, 'btn ' + (s.paid ? 'btn-ghost' : 'btn-primary'));
     set.append(el('legend', 'sr-only', 'Plano'));
@@ -151,6 +152,7 @@
       set.append(row);
     });
     label();
+    if (!config.domains) set.append(el('p', 'st-small', 'O plano com domínio próprio ainda não está ligado aqui. Fale com a LKS.'));
     box.append(set, go, el('p', 'st-small', 'Você paga por Pix ou cartão na página do Mercado Pago. A LKS não recebe os dados do seu cartão. A cobrança não se repete sozinha: você paga cada período quando quiser renovar.'));
   }
   function check(quiet) {
@@ -182,12 +184,71 @@
     if (s.status === 'suspenso') missing.push('resolver a suspensão');
     var same = s.live && !data.changed && s.status === 'publicado';
     box.append(el('p', '', missing.length ? 'Para publicar falta: ' + missing.join(' e ') + '.' : same ? 'O site no ar já está com a versão mais nova.' : s.live ? 'Há mudanças que ainda não foram para o site no ar (versão ' + s.live_version + ' no ar, versão ' + data.project.current_version + ' salva). Atualizar já está incluído no plano.' : 'Tudo certo para publicar.'));
+    if (s.live && !same && s.live_version !== data.project.current_version) box.append(T.button('Ver o que mudou', async function (e) {
+      var b = e.currentTarget;
+      b.disabled = true;
+      try { b.replaceWith(await N.changes(id, s.live_version, data.project.current_version)); } catch (error) { say.textContent = error.message; b.disabled = false; }
+    }, 'lks-link'));
     var go = T.button(s.status === 'falha' ? 'Tentar de novo' : s.live ? 'Atualizar o site no ar' : 'Publicar agora', function () { publish(); }, 'btn btn-primary');
     go.disabled = Boolean(missing.length) || same;
     box.append(go);
     if (s.live && s.status !== 'suspenso') box.append(T.button('Tirar do ar', async function () {
       if (await T.ask('Tirar o site do ar? O endereço, o plano pago e o projeto continuam seus, e você pode publicar de novo quando quiser.', 'Tirar do ar')) run('Tirando do ar...', function () { return post('despublicar'); }, 'O site saiu do ar.');
     }, 'btn btn-ghost'));
+  }
+  var DNS = {
+    txt_missing: 'Ainda não encontramos o registro TXT. O DNS pode levar de minutos a algumas horas.', cname_missing: 'O CNAME ainda não aponta para a LKS. Se o seu provedor é a Cloudflare, deixe o registro como "somente DNS".',
+    domain_taken: 'Este domínio já está ligado a outro site da LKS e o registro dele continua no DNS.', certificate_pending: 'DNS certo. O certificado de segurança está sendo emitido.', certificate_failed: 'O certificado não pôde ser emitido. Confira se não há outros registros para este endereço.',
+    certificate_down: 'O serviço de certificados não respondeu. Vamos tentar de novo sozinhos.', dns_down: 'Não foi possível consultar o DNS. Vamos tentar de novo sozinhos.', not_answering: 'Certificado pronto. Falta o endereço abrir com o seu site.'
+  };
+  function drawDomain() {
+    var s = data.site;
+    if (!data.domains.length && !(s.plan === 'dominio' && s.paid && config.domains)) return;
+    var box = block('4. Domínio próprio');
+    data.domains.forEach(function (d) {
+      var card = el('div', 'pb-domain'), head = el('div', 'pl-head');
+      head.append(el('strong', '', d.host), el('span', 'pl-badge is-' + (d.status === 'ativo' ? 'publicado' : 'verificando'), { aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo com SSL' }[d.status]));
+      card.append(head);
+      if (d.status === 'ativo') { var a = el('a', 'lks-link', 'Abrir ' + d.host); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; card.append(a); }
+      if (d.needs_registration) card.append(el('p', '', 'Pedido de registro enviado para a equipe da LKS. Ela combina o registro com você antes de qualquer custo novo. O pedido vale até ' + date(d.expires_at) + '.'));
+      if (d.status === 'aguardando_dns') {
+        card.append(el('p', '', 'No painel onde o domínio foi registrado, crie estes dois registros:'));
+        d.records.forEach(function (r) {
+          var row = el('dl', 'pb-record');
+          [['Tipo', r.type], ['Nome', r.name], ['Valor', r.value]].forEach(function (x) { var pair = el('div'); pair.append(el('dt', '', x[0]), el('dd', '', x[1])); row.append(pair); });
+          card.append(row, T.button('Copiar valor do ' + r.type, function () { navigator.clipboard.writeText(r.value).then(function () { say.textContent = 'Valor copiado.'; }, function () { say.textContent = 'Não foi possível copiar.'; }); }, 'lks-link'));
+        });
+      }
+      if (d.error_code) card.append(el('p', 'st-small', DNS[d.error_code] || 'Vamos conferir de novo sozinhos.'));
+      var row = el('div', 'pl-actions');
+      if (d.status !== 'ativo') row.append(T.button('Verificar agora', function () { run('Consultando o DNS...', function () { return post('verificar_dominio', { dominio: d.id }); }); }, 'lks-link'));
+      row.append(T.button('Remover domínio', async function () {
+        if (await T.ask('Remover ' + d.host + '? O site deixa de abrir nesse domínio, mas continua em ' + s.url.replace(/^https?:\/\//, '') + '.', 'Remover')) run('Removendo...', function () { return post('remover_dominio', { dominio: d.id }); }, 'Domínio removido. Apague também os registros no seu provedor.');
+      }, 'lks-link'));
+      card.append(row);
+      box.append(card);
+    });
+    if (data.domains.length >= 3 || s.plan !== 'dominio' || !s.paid || s.status === 'suspenso' || !config.domains) return;
+    var form = el('form', 'pb-slug'), input = el('input'), label = el('label', '', data.domains.length ? 'Adicionar outro domínio' : 'Qual é o domínio?'), row = el('div'), result = el('div', 'pb-slug');
+    input.id = label.htmlFor = 'pb-domain';
+    input.placeholder = 'seusite.com.br'; input.maxLength = 253; input.autocomplete = 'off'; input.spellcheck = false; input.inputMode = 'url';
+    input.setAttribute('autocapitalize', 'none');
+    result.setAttribute('role', 'status');
+    row.append(input);
+    form.append(label, row, T.button('Consultar', function () { form.requestSubmit(); }, 'btn btn-ghost'), result);
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      result.replaceChildren(el('p', '', 'Consultando...'));
+      try {
+        var r = await N.api('GET', 'publicacao', { acao: 'dominio', nome: input.value });
+        var add = function (register) { return function () { run('Adicionando o domínio...', function () { return post('dominio', { nome: r.host, registrar: register }); }); }; };
+        result.replaceChildren(el('p', '', r.registered ? r.root + ' já está registrado. Se ele é seu, ligue ao site.' : r.root + ' parece livre: não encontramos nenhum registro. Quem confirma é o serviço de registro.'));
+        if (r.www) result.append(el('p', 'st-small', 'O site vai abrir em ' + r.host + '. No seu provedor, crie um redirecionamento de ' + r.root + ' para ' + r.host + '.'));
+        result.append(T.button(r.registered ? 'Este domínio é meu, ligar ao site' : 'Já registrei, ligar ao site', add(false), 'btn btn-ghost'));
+        if (!r.registered) result.append(T.button('Pedir para a LKS registrar', add(true), 'btn btn-ghost'));
+      } catch (error) { result.replaceChildren(el('p', '', error.message)); }
+    });
+    box.append(form);
   }
   function drawHistory() {
     var past = el('details', 'pb-history'), ul = el('ul', 'pl-versions');
@@ -217,7 +278,7 @@
     var typing = document.activeElement && document.activeElement.id === 'pb-slug' ? document.activeElement.value : null;
     body.replaceChildren();
     drawTop(); drawSlug(); drawPay(); drawPublish();
-    LKS.publicar.parts.forEach(function (part) { part({ id: id, data: data, block: block, run: run }); });
+    drawDomain();
     drawHistory();
     body.querySelectorAll('details').forEach(function (d, i) { d.open = Boolean(opened[i]); });
     body.scrollTop = top;
@@ -274,7 +335,7 @@
     start().catch(function (error) { T.toast(error.message); });
   });
 
-  LKS.publicar = { open: open, start: start, parts: [] };
+  LKS.publicar = { open: open, start: start };
 
   /* Volta do Mercado Pago. O endereço não prova nada: quem confirma é o servidor. */
   var back = new URLSearchParams(location.search), from = back.get('projeto');
