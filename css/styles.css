@@ -582,3 +582,59 @@ body:not(.view-ias) .site-footer{padding-bottom:90px}
 .acc-draft{border:1px solid var(--line);padding:20px;margin-top:12px}
 .acc-draft p{margin:8px 0 14px;overflow-wrap:anywhere;white-space:pre-line}
 .acc-draft div{display:flex;flex-wrap:wrap;gap:10px}
+
+/* LKS Plano 2 — autenticação */
+.acc-auth {
+  border: 1px solid var(--line);
+  padding: 20px;
+  margin: 20px 0;
+  max-width: 620px;
+}
+.acc-auth h2 {
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+.acc-auth > p {
+  color: var(--ink-3);
+  font-size: .85rem;
+  line-height: 1.6;
+  margin: 0 0 14px;
+}
+.acc-auth label {
+  display: block;
+  color: var(--ink-2);
+  font-size: .8rem;
+  margin: 12px 0 6px;
+}
+.acc-auth input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  background: rgba(255,255,255,.04);
+  color: var(--ink);
+  font: inherit;
+  border-radius: 0;
+}
+.acc-auth input:focus-visible {
+  outline: 2px solid #c9cfd6;
+  outline-offset: 2px;
+}
+.acc-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 16px;
+}
+.acc-auth-status {
+  margin-top: 14px !important;
+  overflow-wrap: anywhere;
+}
+.acc-auth-status.auth-error {
+  color: #ff9999;
+}
+.acc-auth [hidden] {
+  display: none !important;
+}

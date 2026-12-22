@@ -392,11 +392,28 @@
       <h1 id="h-conta" class="page-title">Minha conta</h1>
       <header class="acc-id">
         <span class="acc-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
-        <div class="acc-who"><strong>Visitante</strong><span>Nenhuma conta conectada</span></div>
-        <dl><div><dt>Plano</dt><dd>Não disponível</dd></div><div><dt>Status</dt><dd>Acesso em preparação</dd></div></dl>
+        <div class="acc-who"><strong id="lks-account-name">Visitante</strong><span id="lks-account-detail">Nenhuma conta conectada</span></div>
+        <dl><div><dt>Plano</dt><dd id="lks-account-plan">Não disponível</dd></div><div><dt>Status</dt><dd id="lks-account-status">Acesso em preparação</dd></div></dl>
         <button type="button" class="btn btn-ghost" disabled aria-describedby="acc-edit-note">Editar perfil</button>
         <p id="acc-edit-note">A edição de perfil será liberada com o login.</p>
       </header>
+      <section class="acc-auth" id="acc-auth-box" aria-labelledby="lks-auth-title">
+        <h2 id="lks-auth-title">Acesse sua conta LKS</h2>
+        <p>Crie sua conta ou entre para acessar sua área pessoal.</p>
+        <label for="lks-auth-name">Nome</label>
+        <input id="lks-auth-name" type="text" maxlength="80" autocomplete="name" placeholder="Seu nome">
+        <label for="lks-auth-email">E-mail</label>
+        <input id="lks-auth-email" type="email" maxlength="254" autocomplete="email" placeholder="seu@email.com">
+        <label for="lks-auth-password">Senha</label>
+        <input id="lks-auth-password" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="Mínimo de 8 caracteres">
+        <div class="acc-auth-actions">
+          <button type="button" class="btn btn-primary" id="lks-auth-login">Entrar</button>
+          <button type="button" class="btn btn-ghost" id="lks-auth-register">Criar conta</button>
+          <button type="button" class="btn btn-ghost" id="lks-auth-reset">Recuperar senha</button>
+          <button type="button" class="btn btn-ghost" id="lks-auth-logout" hidden>Sair da conta</button>
+        </div>
+        <p id="lks-auth-status" class="acc-auth-status" role="status" aria-live="polite">Autenticação aguardando configuração do Supabase.</p>
+      </section>
       <div class="acc-layout">
         <div class="acc-tabs" role="tablist" aria-label="Seções da conta"><button type="button" role="tab" id="acc-tab-geral" aria-controls="acc-geral" aria-selected="true" tabindex="0">Visão geral</button><button type="button" role="tab" id="acc-tab-projetos" aria-controls="acc-projetos" aria-selected="false" tabindex="-1">Projetos</button><button type="button" role="tab" id="acc-tab-atividade" aria-controls="acc-atividade" aria-selected="false" tabindex="-1">Atividade</button><button type="button" role="tab" id="acc-tab-preferencias" aria-controls="acc-preferencias" aria-selected="false" tabindex="-1">Preferências</button><button type="button" role="tab" id="acc-tab-seguranca" aria-controls="acc-seguranca" aria-selected="false" tabindex="-1">Segurança</button></div>
         <div>
@@ -528,7 +545,11 @@
 <script src="js/app.js" defer></script>
 <script src="js/chat.js" defer></script>
 <script src="js/builder.js" defer></script>
+<script src="js/vendor/supabase.js" defer></script>
+<script src="js/auth-config.js" defer></script>
+<script src="js/auth-client.js" defer></script>
 <script src="js/account.js" defer></script>
+<script src="js/account-auth.js" defer></script>
 <script src="js/extras/compartilhar.js" defer></script>
 <script src="js/extras/ideias.js" defer></script>
 <script src="js/extras/menu.js" defer></script>
