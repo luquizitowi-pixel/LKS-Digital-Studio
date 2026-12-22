@@ -36,6 +36,16 @@ function start(port = 4010) {
           return res.end(JSON.stringify({ content: [] }));
         }
 
+        if (typeof body.system === 'string' && body.system.includes('LKS Perguntas')) {
+          const questions = state.mode === 'bad-questions' ? [{ text: 'Só uma?', options: [] }] : [
+            { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], extra: 'x' },
+            { text: 'Deseja um catálogo?', options: ['Sim', 'Não'] },
+            { text: 'O que mais deseja adicionar?', options: ['Sobre nós', 'Galeria'], multiple: true }
+          ];
+          res.setHeader('content-type', 'application/json');
+          return res.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ questions }) }] }));
+        }
+
         const isBuilder =
           typeof body.system === 'string' &&
           body.system.includes('LKS Builder');
@@ -59,13 +69,15 @@ function start(port = 4010) {
             title: 'Site de teste',
             tagline: 'Um projeto criado para testes.',
             theme: 'dark',
+            accent: state.mode === 'extra-fields' ? 'red;}' : '#1E88E5',
             sections: [
               {
                 type: 'hero',
                 heading: 'Bem-vindo',
                 body: 'Conteúdo de demonstração para validar o construtor.',
                 items: ['Conheça nossos serviços']
-              }
+              },
+              { type: 'catalog', heading: 'Catálogo', body: 'Nossos produtos.', items: ['Pães', 'Bolos'] }
             ]
           };
 

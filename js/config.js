@@ -4,9 +4,9 @@ window.LKS = (function () {
   var PIX_CHAVE = '7a4d71f7-e607-4eee-b4dc-bd57758e9c89';
   /* Preços oficiais, em centavos. Altere somente aqui: textos e Pix usam estes valores. */
   var PRECOS = Object.freeze({
-    publicacao: 2990,      /* R$ 29,90, uma vez por site */
+    publicacao: 2990,      /* R$ 29,90, uma vez por site, na opção com hospedagem mensal */
     hospedagemMes: 1200,   /* R$ 12,00 por mês */
-    dominioAno: 7990       /* R$ 79,90 por ano */
+    dominioAno: 7990       /* R$ 79,90 por ano: inclui a publicação e dispensa a mensalidade */
   });
   function contato(message) {
     var campo = document.getElementById('f-message');

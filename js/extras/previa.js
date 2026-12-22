@@ -1281,15 +1281,16 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
   function reais(centavos) { return 'R$ ' + (centavos / 100).toFixed(2).replace('.', ','); }
   var OPCOES = {
     publicar: { nome: 'Publicação + 1º mês', total: P.publicacao + P.hospedagemMes },
-    dominio: { nome: 'Publicação + domínio próprio (1 ano)', total: P.publicacao + P.dominioAno },
+    dominio: { nome: 'Domínio próprio por 1 ano, publicação incluída', total: P.dominioAno },
     mes: { nome: 'Mensalidade', total: P.hospedagemMes }
   };
   var plans = make('section', 'lks-plans',
-    '<h3>Publicar seu site</h3><p>Publicar custa ' + reais(P.publicacao) + ', uma única vez. A hospedagem no endereço da LKS custa ' + reais(P.hospedagemMes) + ' por mês.</p>' +
-    '<div class="lks-buy"><button type="button" class="btn btn-primary" data-opcao="publicar">Pagar ' + reais(OPCOES.publicar.total) + ' (publicar + 1º mês)</button>' +
-    '<button type="button" class="btn btn-ghost" data-opcao="dominio">Pagar ' + reais(OPCOES.dominio.total) + ' (publicar + domínio próprio)</button>' +
-    '<button type="button" class="btn btn-ghost" data-opcao="mes">Já publiquei: pagar o mês (' + reais(OPCOES.mes.total) + ')</button></div>' +
-    '<p>O domínio próprio custa ' + reais(P.dominioAno) + ' por ano. Com ele, não há mensalidade.</p>');
+    '<h3>Como você quer publicar?</h3><div class="lks-buy">' +
+    '<article class="lks-plan"><h4>Com hospedagem mensal</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.hospedagemMes) + ' por mês</strong>. Seu site fica no endereço da LKS.</p>' +
+    '<button type="button" class="btn btn-ghost" data-opcao="publicar">Pagar ' + reais(OPCOES.publicar.total) + ' (publicação + 1º mês)</button></article>' +
+    '<article class="lks-plan"><h4>Com domínio próprio, sem mensalidade</h4><p><strong>' + reais(P.dominioAno) + ' por ano</strong>, com a publicação incluída. Você não paga os ' + reais(P.hospedagemMes) + ' todo mês.</p>' +
+    '<button type="button" class="btn btn-primary" data-opcao="dominio">Pagar ' + reais(OPCOES.dominio.total) + ' (1 ano)</button></article></div>' +
+    '<p>Já publicou? <button type="button" class="lks-link" data-opcao="mes">Pagar o mês (' + reais(OPCOES.mes.total) + ')</button> A opção com domínio próprio também vale para trocar de plano ou renovar o ano.</p>');
   plans.hidden = true;
   preview.after(box, plans);
   plans.addEventListener('click', function (e) {

@@ -35,7 +35,7 @@
   <script src="js/boot.js"></script>
   <link rel="stylesheet" href="css/styles.css">
   <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
-<link rel="stylesheet" href="css/extras.css?v=2">
+<link rel="stylesheet" href="css/extras.css?v=3">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -324,9 +324,28 @@
         <textarea id="builder-prompt" rows="5" maxlength="3000" placeholder="Ex.: Quero um site moderno para minha academia, com apresentação, planos, fotos e contato pelo formulário."></textarea>
         <p class="builder-hint">Conte sobre sua empresa, seu público e o que o site precisa ter.</p>
         <button class="btn btn-primary btn-wide" type="button" id="builder-start" disabled>Começar a criar meu site</button>
-        <p class="builder-status" id="builder-status" role="status">Descreva o site que deseja criar. Nossa IA vai analisar sua ideia e gerar uma prévia.</p>
+        <p class="builder-status" id="builder-status" role="status">Descreva o site que deseja criar. Nossa IA vai conversar com você e criar a prévia.</p>
       </div>
-      <div id="builder-preview" class="builder-preview" aria-live="polite" hidden></div>
+      <button class="btn btn-ghost btn-wide" type="button" id="builder-resume" hidden>Voltar para a conversa</button>
+
+      <dialog class="bchat" id="builder-chat" aria-labelledby="bchat-title">
+        <header class="bchat-head">
+          <div class="chat-title"><strong id="bchat-title">LKS Builder</strong><span>Inteligência artificial da LKS</span></div>
+          <button type="button" class="chip-btn" id="bchat-close">Fechar</button>
+        </header>
+        <div class="bchat-scroll" id="bchat-scroll">
+          <div class="bchat-log" id="bchat-log" role="log" aria-live="polite" aria-label="Conversa com a IA"></div>
+          <div class="bchat-site"><div id="builder-preview" class="builder-preview" hidden></div></div>
+        </div>
+        <div class="bchat-foot" id="bchat-foot" hidden>
+          <div class="lks-chips" id="bchat-options" role="group" aria-label="Opções de resposta"></div>
+          <form class="composer" id="bchat-form" autocomplete="off">
+            <label class="sr-only" for="bchat-input">Sua resposta</label>
+            <textarea id="bchat-input" rows="1" maxlength="300" placeholder="Ou escreva sua resposta" enterkeyhint="send"></textarea>
+            <button type="submit" class="send-btn" aria-label="Enviar resposta"><svg class="ico"><use href="#i-send"/></svg></button>
+          </form>
+        </div>
+      </dialog>
     </div>
   </section>
 
@@ -541,10 +560,10 @@
   </div>
 </footer>
 
-<script src="js/config.js?v=2" defer></script>
+<script src="js/config.js?v=3" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/chat.js?v=2" defer></script>
-<script src="js/builder.js" defer></script>
+<script src="js/builder.js?v=3" defer></script>
 <script src="js/vendor/supabase.js" defer></script>
 <script src="js/auth-config.js" defer></script>
 <script src="js/auth-client.js" defer></script>
@@ -558,6 +577,6 @@
 <script src="js/extras/barra.js" defer></script>
 <script src="js/extras/orcamento.js" defer></script>
 <script src="js/extras/perguntas.js" defer></script>
-<script src="js/extras/previa.js?v=2" defer></script>
+<script src="js/extras/previa.js?v=3" defer></script>
 </body>
 </html>

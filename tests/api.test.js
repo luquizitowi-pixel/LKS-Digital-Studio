@@ -243,6 +243,44 @@ async function t(name, fn) {
     up.state.mode = 'ok';
   });
 
+  await t('perguntas: devolve só os campos previstos e não gasta a cota de criação', async () => {
+    for (let i = 0; i < 3; i++) {
+      const r = await post('/api/builder', { step: 'questions', prompt: projectPrompt });
+      const j = await r.json();
+      assert.equal(r.status, 200); assert.equal(j.questions.length, 3);
+      assert.deepEqual(j.questions[0], { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], multiple: false });
+      assert.equal(j.questions[2].multiple, true);
+    }
+    assert.equal((await post('/api/builder', { step: 'questions', prompt: projectPrompt })).status, 429);
+    assert.equal((await post('/api/builder', { prompt: projectPrompt })).status, 200);
+  });
+
+  await t('perguntas inválidas da IA -> 502', async () => {
+    up.state.mode = 'bad-questions';
+    const r = await post('/api/builder', { step: 'questions', prompt: projectPrompt });
+    up.state.mode = 'ok';
+    assert.equal(r.status, 502); assert.equal((await r.json()).error.code, 'invalid_generation');
+  });
+
+  await t('respostas do cliente chegam à IA; catálogo e cor voltam no projeto', async () => {
+    up.state.chatCalls.length = 0;
+    const j = await (await post('/api/builder', { prompt: projectPrompt, answers: [{ question: 'Cor?', answer: 'Azul' }] })).json();
+    const { content, role } = up.state.chatCalls[0].body.messages[0];
+    assert.equal(role, 'user'); assert(content.startsWith(projectPrompt) && content.includes('- Cor? Azul'));
+    assert.equal(j.project.accent, '#1e88e5');
+    assert(j.project.sections.some((s) => s.type === 'catalog'));
+  });
+
+  await t('respostas em formato inválido -> 400 sem chamar a IA', async () => {
+    up.state.chatCalls.length = 0;
+    const ok = { question: 'Cor?', answer: 'Azul' };
+    for (const answers of ['x', [null], [{ question: 'Cor?' }], [{ question: 'Cor?', answer: 'a'.repeat(501) }], Array(7).fill(ok)]) {
+      security.resetRateLimits();
+      assert.equal((await (await post('/api/builder', { prompt: projectPrompt, answers })).json()).error.code, 'invalid_answers');
+    }
+    assert.equal(up.state.chatCalls.length, 0);
+  });
+
   await t('campos extras devolvidos pela IA não chegam ao navegador', async () => {
     up.state.mode = 'extra-fields';
     const j = await (await post('/api/builder', { prompt: projectPrompt })).json();

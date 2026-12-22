@@ -31,10 +31,35 @@ def pix_fields(code):
     return out
 
 
+IDEA = 'Quero um site para minha padaria em Bauru.'
+SHOTS = os.environ.get('E2E_SHOTS')
+
+
+def shot(pg, name):
+    if SHOTS:
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=f'{SHOTS}/{name}.png')
+
+
+def question(pg, text):
+    pg.wait_for_function("t => { const m = document.querySelectorAll('#bchat-log .msg-ai'); return m.length && m[m.length - 1].textContent.includes(t) && !document.getElementById('bchat-foot').hidden }", arg=text)
+
+
+def create(pg):
+    """Percorre a conversa pulando as perguntas."""
+    pg.fill('#builder-prompt', IDEA)
+    pg.click('#builder-start')
+    for text in ['Qual cor', 'catálogo', 'O que mais']:
+        question(pg, text)
+        pg.click('#bchat-options button:has-text("Pular")')
+    pg.wait_for_selector('#builder-preview .preview-title')
+
+
 with sync_playwright() as p:
     br = p.chromium.launch()
     errors = []
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR')
+    ctx.set_default_timeout(10000)
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -43,10 +68,33 @@ with sync_playwright() as p:
 
     print('\nConstrutor')
     check('botão bloqueado sem descrição', pg.is_disabled('#builder-start'))
-    pg.fill('#builder-prompt', 'Quero um site para minha padaria em Bauru.')
+    sent = []
+    pg.on('request', lambda q: sent.append(q.post_data_json) if q.url.endswith('/api/builder') else None)
+    pg.fill('#builder-prompt', IDEA)
     pg.click('#builder-start')
+    question(pg, 'Qual cor')
+    r = pg.evaluate("(() => { const b = document.getElementById('builder-chat').getBoundingClientRect(); return [b.x, b.y, b.width, b.height] })()")
+    check('conversa abre em tela cheia', r == [0, 0, 390, 844], r)
+    check('a ideia do cliente aparece na conversa', IDEA in pg.inner_text('#bchat-log'))
+    shot(pg, '1-pergunta')
+    pg.fill('#bchat-input', 'Azul bem escuro'); pg.keyboard.press('Enter')
+    question(pg, 'catálogo')
+    pg.click('#bchat-options button:has-text("Sim")')
+    question(pg, 'O que mais')
+    pg.click('#bchat-options button:has-text("Sobre nós")'); pg.click('#bchat-options button:has-text("Galeria")')
+    shot(pg, '2-opcoes')
+    pg.click('#bchat-options button:has-text("Continuar")')
     pg.wait_for_selector('#builder-preview .preview-title')
-    check('gera e mostra a prévia', pg.inner_text('.preview-title') == 'Site de teste' and pg.locator('.preview-section').count() == 1)
+    got = [a['answer'] for a in sent[-1]['answers']]
+    check('respostas digitadas, por botão e múltiplas vão para a IA', got == ['Azul bem escuro', 'Sim', 'Sobre nós, Galeria'], got)
+    check('gera e mostra a prévia', pg.inner_text('.preview-title') == 'Site de teste' and pg.locator('.preview-section').count() == 2)
+    check('cor e catálogo aparecem no site', pg.evaluate("getComputedStyle(document.getElementById('builder-preview')).borderTopColor") == 'rgb(30, 136, 229)' and pg.locator('.preview-catalog li').count() == 2)
+    shot(pg, '3-site')
+    pg.go_back()
+    check('voltar do celular fecha a conversa sem sair da página', not pg.is_visible('#builder-chat') and pg.url.endswith('#builder'))
+    pg.click('#builder-resume')
+    check('"Voltar para a conversa" mantém o site criado', pg.is_visible('.preview-title'))
+    pg.click('#bchat-close'); pg.wait_for_timeout(200); pg.click('#builder-resume')
     pg.click('[data-a="editar"]')
     pg.fill('.preview-title', 'Padaria Nova')
     pg.click('[data-a="editar"]')
@@ -55,10 +103,11 @@ with sync_playwright() as p:
     print('\nPreços e Pix')
     pg.click('[data-a="publicar"]')
     plans = pg.inner_text('.lks-plans')
-    check('mostra os três preços oficiais', all(v in plans for v in ['R$ 29,90', 'R$ 12,00 por mês', 'R$ 79,90 por ano']), plans)
-    old = re.search(r'19,90|24,90|49,90|69,80|R\$ 5(?!\d)', plans)
+    shot(pg, '4-publicar')
+    check('mostra os três preços oficiais', all(v in plans for v in ['R$ 29,90', 'R$ 12,00 por mês', 'R$ 79,90 por ano', 'com a publicação incluída']), plans)
+    old = re.search(r'19,90|24,90|49,90|69,80|109,80|R\$ 5(?!\d)', plans)
     check('nenhum preço antigo na tela', not old, plans)
-    for option, value, label in [('publicar', '41.90', 'R$ 41,90'), ('dominio', '109.80', 'R$ 109,80'), ('mes', '12.00', 'R$ 12,00')]:
+    for option, value, label in [('publicar', '41.90', 'R$ 41,90'), ('dominio', '79.90', 'R$ 79,90'), ('mes', '12.00', 'R$ 12,00')]:
         button = f'[data-opcao="{option}"]'
         text = pg.inner_text(button)
         pg.click(button)
@@ -68,25 +117,34 @@ with sync_playwright() as p:
         check(f'{option}: código Pix íntegro (CRC) e com QR', crc(code[:-4]) == code[-4:] and pg.evaluate("document.querySelector('.lks-pix canvas').width") > 100, code)
     pg.click('.lks-pix button:has-text("Já paguei")')
     message = pg.input_value('#f-message')
+    check('ir ao formulário fecha a tela cheia', not pg.is_visible('#builder-chat') and pg.is_visible('#view-contato h1'))
     check('"Já paguei" leva pedido e valor ao formulário', 'Mensalidade (R$ 12,00)' in message and 'Padaria Nova' in message, message)
 
     pg.evaluate("localStorage.setItem('lksEdicoes', '5')")
     pg.goto(B + '#builder'); pg.reload()
-    pg.fill('#builder-prompt', 'Quero um site para minha padaria em Bauru.')
-    pg.click('#builder-start')
-    pg.wait_for_selector('#builder-preview .preview-title')
+    create(pg)
     pg.click('[data-a="editar"]')
     check('fim das edições grátis cita a hospedagem de R$ 12,00', 'R$ 12,00 por mês' in pg.input_value('#f-message'), pg.input_value('#f-message'))
     check('nenhum erro de console', not errors, errors)
 
     print('\nErro da IA')
+    pg.close(); pg = ctx.new_page()
+    pg.set_extra_http_headers({'x-real-ip': '203.0.113.9'})  # outro visitante: não herda o limite por minuto
+    urllib.request.urlopen(MODE + 'bad-questions').read()
+    pg.goto(B + '#builder'); pg.click('#intro-skip')
+    pg.fill('#builder-prompt', IDEA); pg.click('#builder-start')
+    question(pg, 'Deseja alguma cor')
+    check('sem perguntas da IA, usa as perguntas padrão', pg.locator('#bchat-options button:has-text("Azul")').count() == 1)
     urllib.request.urlopen(MODE + 'fail').read()
-    pg.goto(B + '#builder'); pg.reload()
-    pg.fill('#builder-prompt', 'Quero um site para minha padaria em Bauru.')
-    pg.click('#builder-start')
-    pg.wait_for_selector('#builder-start:not([disabled])')
-    check('falha mostra aviso e libera nova tentativa', 'Não foi possível gerar' in pg.inner_text('#builder-status') and pg.is_enabled('#builder-start'))
+    pg.click('#bchat-options button:has-text("Azul")')
+    for text in ['catálogo', 'mais alguma coisa']:
+        question(pg, text); pg.click('#bchat-options button:has-text("Pular")')
+    pg.wait_for_selector('#bchat-options button:has-text("Tentar de novo")')
+    check('falha ao criar mostra aviso', 'Não foi possível gerar' in pg.inner_text('#bchat-log'))
     urllib.request.urlopen(MODE + 'ok').read()
+    pg.click('#bchat-options button:has-text("Tentar de novo")')
+    pg.wait_for_selector('#builder-preview .preview-title')
+    check('"Tentar de novo" cria o site sem repetir as perguntas', pg.locator('.preview-section').count() == 2)
     br.close()
 
 print(f'\n{sum(results)} passaram, {len(results) - sum(results)} falharam')

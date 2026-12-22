@@ -33,11 +33,12 @@ personalização e hospedagem pela LKS.
 ## 3. PREÇOS E PAGAMENTOS
 
 19. FREE — Criação e prévia gratuitas; paga apenas para publicar.
-20. ONCE — R$ 29,90 uma única vez por site publicado.
+20. ONCE — R$ 29,90 uma única vez por site publicado,
+    na opção com hospedagem mensal.
 21. ANNUAL — R$ 79,90 por ano pelo domínio próprio,
-    incluindo domínio e renovação.
+    incluindo publicação, domínio e renovação, sem mensalidade.
 
-Hospedagem no endereço da LKS: R$ 12,00 por mês.
+Hospedagem no endereço da LKS: R$ 12,00 por mês (só para quem não tem domínio próprio).
 Valores usados pelo site: `js/config.js` (`PRECOS`).
 
 22. PENDENTE — Recuperar decisão original.
