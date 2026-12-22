@@ -56,7 +56,7 @@ with Plataforma() as P, sync_playwright() as pw:
     a.click('button:has-text("Conferir pagamento")'); until(a, "() => document.getElementById('ad-say').textContent.includes('conferido')"); check('conferir pagamento', True)
     for tab, text in [('Clientes', 'ana@teste.dev'), ('Pagamentos', 'Pagamentos'), ('Publicações', 'Publicada'), ('Domínios', 'www.florbela.com.br'), ('Eventos', 'conteúdo denunciado')]:
         a.click(f'#ad-nav >> text={tab}'); ready(a, text)
-    check('todas as seções abrem', 'Negado' in a.inner_text('#ad-body'))
+    ready(a, 'Negado'); check('todas as seções abrem', a.locator('#ad-nav [aria-current]').inner_text() == 'Eventos')
     m = page(b, P); m.goto(P.url + 'admin'); m.wait_for_selector('#ad-login', state='visible'); password(m, 'equipe@teste.dev'); m.wait_for_selector('#ad-code', state='visible'); check('no segundo acesso só pede o código', m.is_hidden('#ad-new')); shot(m, 'admin-cel-codigo'); digits(m, 'equipe@teste.dev'); ready(m, 'Resumo do mês'); wide = []
     for h in ['resumo', 'projetos', 'clientes', 'pagamentos', 'publicacoes', 'dominios', 'ia', 'eventos', 'acessos', 'projeto/' + pid]:
         m.evaluate("h => location.hash = h", h); until(m, "() => document.getElementById('ad-say').textContent === '' && document.getElementById('ad-body').children.length")

@@ -29,7 +29,7 @@ async function ready(check, what) {
   throw new Error(`${what} não subiu`);
 }
 
-async function start() {
+async function start({ vazio = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-amb-')), stops = [];
   /* a mesma versão do Supabase da LKS (17), quando baixada por scripts/baixar-servicos-teste.sh */
   const own = path.join(process.env.LKS_PG17 || '/opt/lks-pg17', 'usr'), pg17 = fs.existsSync(`${own}/lib/postgresql/17/bin/postgres`);
@@ -39,7 +39,7 @@ async function start() {
   if (root) { execFileSync('chown', ['postgres', dir]); fs.chmodSync(dir, 0o755); }
   const user = root ? { uid: Number(execFileSync('id', ['-u', 'postgres'])), gid: Number(execFileSync('id', ['-g', 'postgres'])) } : {};
   const [pg, auth, rest] = await Promise.all([freePort(), freePort(), freePort()]);
-  execFileSync(`${pgBin}/initdb`, ['-D', `${dir}/db`, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C.UTF-8', '--no-sync'], { ...user, env: pgEnv, stdio: 'ignore' });
+  execFileSync(`${pgBin}/initdb`, ['-D', `${dir}/db`, '-U', 'supabase_admin', '-A', 'trust', '-E', 'UTF8', '--locale=C.UTF-8', '--no-sync'], { ...user, env: pgEnv, stdio: 'ignore' });
   const run = (file, args, opts = {}) => {
     const log = fs.openSync(`${dir}/${path.basename(file)}.log`, 'a');
     const child = spawn(file, args, { stdio: ['ignore', log, log], ...opts });
@@ -47,26 +47,31 @@ async function start() {
     return child;
   };
   run(`${pgBin}/postgres`, ['-D', `${dir}/db`, '-p', pg, '-k', dir, '-c', 'listen_addresses=127.0.0.1', '-c', 'fsync=off'], { ...user, env: pgEnv });
-  const sql = (text, extra = []) => execFileSync('psql', ['-h', '127.0.0.1', '-p', pg, '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', ...extra], { input: text, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
-  await ready(() => { sql('select 1'); return true; }, 'PostgreSQL');
-  sql(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  const as = (who) => (text, extra = []) => execFileSync('psql', ['-h', '127.0.0.1', '-p', pg, '-U', who, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', ...extra], { input: text, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 1 << 28 }).trim();
+  /* como no Supabase: quem manda é supabase_admin; "postgres", que aplica as migrações, não é superusuário */
+  const admin = as('supabase_admin'), sql = as('postgres');
+  await ready(() => { admin('select 1'); return true; }, 'PostgreSQL');
+  admin(`create role postgres login createrole createdb bypassrls replication; alter database postgres owner to postgres; grant pg_read_all_data, pg_monitor, pg_signal_backend to postgres with admin option;
+    create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
     create role authenticator login noinherit; grant anon, authenticated, service_role to authenticator;
     create role supabase_auth_admin login createrole; create schema auth authorization supabase_auth_admin; alter role supabase_auth_admin set search_path = auth;
     grant usage on schema public to anon, authenticated, service_role; grant usage on schema auth to anon, authenticated, service_role;
     grant create on database postgres to supabase_auth_admin;`);
   /* como no Supabase: pela API, update e delete sem where são recusados, e consulta demorada é cortada */
-  if (fs.existsSync(`${own}/lib/postgresql/17/lib/safeupdate.so`)) sql("alter role authenticator set session_preload_libraries = 'safeupdate'");
-  sql("alter role authenticator set statement_timeout = '8s'; alter role authenticator set lock_timeout = '8s';");
+  if (fs.existsSync(`${own}/lib/postgresql/17/lib/safeupdate.so`)) admin("alter role authenticator set session_preload_libraries = 'safeupdate'");
+  admin("alter role authenticator set statement_timeout = '8s'; alter role authenticator set lock_timeout = '8s';");
   run(path.join(BIN, 'auth/auth'), [], { cwd: path.join(BIN, 'auth'), env: {
     PATH: process.env.PATH, GOTRUE_DB_DRIVER: 'postgres', DATABASE_URL: `postgres://supabase_auth_admin@127.0.0.1:${pg}/postgres`, GOTRUE_DB_MIGRATIONS_PATH: path.join(BIN, 'auth/migrations'),
     GOTRUE_API_HOST: '127.0.0.1', PORT: String(auth), API_EXTERNAL_URL: `http://127.0.0.1:${auth}`, GOTRUE_SITE_URL: 'http://localhost', GOTRUE_JWT_SECRET: SECRET, GOTRUE_JWT_EXP: '3600',
     GOTRUE_JWT_AUD: 'authenticated', GOTRUE_JWT_DEFAULT_GROUP_NAME: 'authenticated', GOTRUE_MAILER_AUTOCONFIRM: 'true', GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true',
   } });
   await ready(async () => (await fetch(`http://127.0.0.1:${auth}/health`)).ok, 'login (GoTrue)');
-  sql('grant execute on function auth.uid(), auth.role() to anon, authenticated, service_role;');
-  sql(fs.readFileSync(path.join(__dirname, 'banco-atual.sql'), 'utf8'));
+  admin(`grant execute on function auth.uid(), auth.role() to anon, authenticated, service_role, postgres; grant usage on schema auth to postgres;
+    grant all on all tables in schema auth to postgres with grant option; revoke insert, update, delete, truncate on auth.schema_migrations from postgres; grant all on all sequences in schema auth to postgres;
+    grant anon, authenticated, service_role to postgres;`);
+  if (!vazio) sql(fs.readFileSync(path.join(__dirname, 'banco-atual.sql'), 'utf8'));
   /* duas vezes: aplicar de novo por engano não pode quebrar */
-  for (let i = 0; i < 2; i++) for (const f of MIGRATIONS) sql(fs.readFileSync(path.join(ROOT, 'supabase/migrations', f), 'utf8'));
+  if (!vazio) for (let i = 0; i < 2; i++) for (const f of MIGRATIONS) sql(fs.readFileSync(path.join(ROOT, 'supabase/migrations', f), 'utf8'));
   run(path.join(BIN, 'postgrest'), [], { env: { PATH: process.env.PATH, PGRST_DB_URI: `postgres://authenticator@127.0.0.1:${pg}/postgres`, PGRST_DB_SCHEMAS: 'public', PGRST_DB_ANON_ROLE: 'anon', PGRST_JWT_SECRET: SECRET, PGRST_SERVER_PORT: String(rest), PGRST_SERVER_HOST: '127.0.0.1' } });
   await ready(async () => (await fetch(`http://127.0.0.1:${rest}/`)).ok, 'PostgREST');
 
@@ -86,7 +91,7 @@ async function start() {
   const url = `http://127.0.0.1:${gate.address().port}`, anon = jwt({ role: 'anon' }), service = jwt({ role: 'service_role' });
 
   return {
-    dir, url, anon, service, sql, jwt,
+    dir, url, anon, service, sql, admin, jwt, pg, pgBin, pgEnv, dbUrl: (who = 'postgres') => `postgres://${who}@127.0.0.1:${pg}/postgres?sslmode=disable`,
     one: (text) => JSON.parse(sql(`select row_to_json(t) from (${text}) t`) || 'null'),
     async signUp(email, password = 'senha-de-teste-1') {
       const r = await fetch(`${url}/auth/v1/signup`, { method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' }, body: JSON.stringify({ email, password, data: { display_name: email.split('@')[0] } }) });
