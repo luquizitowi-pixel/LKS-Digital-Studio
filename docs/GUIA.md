@@ -36,7 +36,7 @@ O código está pronto e desligado. Para ligar:
 3. Na hospedagem, cadastre as mesmas informações em `SUPABASE_URL` e `SUPABASE_ANON_KEY`.
 4. Antes de abrir para clientes, corrija os avisos de segurança do banco descritos no relatório.
 
-O login não leva os sites para a nuvem: eles continuam no aparelho.
+Para salvar projetos na conta, publicar e receber pagamentos pelo site, siga [Como ligar a plataforma](plataforma/CONFIGURAR.md).
 
 ## 5. Publicar o site da LKS
 
@@ -45,7 +45,9 @@ O login não leva os sites para a nuvem: eles continuam no aparelho.
 3. Só então una a branch à `main`.
 4. Rode `node scripts/set-domain.js https://SEU-DOMINIO` para ajustar busca e compartilhamento.
 
-## 6. Publicar o site de um cliente
+## 6. Publicar o site de um cliente à mão
+
+Use este caminho enquanto a [publicação automática](plataforma/CONFIGURAR.md) não estiver ligada.
 
 1. O pedido chega por e-mail com um código que começa com `LKS1:`.
 2. Rode o projeto no seu aparelho, abra o estúdio, toque em **Colar código** e cole.

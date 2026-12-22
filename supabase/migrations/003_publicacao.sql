@@ -49,7 +49,7 @@ language sql stable security definer set search_path = '' as $$
   select case
     when p_slug is null or p_slug !~ '^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$' or p_slug like '%--%' then 'invalid'
     when p_slug = any (array['www', 'www2', 'api', 'app', 'admin', 'administrador', 'painel', 'conta', 'contas', 'login', 'entrar', 'senha', 'suporte', 'ajuda', 'atendimento',
-      'equipe', 'lks', 'lks-digital', 'lksdigital', 'lks-digital-studio', 'studio', 'estudio', 'hospedagem', 'sites', 'site', 'blog', 'loja', 'status', 'mail', 'email', 'webmail', 'smtp', 'imap', 'pop',
+      'equipe', 'lks', 'lks-digital', 'lksdigital', 'lks-digital-studio', 'studio', 'estudio', 'hospedagem', 'dominio', 'dominios', 'sites', 'site', 'blog', 'loja', 'status', 'mail', 'email', 'webmail', 'smtp', 'imap', 'pop',
       'ftp', 'ssh', 'vpn', 'dns', 'ns1', 'ns2', 'mx', 'cdn', 'static', 'assets', 'img', 'teste', 'test', 'dev', 'staging', 'homologacao', 'producao', 'localhost', 'pix', 'pagamento', 'pagamentos',
       'pagar', 'banco', 'bancos', 'itau', 'bradesco', 'santander', 'nubank', 'caixa', 'banco-do-brasil', 'inter', 'mercadopago', 'mercado-pago', 'paypal', 'gov', 'receita', 'receita-federal', 'inss',
       'google', 'facebook', 'instagram', 'whatsapp', 'apple', 'microsoft', 'correios', 'autodiscover', 'autoconfig']) then 'reserved'

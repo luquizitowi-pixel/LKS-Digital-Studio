@@ -19,6 +19,7 @@ LKS-Digital-Studio/
 │   ├── site-renderer.js    desenha o site criado
 │   ├── builder.js          LKS Estúdio: conversa, versões, desfazer
 │   ├── estudio/            painel Personalizar, arquivos e exportação, anexos, voz, memória
+│   ├── plataforma/         projetos na conta, publicação e painel da equipe
 │   └── extras/previa.js    barra da prévia, publicação e Pix
 ├── api/                    funções serverless (rodam só no servidor)
 │   ├── chat.js             POST /api/chat → IAs
@@ -27,7 +28,15 @@ LKS-Digital-Studio/
 │   ├── auth.js             GET /api/auth → confere a sessão do Supabase
 │   ├── conversa.js         POST /api/conversa → conversa do LKS Estúdio (criar site)
 │   ├── contact.js          POST /api/contact → Formspree
+│   ├── projetos.js         projetos, versões e fotos da conta
+│   ├── publicacao.js       endereço, publicação e domínio próprio
+│   ├── pagamentos.js       pedidos e avisos do Mercado Pago
+│   ├── processar.js        fila, acordada a cada minuto
+│   ├── admin.js            painel da equipe
 │   └── _lib/               personalidades das IAs e utilitários de segurança
+├── admin.html              painel da equipe (/admin)
+├── hospedagem/             Worker da Cloudflare que entrega os sites dos clientes
+├── supabase/migrations/    banco de dados
 ├── assets/                 logo-lks.png, argola-lks.png/.webp, favicon.png, og.jpg, fontes Inter
 ├── scripts/                dev-server.js (servidor local) e set-domain.js (SEO)
 ├── tests/                  testes da API (Node) e de navegador (Playwright)
@@ -38,7 +47,7 @@ LKS-Digital-Studio/
 
 HTML, CSS e JavaScript puros, com as fontes hospedadas no próprio site. A biblioteca do Supabase só é carregada quando o login está configurado.
 
-Outros documentos: [guia de configuração e publicação](docs/GUIA.md) e [relatório das auditorias, testes e custos](docs/RELATORIO-AUDITORIA.md).
+Outros documentos: [plataforma de publicação](docs/plataforma/ARQUITETURA.md), [guia de configuração e publicação](docs/GUIA.md) e [relatório das auditorias, testes e custos](docs/RELATORIO-AUDITORIA.md).
 
 ## Publicar na Vercel (recomendado)
 
@@ -96,7 +105,7 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 - Instruções das três IAs: `api/_lib/assistants.js`. Elas foram configuradas para não inventar preços, prazos, clientes, trabalhos ou promessas, e para encaminhar propostas ao WhatsApp. Edite esse arquivo para ajustar o tom ou acrescentar informações oficiais.
 - O controle de requisições em memória é "melhor esforço" em ambiente serverless. Para limite rígido, ative também o firewall/rate limit da hospedagem.
 - Nenhuma conversa é gravada pela LKS. O histórico das IAs fica no `sessionStorage` do visitante, durante a sessão.
-- LKS Estúdio (`#builder`): tela própria em `js/builder.js` e `css/estudio.css`. Conversas, sites e fotos ficam no IndexedDB do aparelho; a memória da IA, no `localStorage` (`js/estudio/memoria.js`). Nada vai para o Supabase.
+- LKS Estúdio (`#builder`): tela própria em `js/builder.js` e `css/estudio.css`. Conversas, sites e fotos ficam no IndexedDB do aparelho; a memória da IA, no `localStorage` (`js/estudio/memoria.js`). Um site só vai para o Supabase quando a pessoa salva na conta ou publica.
 - Anexos (`api/_lib/anexos.js`): até 3 por mensagem; imagens reduzidas no aparelho, PDF de até 2 MB e 15 páginas, texto de até 12 mil caracteres. O arquivo vai à IA uma vez; depois, só a nota que ela escreveu.
 - Voz (`js/estudio/voz.js`): o navegador transforma a fala em texto. Não funciona no Firefox. O microfone é liberado só para o próprio site em `vercel.json`.
 - Toda chamada à IA passa por `api/_lib/ia.js`. O raciocínio do modelo conta no limite de resposta, por isso os limites têm folga.

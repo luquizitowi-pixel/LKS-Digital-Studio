@@ -1,0 +1,106 @@
+# Como ligar a plataforma
+
+Sem estes passos, a parte de contas, publicação e pagamento fica desligada e o resto do site funciona igual. Faça na ordem. **Ligue primeiro com credenciais de teste.**
+
+## 1. Banco (Supabase)
+
+1. Faça uma cópia do banco: **Database > Backups** (ou exporte as tabelas).
+2. Em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`. Cada um roda inteiro ou não faz nada, e pode ser repetido.
+3. Eles contam com as tabelas `lks_projects` e `lks_project_versions`, que já existem no projeto atual. Nenhum apaga tabelas ou linhas.
+4. Em **Authentication > URL Configuration**, preencha o endereço do site e libere `https://SEU-DOMINIO/?conta=senha` e `https://SEU-DOMINIO/?conta=confirmada`.
+5. Em **Authentication**, mantenha a confirmação de e-mail ligada e configure um SMTP próprio: o envio padrão do Supabase é só para testes.
+
+## 2. Hospedagem dos clientes (Cloudflare)
+
+Precisa de um domínio cujo DNS esteja na Cloudflare.
+
+1. Ative o **R2** e crie o bucket `lks-sites`.
+2. Em `hospedagem/wrangler.toml`, troque `lksdigital.com.br` pelo seu domínio.
+3. No computador (a ferramenta da Cloudflare não roda no Termux), dentro de `hospedagem/`:
+
+```
+npm install
+npx wrangler login
+npx wrangler secret put ADMIN_TOKEN
+npx wrangler secret put CRON_SECRET
+npx wrangler deploy
+```
+
+Para cada segredo, gere um valor diferente com `openssl rand -hex 32` e guarde: os mesmos valores vão para a Vercel.
+
+4. No DNS da Cloudflare:
+
+| Tipo | Nome | Valor | Proxy |
+|---|---|---|---|
+| AAAA | `*` | `100::` | Ligado |
+| AAAA | `hospedagem` | `100::` | Ligado |
+| AAAA | `dominios` | `100::` | Ligado |
+| (o que a Vercel pedir) | `www` e raiz | (o que a Vercel pedir) | **Somente DNS** |
+
+A rota `*/*` recebe tudo o que passa pelo proxy. Por isso o site da LKS precisa ficar em "Somente DNS".
+
+## 3. Domínio próprio dos clientes (Cloudflare for SaaS)
+
+1. Na zona, abra **SSL/TLS > Custom Hostnames**, ative e coloque `dominios.SEU-DOMINIO` como origem padrão (fallback origin).
+2. Crie um token de API com a permissão **SSL and Certificates: Edit**, só para essa zona.
+
+Sem isto, o plano com domínio próprio não é oferecido.
+
+## 4. Pagamento (Mercado Pago)
+
+1. Em **Suas integrações**, crie uma aplicação do tipo Checkout Pro.
+2. Comece com uma **conta de teste do tipo vendedor** e o token dela.
+3. Em **Webhooks**, cadastre `https://SEU-DOMINIO/api/pagamentos?origem=mercadopago`, evento **Pagamentos**, e copie a assinatura secreta.
+4. Pague com os cartões de teste do Mercado Pago (nome `APRO` aprova, `OTHE` recusa, `CONT` fica pendente) e confira cada caso no painel.
+5. Só depois troque pelo token de produção.
+
+## 5. Variáveis na Vercel
+
+**Settings > Environment Variables**. Nunca em arquivos da pasta `js/`.
+
+| Variável | De onde vem |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Supabase, Project Settings > API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Mesmo lugar. **Secreta: dá acesso total ao banco** |
+| `LKS_PUBLIC_URL` | Endereço do site, ex.: `https://www.seudominio.com.br` |
+| `LKS_HOSTING_URL` | `https://hospedagem.SEU-DOMINIO` |
+| `LKS_HOSTING_TOKEN` | O `ADMIN_TOKEN` do Worker |
+| `LKS_CRON_SECRET` | O `CRON_SECRET` do Worker |
+| `LKS_SITES_DOMAIN` | `SEU-DOMINIO` (os sites ficam em `cliente.SEU-DOMINIO`) |
+| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | Mercado Pago |
+| `LKS_CF_API_TOKEN`, `LKS_CF_ZONE_ID` | Cloudflare, passo 3. Opcionais |
+| `LKS_GRACE_DAYS` | Opcional. Dias de tolerância. Padrão: 7 |
+| `LKS_DOMAIN_TARGET` | Opcional. Padrão: `dominios.LKS_SITES_DOMAIN` |
+
+`LKS_SITES_URL`, `LKS_SITES_RESOLVE`, `LKS_CHECK_MS`, `LKS_DNS_SERVER`, `LKS_CF_API_URL` e `MP_API_URL` existem só para testes. **Não cadastre na Vercel.**
+
+Preencha também `js/auth-config.js` com a URL e a chave **pública** (anon). É isso que faz o login aparecer.
+
+## 6. Primeira pessoa da equipe
+
+Crie a conta normalmente pelo site e rode no SQL Editor, com o seu e-mail:
+
+```sql
+insert into public.lks_admins (user_id) select id from auth.users where email = 'SEU-EMAIL';
+```
+
+O painel fica em `https://SEU-DOMINIO/admin`. Para retirar alguém, apague a linha.
+
+## 7. Conferência antes de vender
+
+1. Crie uma conta de teste, um site, escolha o endereço e pague com cartão de teste.
+2. O site precisa abrir sozinho em até 2 minutos, com a janela aberta ou fechada.
+3. Mude um texto, atualize, volte para a versão anterior e tire do ar.
+4. No painel, suspenda e reative.
+5. Estorne o pagamento no Mercado Pago e confira se o site foi suspenso.
+6. Entre com uma segunda conta e confira que nada da primeira aparece.
+
+## Testar no celular (Termux)
+
+`bash COMECAR.sh` abre o site. Para testar também a publicação no aparelho, use um projeto **de teste** do Supabase e as variáveis comentadas no fim do `.env.example`. O script liga a hospedagem local sozinho, e os sites abrem em `http://nome.sites.localhost:8787`. O aviso do Mercado Pago não chega ao celular; use **Já paguei, conferir**.
+
+## Como voltar atrás
+
+- **Desligar tudo sem apagar nada:** esvazie `js/auth-config.js`. O login e a publicação somem, e os sites já publicados continuam no ar.
+- **Parar só as vendas:** retire `MP_ACCESS_TOKEN`.
+- **Worker com problema:** `npx wrangler rollback`.

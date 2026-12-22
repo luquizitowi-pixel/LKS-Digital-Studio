@@ -88,7 +88,7 @@ console.error = (...a) => { if (process.env.VERBOSE) error(...a); };
     await t('endereço: normaliza, protege nomes reservados e não repete', async () => {
       const see = async (nome) => (await api(ana, 'GET', 'publicacao', { acao: 'endereco', id, nome })).json;
       assert.deepEqual(await see('Padaria São João!'), { slug: 'padaria-sao-joao', state: 'free' });
-      for (const [n, s] of [['admin', 'reserved'], ['Mercado Pago', 'reserved'], ['ab', 'invalid'], ['', 'invalid'], ['xn--caf-dma', 'free']]) assert.equal((await see(n)).state, s, n);
+      for (const [n, s] of [['admin', 'reserved'], ['dominios', 'reserved'], ['Mercado Pago', 'reserved'], ['ab', 'invalid'], ['', 'invalid'], ['xn--caf-dma', 'free']]) assert.equal((await see(n)).state, s, n);
       assert.equal((await act(ana, 'endereco', id, { nome: 'www' })).code, 'slug_invalid');
       assert.equal((await act(ana, 'endereco', id, { nome: 'Padaria Sol' })).json.site.url, `http://padaria-sol.${L.DOMAIN}:${L.hosting}`);
       const other = (await save(bia, project('Outra'))).json.id;

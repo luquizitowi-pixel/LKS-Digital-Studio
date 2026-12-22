@@ -508,7 +508,7 @@
 <section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos"><h2>Meus projetos</h2><div id="pl-projetos" hidden></div><div id="acc-local"><p>Os sites que você cria ficam guardados neste aparelho. Para usar em outro, faça um backup no LKS Estúdio e abra o arquivo lá.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder">Criar novo projeto</a></div></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div></section>
 <section class="acc-panel" id="acc-atividade" role="tabpanel" aria-labelledby="acc-tab-atividade"><h2>Histórico e atividade</h2><ul class="acc-sec" id="acc-log"></ul><div class="acc-empty" id="acc-log-empty"><h3>Nenhuma atividade ainda</h3><p>Suas conversas e sites aparecem aqui.</p></div></section>
 <section class="acc-panel" id="acc-preferencias" role="tabpanel" aria-labelledby="acc-tab-preferencias"><h2>Preferências</h2><label class="acc-switch"><span><strong>Reduzir animações</strong>Vale para este navegador.</span><input type="checkbox" role="switch" id="pref-motion"></label></section>
-<section class="acc-panel" id="acc-seguranca" role="tabpanel" aria-labelledby="acc-tab-seguranca"><h2>Segurança e privacidade</h2><ul class="acc-sec"><li><div><h3>Onde ficam seus dados</h3><p>Conversas, sites e a memória da IA ficam guardados só neste navegador. A LKS recebe um projeto apenas quando você envia o formulário.</p></div></li><li><div><h3>O que vai para a IA</h3><p>As mensagens e os anexos que você envia, para ela responder. As fotos que você coloca no site não são enviadas.</p></div></li><li><div><h3>Apagar tudo deste aparelho</h3><p>Remove conversas, sites, memória da IA e rascunhos. Não pode ser desfeito.</p></div><button type="button" class="btn btn-ghost" id="acc-erase">Apagar tudo</button></li></ul></section>
+<section class="acc-panel" id="acc-seguranca" role="tabpanel" aria-labelledby="acc-tab-seguranca"><h2>Segurança e privacidade</h2><ul class="acc-sec"><li><div><h3>Onde ficam seus dados</h3><p>Conversas e a memória da IA ficam só neste navegador. Os sites também, até você salvar na conta, publicar ou enviar o formulário.</p></div></li><li><div><h3>O que vai para a IA</h3><p>As mensagens e os anexos que você envia, para ela responder. As fotos que você coloca no site não são enviadas.</p></div></li><li><div><h3>Apagar tudo deste aparelho</h3><p>Remove conversas, sites, memória da IA e rascunhos. Não pode ser desfeito.</p></div><button type="button" class="btn btn-ghost" id="acc-erase">Apagar tudo</button></li></ul></section>
         </div>
       </div>
     </div>
@@ -524,11 +524,16 @@
       <ul>
         <li><strong>Formulário de contato:</strong> nome, e-mail, serviço desejado e a descrição do projeto que você escrever. Se o pedido vier de um site criado aqui, o projeto (textos, cores e contatos, sem as suas fotos) vai junto; a tela avisa e você pode tirar. O envio é opcional.</li>
         <li><strong>Conversas com as IAs da LKS:</strong> as mensagens que você digitar no chat e as fotos e arquivos que anexar ao criar um site. Evite informar dados sensíveis, como senhas, documentos ou dados de cartão.</li>
+        <li><strong>Conta:</strong> se você criar uma, seu e-mail, o nome que informar e a senha, guardada de forma embaralhada pelo serviço de login. A LKS não consegue ler a senha.</li>
+        <li><strong>Projetos salvos na conta:</strong> textos, cores, contatos e fotos do site, com as versões anteriores. Um projeto excluído pode ser recuperado por 30 dias e depois é apagado.</li>
+        <li><strong>Pagamentos:</strong> valor, data, situação, meio usado e o número do pagamento. O número do cartão é digitado na página do Mercado Pago e nunca chega à LKS. Esses registros são mantidos mesmo que o projeto seja excluído.</li>
+        <li><strong>Sites publicados:</strong> contamos quantos acessos e quantos dados cada site usou por dia, sem guardar quem visitou. Ações importantes, como publicar ou suspender, ficam em um registro de segurança.</li>
         <li><strong>Dados técnicos:</strong> como em qualquer site, seu endereço IP e dados do navegador chegam ao servidor da hospedagem. Usamos o IP apenas para limitar o excesso de requisições e proteger o serviço.</li>
       </ul>
       <h2>Como usamos</h2>
       <ul>
         <li>Responder ao seu contato e atender pedidos de orçamento.</li>
+        <li>Guardar seus projetos, publicar e manter seus sites no ar e confirmar pagamentos.</li>
         <li>Permitir o funcionamento das IAs da LKS e proteger o site contra abuso.</li>
       </ul>
       <p>Não usamos ferramentas de publicidade nem de análise de audiência neste site.</p>
@@ -537,11 +542,14 @@
         <li><strong>Provedor de inteligência artificial:</strong> o texto das conversas com as IAs, as fotos e os arquivos anexados são enviados, por meio do nosso servidor, a um serviço de IA terceirizado para gerar as respostas. A chave de acesso fica apenas no servidor.</li>
         <li><strong>Mensagens de voz:</strong> só quando você toca no microfone. O próprio navegador transforma a fala em texto, e pode usar o serviço de voz do fabricante dele (Google, Apple ou Microsoft) para isso. A LKS recebe apenas o texto, nunca o áudio.</li>
         <li><strong>Serviço de formulário:</strong> as mensagens enviadas pelo formulário são encaminhadas a um serviço de recebimento de formulários (Formspree) e entregues à equipe.</li>
+        <li><strong>Conta e projetos:</strong> ficam no Supabase, serviço de login e banco de dados.</li>
+        <li><strong>Pagamento:</strong> feito no Mercado Pago, que recebe seus dados conforme a política dele. A LKS envia o e-mail da conta, o valor e o código do pedido.</li>
+        <li><strong>Sites dos clientes:</strong> ficam na Cloudflare. Tudo o que você publica no seu site fica visível para qualquer pessoa.</li>
         <li><strong>Hospedagem:</strong> o provedor de hospedagem do site pode manter registros técnicos de acesso.</li>
       </ul>
-      <p>A LKS não grava as conversas com as IAs em banco de dados próprio. O histórico das conversas em “IAs da LKS” fica apenas na memória temporária do seu navegador (sessionStorage) e some quando você fecha a aba ou inicia uma nova conversa. As conversas, as fotos e os sites de “Criar meu site”, e o que a IA lembra sobre você, ficam guardados neste aparelho até você apagar, em “Minha conta &gt; Segurança”. Se você baixar um backup, o arquivo contém esses dados: guarde em lugar seguro. A cada mensagem, o trecho necessário da conversa e da memória é enviado à IA para ela responder.</p>
+      <p>A LKS não grava as conversas com as IAs em banco de dados próprio. O histórico das conversas em “IAs da LKS” fica apenas na memória temporária do seu navegador (sessionStorage) e some quando você fecha a aba ou inicia uma nova conversa. As conversas, as fotos e os sites de “Criar meu site”, e o que a IA lembra sobre você, ficam guardados neste aparelho até você apagar, em “Minha conta &gt; Segurança”. Um site só vai para a conta quando você salva ou publica; apagar o aparelho não apaga o que está na conta. Se você baixar um backup, o arquivo contém esses dados: guarde em lugar seguro. A cada mensagem, o trecho necessário da conversa e da memória é enviado à IA para ela responder.</p>
       <h2>Seus direitos</h2>
-      <p>Você pode pedir informações sobre os dados que tratamos, correção ou exclusão das mensagens que nos enviou, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Faça o pedido pelo formulário de contato.</p>
+      <p>Você pode pedir informações sobre os dados que tratamos, correção ou exclusão das mensagens que nos enviou, da sua conta e dos seus projetos, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Faça o pedido pelo formulário de contato.</p>
       <h2>Crianças e adolescentes</h2>
       <p>Este site não é voltado a menores de 18 anos.</p>
       <h2>Alterações</h2>
@@ -555,7 +563,16 @@
       <p class="updated">Atualizados em dezembro de 2026</p>
       <p>Ao usar este site, você concorda com os termos abaixo.</p>
       <h2>Sobre o site</h2>
-      <p>O site apresenta a LKS Digital Studio, seus serviços e formas de contato. As informações têm caráter informativo e não constituem proposta comercial. Valores, prazos e condições são definidos em conversa direta com a equipe e, quando houver contratação, acordados à parte.</p>
+      <p>O site apresenta a LKS Digital Studio, seus serviços e formas de contato. As informações têm caráter informativo e não constituem proposta comercial. Valores, prazos e condições são definidos em conversa direta com a equipe e, quando houver contratação, acordados à parte. A exceção é a publicação de sites feita pela sua conta, descrita a seguir.</p>
+      <h2>Publicação e hospedagem de sites</h2>
+      <ul>
+        <li>O preço aparece antes de pagar. São duas opções: publicação com hospedagem mensal, ou plano anual com domínio próprio, que inclui a publicação e dispensa a mensalidade.</li>
+        <li>O pagamento é feito no Mercado Pago e o site só é publicado depois da confirmação. A cobrança não se repete sozinha: você paga cada período quando quiser renovar.</li>
+        <li>Depois do vencimento, o site continua no ar por 7 dias. Sem renovação, ele é suspenso. Nada é apagado, e pagar de novo coloca o site de volta.</li>
+        <li>Se o pagamento for estornado ou contestado, o período correspondente é retirado e o site pode ser suspenso.</li>
+        <li>Você responde pelo conteúdo que publica. A LKS pode suspender sites com conteúdo ilegal, golpes ou que violem direitos de outras pessoas.</li>
+        <li>O domínio próprio só é ligado depois que você prova que ele é seu, e é desligado se deixar de apontar para a LKS.</li>
+      </ul>
       <h2>Assistentes de inteligência artificial</h2>
       <ul>
         <li>As IAs da LKS (LKS Atendimento, LKS Web, LKS Criativa e LKS Estúdio) são sistemas automatizados. Elas orientam e organizam ideias, mas podem cometer erros ou respostas imprecisas.</li>
@@ -586,10 +603,11 @@
         <li><strong>Cookies próprios:</strong> o site não grava cookies.</li>
         <li><strong>Cookies de análise ou publicidade:</strong> não são usados.</li>
         <li><strong>Armazenamento temporário do navegador (sessionStorage):</strong> usado para lembrar, enquanto a aba estiver aberta, que a abertura animada já foi exibida e para manter o histórico das suas conversas com as IAs. Esses dados ficam só no seu aparelho e são apagados ao fechar a aba.</li>
-        <li><strong>Armazenamento local (localStorage):</strong> usado para lembrar, neste navegador, a opção “Reduzir animações” e o rascunho da ideia escrita em “Criar meu site”. O rascunho pode ser apagado em Minha conta. Também guarda o que a IA lembra sobre você, que pode ser apagado no menu de conversas, e quantas edições grátis da prévia do site já foram usadas.</li>
+        <li><strong>Armazenamento local (localStorage):</strong> usado para lembrar, neste navegador, a opção “Reduzir animações” e o rascunho da ideia escrita em “Criar meu site”. O rascunho pode ser apagado em Minha conta. Também guarda o que a IA lembra sobre você, que pode ser apagado no menu de conversas, quantas edições grátis da prévia do site já foram usadas e, se você entrar na conta, a sua sessão de acesso, apagada quando você sai.</li>
         <li><strong>Banco de dados do navegador (IndexedDB):</strong> guarda neste aparelho as conversas, fotos e sites de “Criar meu site”. Cada conversa pode ser apagada no menu de conversas.</li>
       </ul>
       <h2>Serviços de terceiros</h2>
+      <p>O Mercado Pago pode gravar cookies na página dele quando você vai pagar. Os sites publicados pela LKS não gravam cookies.</p>
       <h2>Como controlar</h2>
       <p>Você pode apagar os dados do site a qualquer momento nas configurações do navegador. Se o site passar a usar cookies de análise ou publicidade, esta política será atualizada e pediremos o seu consentimento antes.</p>
     </div>
