@@ -20,11 +20,14 @@
   /* ---------- Edições grátis ---------- */
   var used = 0;
   try { used = Number(localStorage.getItem('lksEdicoes')) || 0; } catch (e) { /* sem armazenamento */ }
+  /* Projeto com plano pago edita à vontade */
+  function paid() { var c = S.current(); return Boolean(c && c.cloud && c.cloud.paid && Date.parse(c.cloud.paid) > Date.now()); }
   LKS.edicoes = {
     left: function () { return Math.max(LIMITE - used, 0); },
-    text: function () { var n = LKS.edicoes.left(); return n === 1 ? 'Resta 1 edição de texto grátis.' : 'Restam ' + n + ' edições de texto grátis.'; },
+    text: function () { if (paid()) return 'Edições de texto liberadas pelo seu plano.'; var n = LKS.edicoes.left(); return n === 1 ? 'Resta 1 edição de texto grátis.' : 'Restam ' + n + ' edições de texto grátis.'; },
     /* Gasta uma edição. Sem saldo, leva ao pedido de hospedagem e devolve false. */
     spend: function () {
+      if (paid()) return true;
       if (used >= LIMITE) {
         LKS.painel.close();
         msg.textContent = 'Suas 5 edições de texto grátis acabaram. Para liberar, assine a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.';
@@ -122,7 +125,7 @@
   }
   /* a equipe recebe cores, fontes e composição para publicar o site igual à prévia */
   function identidade() { return LKS.identidade ? '\n' + LKS.identidade() : ''; }
-  function label() { edit.textContent = editing ? 'Salvar edição' : 'Editar textos (' + LKS.edicoes.left() + ' restantes)'; document.getElementById('acc-edits').textContent = LKS.edicoes.left(); }
+  function label() { edit.textContent = editing ? 'Salvar edição' : paid() ? 'Editar textos' : 'Editar textos (' + LKS.edicoes.left() + ' restantes)'; document.getElementById('acc-edits').textContent = LKS.edicoes.left(); }
   function lock(on) {
     nodes().forEach(function (n) {
       if (on) { n.setAttribute('contenteditable', 'plaintext-only'); if (!n.isContentEditable) n.setAttribute('contenteditable', 'true'); }
@@ -220,8 +223,14 @@
   }
 
   var actions = {
-    publicar: function () {
+    publicar: async function () {
       if (!ready()) return;
+      /* com a conta e a hospedagem ligadas, publica por aqui; sem elas, segue o pedido para a equipe */
+      if (LKS.publicar && (await LKS.nuvem.setup()).enabled) {
+        msg.textContent = 'Preparando a publicação...';
+        try { await LKS.publicar.start(); msg.textContent = ''; } catch (e) { msg.textContent = e.message; }
+        return;
+      }
       var must = LKS.projeto.review(S.project()).some(function (t) { return t.must; });
       if (must) tips.open = true;
       plans.hidden = false;
@@ -229,7 +238,7 @@
     },
     editar: function () {
       if (!editing) {
-        if (!LKS.edicoes.left()) return LKS.edicoes.spend();
+        if (!paid() && !LKS.edicoes.left()) return LKS.edicoes.spend();
         LKS.painel.close();
         lock(true);
         msg.textContent = 'Toque em um texto do site para mudar e depois salve.';
@@ -291,5 +300,6 @@
   }
   document.addEventListener('lks:projeto', sync);
   document.addEventListener('lks:painel', fit);
+  document.addEventListener('lks:nuvem', function () { if (S.project()) label(); });
   sync();
 })();

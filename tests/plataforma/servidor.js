@@ -15,7 +15,13 @@ const mock = require('../mock-upstream');
     req.on('data', (c) => { raw += c; }).on('end', async () => {
       try {
         const { cmd, arg } = JSON.parse(raw);
-        const out = await ({ sql: () => L.db.sql(arg), pay: () => L.pay(arg), queue: () => L.queue(), signUp: () => L.db.signUp(arg), fault: () => { L.fault.on = arg ? (q) => (q.method === 'PUT' && q.url.includes(arg) ? 503 : null) : null; }, ...(L.commands || {}) }[cmd])(arg);
+        const out = await ({ sql: () => L.db.sql(arg), pay: () => L.pay(arg), queue: () => L.queue(), signUp: () => L.db.signUp(arg), fault: () => { L.fault.on = arg ? (q) => (q.method === 'PUT' && q.url.includes(arg) ? 503 : null) : null; }, 
+          /* Paga o último pedido no provedor simulado; com notify, envia o aviso assinado. Devolve o endereço de volta. */
+          payLast: async ({ status = 'approved', notify = true } = {}) => {
+            const body = L.mp.state.preferences.at(-1).body, pay = L.mp.pay(body.external_reference, body.items[0].unit_price, status);
+            if (notify) await L.notify(pay);
+            return body.back_urls.success;
+          } }[cmd])(arg);
         res.end(JSON.stringify(out === undefined ? null : out));
       } catch (e) { res.statusCode = 500; res.end(JSON.stringify({ error: String(e.message) })); }
     });

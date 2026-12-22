@@ -25,7 +25,7 @@ const storageKey = async (id) => (await D.select(`lks_sites?project_id=eq.${id}&
 module.exports = D.route({
   GET: {
     listar: async (_, user) => ({ projects: (await D.select(LIST, user)).map(({ lks_sites: site, ...p }) => ({ ...p, site })) }),
-    abrir: async ({ id }, user) => { const p = await own(id, user); return { id: p.id, version: p.current_version, project: P.clean(p.project_data) }; },
+    abrir: async ({ id }, user) => { const p = await own(id, user); return { id: p.id, version: p.current_version, project: P.clean(p.project_data), paid_until: (await D.select(`lks_sites?project_id=eq.${id}&select=paid_until`, user))[0].paid_until }; },
     versoes: async ({ id }, user) => {
       await own(id, user);
       return { versions: await D.select(`lks_project_versions?project_id=eq.${id}&select=version_number,label,created_at&order=version_number.desc`, user) };

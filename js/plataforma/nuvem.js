@@ -114,7 +114,7 @@
       refs[photoKey(found[ref])] = ref;
     }));
     var project = P.clean(P.mapPhotos(data.project, function (v) { return found[v]; }));
-    var cloud = { id: id, owner: user.id, version: data.version, sum: mark(project), refs: refs };
+    var cloud = { id: id, owner: user.id, version: data.version, sum: mark(project), refs: refs, paid: data.paid_until || null };
     S.fromCloud(cloud, project, 'A que estava neste aparelho');
     tell(S.current(), 'salvo', 'Salvo na sua conta');
     location.hash = 'builder';
