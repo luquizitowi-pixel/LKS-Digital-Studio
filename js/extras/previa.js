@@ -30,8 +30,10 @@
       if (paid()) return true;
       if (used >= LIMITE) {
         LKS.painel.close();
-        msg.textContent = 'Suas 5 edições de texto grátis acabaram. Para liberar, assine a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.';
-        LKS.contato('Usei minhas 5 edições grátis e quero a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.', S.project());
+        platform().then(function (now) {
+          if (!now.enabled && !now.failed) return ask();
+          msg.textContent = 'Suas 5 edições de texto grátis acabaram. Publique o site para editar à vontade, ou peça a mudança à IA aqui na conversa.';
+        });
         return false;
       }
       used += 1;
@@ -40,6 +42,12 @@
       return true;
     }
   };
+  function ask() {
+    msg.textContent = 'Suas 5 edições de texto grátis acabaram. Para liberar, assine a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.';
+    LKS.contato('Usei minhas 5 edições grátis e quero a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.', S.project());
+  }
+  /* Publicação pela conta: ligada, desligada ou sem resposta agora */
+  async function platform() { return LKS.publicar ? LKS.nuvem.setup() : { enabled: false }; }
 
   /* ---------- Barra acima do site ---------- */
   var bar = el('div', 'st-bar'), frame = el('div', 'st-frame'), sizes = el('div', 'st-sizes');
@@ -105,6 +113,7 @@
     '<button type="button" class="btn btn-ghost" data-opcao="publicar">Pagar ' + reais(OPCOES.publicar.total) + ' (publicação + 1º mês)</button></article>' +
     '<article class="lks-plan"><h4>Com domínio próprio, sem mensalidade</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.dominioAno) + ' por ano</strong>. Você não paga os ' + reais(P.hospedagemMes) + ' todo mês.</p>' +
     '<button type="button" class="btn btn-primary" data-opcao="dominio">Pagar ' + reais(OPCOES.dominio.total) + ' (publicação + 1º ano)</button></article></div>' +
+    '<p>O pagamento é por Pix. A equipe da LKS confere e publica o site: não é na hora.</p>' +
     '<p>Já publicou? <button type="button" class="lks-link" data-opcao="mes">Pagar o mês (' + reais(OPCOES.mes.total) + ')</button> ou <button type="button" class="lks-link" data-opcao="ano">pagar o ano com domínio próprio (' + reais(OPCOES.ano.total) + ')</button></p>');
   plans.hidden = true;
   frame.after(box, tips, plans);
@@ -227,7 +236,10 @@
     publicar: async function () {
       if (!ready()) return;
       /* com a conta e a hospedagem ligadas, publica por aqui; sem elas, segue o pedido para a equipe */
-      if (LKS.publicar && (await LKS.nuvem.setup()).enabled) {
+      var now = await platform();
+      /* sem resposta do servidor não se oferece outro jeito de pagar: o cliente pagaria sem o site ir ao ar */
+      if (now.failed) { msg.textContent = 'Não conseguimos falar com a LKS agora. Nada foi cobrado. Confira sua internet e toque de novo em "Publicar no ar".'; return; }
+      if (now.enabled) {
         msg.textContent = 'Preparando a publicação...';
         try { await LKS.publicar.start(); msg.textContent = ''; } catch (e) { msg.textContent = e.message; }
         return;

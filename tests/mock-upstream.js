@@ -81,7 +81,7 @@ function start(port = 4010) {
 
         if (typeof body.system === 'string' && body.system.includes('LKS Perguntas')) {
           const questions = state.mode === 'bad-questions' ? [{ text: 'Só uma?', options: [] }] : [
-            { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], extra: 'x' },
+            { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], extra: 'x', tip: 'Recomendo azul, que passa confiança.' },
             { text: 'Deseja um catálogo?', options: ['Sim', 'Não'] },
             { text: 'O que mais deseja adicionar?', options: ['Sobre nós', 'Galeria'], multiple: true }
           ];

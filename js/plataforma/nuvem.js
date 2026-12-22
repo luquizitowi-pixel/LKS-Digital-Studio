@@ -13,7 +13,7 @@
   var config = null;
   function setup() {
     if (!config) config = !auth.isConfigured() ? Promise.resolve({ enabled: false }) :
-      fetch('api/publicacao?acao=config').then(function (r) { return r.ok ? r.json() : { enabled: false }; }).catch(function () { config = null; return { enabled: false }; });
+      fetch('api/publicacao?acao=config').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function () { config = null; return { enabled: false, failed: true }; }); /* failed: não deu para saber; a próxima ação pergunta de novo */
     return config;
   }
   /* Só carrega a biblioteca de login se já houve uma entrada neste navegador. */

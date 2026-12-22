@@ -216,9 +216,14 @@ with sync_playwright() as p:
     check('20.000 linhas são aceitas e lidas uma vez só', [c.get('step') for c in calls] == ['resumo', None, 'questions'] and len(calls[0]['message']) > 500000 and 'forno a lenha' in calls[1]['message'] and len(calls[1]['message']) <= 12000 and 'forno a lenha' in calls[2]['prompt'])
     check('a mensagem longa aparece recolhida', pg.locator('.st-long').count() == 1 and '20.000 linhas' in pg.inner_text('.st-long summary') and 'linha 19996' not in pg.inner_text('#bchat-log'))
     pg.click('.st-long summary'); until(pg, "document.querySelector('.st-long pre').textContent.includes('linha 19996')"); shot(pg, '8-longo'); pg.click('.st-long summary')
-    for text in ['Qual cor', 'catálogo', 'O que mais']: question(pg, text); pg.click('#bchat-options button:has-text("Pular")')
+    pg.fill('#builder-prompt', 'não sei'); pg.keyboard.press('Enter'); question(pg, 'catálogo')
+    check('quem não sabe recebe uma recomendação antes da próxima pergunta', 'Recomendo azul, que passa confiança.' in pg.locator('.st-log .is-ai').last.inner_text())
+    pg.click('#bchat-options button:has-text("Pular")')
+    for text in ['O que mais']: question(pg, text); pg.click('#bchat-options button:has-text("Pular")')
     pg.wait_for_selector('#loja-phone'); check('o telefone escrito no pedido já vem preenchido', pg.input_value('#loja-phone') == '(14) 3333-4444')
     pg.fill('#loja-name', 'Forno da Vila'); pg.uncheck('#loja-whatsapp'); pg.fill('#loja-city', 'Bauru, SP'); pg.click('.st-store button[type=submit]'); pg.wait_for_selector('#builder-preview .preview-title')
+    made = [c for c in calls if 'answers' in c][-1]['answers'][0]['answer']
+    check('a recomendação aceita segue para a criação do site', 'Recomendo azul' in made and 'não sei' in made, made)
     check('o nome da loja vira o nome do site, e o botão liga para ela', pg.inner_text('.preview-title') == 'Forno da Vila' and pg.get_attribute('.site-hero a.site-button', 'href') == 'tel:+551433334444')
     check('nenhum erro na página com o pedido longo', not errors, errors)
 

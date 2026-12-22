@@ -250,7 +250,8 @@ async function t(name, fn) {
       const r = await post('/api/builder', { step: 'questions', prompt: projectPrompt });
       const j = await r.json();
       assert.equal(r.status, 200); assert.equal(j.questions.length, 4);
-      assert.deepEqual(j.questions[0], { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], multiple: false });
+      assert.deepEqual(j.questions[0], { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], multiple: false, tip: 'Recomendo azul, que passa confiança.' });
+      assert.match(j.questions[1].tip, /eu escolho/, 'sem recomendação da IA, entra a padrão');
       assert.equal(j.questions[2].multiple, true);
       assert(j.questions[3].form === true && j.questions[3].text.includes('dados da sua loja'), 'a última etapa é sempre a dos dados da loja');
     }

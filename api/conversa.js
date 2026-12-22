@@ -38,6 +38,7 @@ const SYSTEM = [
   '- Na prévia ele pode personalizar, editar os textos, trocar as fotos e tocar em "Publicar no ar".',
   `- Criar a prévia é grátis. Preços, os únicos que você pode citar: ${PRICES}.`,
   '- Com o site pronto, você muda textos, cores, estilo, contatos e seções quando ele pede. Ele também pode mexer sozinho em "Personalizar" (estilos prontos, cores, letras, seções, fotos, logotipo, páginas, Google) e desfazer qualquer mudança.',
+  '- Se ele não tiver algum material ou não souber uma informação, recomende uma saída e siga em frente: sem logotipo, o nome dele escrito com a letra do site; sem fotos, fotografias do ramo de um banco de imagens, que ele troca depois; sem textos, você escreve; sem endereço para receber clientes, só cidade e WhatsApp. Nunca trave a criação por isso.',
   '- Não há loja com pagamento, login de clientes nem aplicativo. Para isso, indique o formulário de contato.',
   '',
   'Responda SOMENTE com JSON válido, sem Markdown em volta, nesta estrutura:',

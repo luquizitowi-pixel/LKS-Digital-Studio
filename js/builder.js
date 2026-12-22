@@ -550,14 +550,17 @@
     });
   }
 
+  var UNSURE = /^(?:(?:eu |ainda )*n[aã]o (?:sei|fa[cç]o ideia|tenho (?:ideia|certeza|prefer[eê]ncia)|decidi)|sei l[aá]|tanto faz|qualquer (?:um|uma|coisa|cor)|pode (?:escolher|decidir|ser qualquer)|escolh[ae] (?:voc[eê]|por mim|a[ií])|voc[eê] (?:que )?(?:sabe|escolhe|decide)|me ajud[ae]|sem prefer[eê]ncia)(?![\p{L}]).{0,60}$/iu;
   function answer(c, value) {
     var q = question(c);
     if (!q || running[c.id]) return;
     say(c, true, value || 'Pular', { answer: true });
-    if (value) c.answers.push({ question: q.text, answer: value.slice(0, ANSWER) });
+    /* quem não sabe recebe uma recomendação, e ela vale como resposta */
+    var tip = !q.form && UNSURE.test(value.trim()) && q.tip ? q.tip : '';
+    if (value) c.answers.push({ question: q.text, answer: (tip ? value + ' (o cliente não decidiu; recomendação feita a ele: ' + tip + ')' : value).slice(0, ANSWER) });
     c.index += 1;
     if (!question(c)) return create(c);
-    say(c, false, question(c).text);
+    say(c, false, (tip ? tip + '\n\n' : '') + question(c).text);
     drawFoot();
   }
 
@@ -573,7 +576,7 @@
       done(c);
       if (c.look) {
         /* cor pedida na conversa vale mais que a do estilo escolhido */
-        var own = c.answers.some(function (a) { return /\bcor(es)?\b/i.test(a.question) && !/escolher por mim|estilo/i.test(a.answer); });
+        var own = c.answers.some(function (a) { return /\bcor(es)?\b/i.test(a.question) && !/escolher por mim|estilo|não decidiu; recomendação/i.test(a.answer); });
         P.applyLook(project, c.look, own);
         c.look = null;
       }

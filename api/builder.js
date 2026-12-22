@@ -206,6 +206,7 @@ function readContact(raw, said) {
   return Object.keys(contact).length ? contact : null;
 }
 
+const TIP = 'Sem problema: eu escolho o que combina com o seu negócio, e você muda depois se quiser.';
 /** Perguntas da IA: de 2 a 4, cada uma com 2 a 6 opções curtas. Retorna null se inválidas. */
 function sanitizeQuestions(data, segment) {
   const list = isObject(data) ? data.questions : null;
@@ -220,7 +221,7 @@ function sanitizeQuestions(data, segment) {
       const good = options.filter((o) => suits(segment, o));
       if (good.length >= 2) options = good;
     }
-    questions.push({ text: question, options, multiple: q.multiple === true });
+    questions.push({ text: question, options, multiple: q.multiple === true, tip: text(q.tip, 220) || TIP });
   }
   return questions;
 }
@@ -252,10 +253,10 @@ function defaultQuestions(segment) {
   const colors = [];
   while (pool.length && colors.length < 5) colors.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   return [
-    { text: 'Deseja alguma cor específica no site?', options: colors.concat('Pode escolher por mim'), multiple: false },
-    { text: 'Que sensação o site deve transmitir?', options: ['Luxo e exclusividade', 'Moderno e tecnológico', 'Alegre e vibrante', 'Natural e acolhedor', 'Limpo e minimalista', 'Pode escolher por mim'], multiple: false },
-    { text: 'Deseja adicionar um catálogo de produtos ou serviços?', options: ['Sim, de produtos', 'Sim, de serviços', 'Não preciso'], multiple: false },
-    { text: 'Deseja adicionar mais alguma coisa?', options: ['Sobre nós', 'Galeria de fotos', 'Destaques', 'Perguntas frequentes'], multiple: true },
+    { text: 'Deseja alguma cor específica no site?', options: colors.concat('Pode escolher por mim'), multiple: false, tip: colors.length && segment ? `Sem problema. Para ${segment.label}, recomendo ${colors[0].toLowerCase()}. Você troca as cores quando quiser.` : TIP },
+    { text: 'Que sensação o site deve transmitir?', options: ['Luxo e exclusividade', 'Moderno e tecnológico', 'Alegre e vibrante', 'Natural e acolhedor', 'Limpo e minimalista', 'Pode escolher por mim'], multiple: false, tip: TIP },
+    { text: 'Deseja adicionar um catálogo de produtos ou serviços?', options: ['Sim, de produtos', 'Sim, de serviços', 'Não preciso'], multiple: false, tip: 'Recomendo mostrar o que você oferece: é o que a maioria das pessoas procura primeiro. Depois você troca os itens.' },
+    { text: 'Deseja adicionar mais alguma coisa?', options: ['Sobre nós', 'Galeria de fotos', 'Destaques', 'Perguntas frequentes'], multiple: true, tip: 'Recomendo contar um pouco sobre o negócio e responder às dúvidas mais comuns.' },
   ];
 }
 
@@ -263,10 +264,11 @@ const QUESTIONS_SYSTEM = [
   'Você é o LKS Perguntas, assistente que conversa com o cliente antes de o site ser criado.',
   'Leia a descrição do site e faça perguntas curtas para descobrir o que o cliente quer a mais.',
   'Retorne SOMENTE JSON válido, sem Markdown e sem explicações, nesta estrutura:',
-  '{"questions":[{"text":"...","options":["...","..."],"multiple":false}]}',
-  'Faça 4 perguntas, nesta ordem: (1) se deseja alguma cor específica; (2) que sensação ou estilo o site deve transmitir ao público; (3) se deseja adicionar um catálogo de produtos ou serviços; (4) o que mais deseja adicionar ao site, com multiple true.',
+  '{"questions":[{"text":"...","options":["...","..."],"multiple":false,"tip":"..."}]}',
+  'Faça 4 perguntas, nesta ordem: (1) se deseja alguma cor específica; (2) que sensação ou estilo o site deve transmitir ao público; (3) o que o negócio oferece, para montar o catálogo, com multiple true: as opções são produtos ou serviços típicos daquele ramo (academia: Musculação, Spinning; escritório de advocacia: Trabalhista, Família), e o texto diz que ele pode escrever outros, com os preços; (4) o que mais deseja no site, com multiple true, com opções úteis para aquele público (academia: Horário das aulas; restaurante: Como reservar; portfólio: Trabalhos recentes).',
   'Na pergunta de cor, ofereça combinações diferentes entre si que o público espera nesse tipo de negócio (padaria pede branco, bege e creme; academia aceita preto e vermelho; moda jovem aceita preto e roxo), e a opção "Pode escolher por mim".',
-  'Adapte o texto e as opções ao negócio descrito. Se a descrição já responder a uma delas, troque por outra dúvida útil sobre o conteúdo do site.',
+  'Adapte o texto e as opções ao negócio descrito. Nunca pergunte o que a descrição já diz: troque essa pergunta por outra dúvida que mude o site, como o que diferencia o negócio ou quem é o público dele.',
+  'tip: o que você recomenda se o cliente não souber responder, em uma ou duas frases de até 200 caracteres, falando com ele e já decidindo por ele. Ex.: "Para academia, recomendo preto com vermelho, que passa energia. Você muda quando quiser." Nunca recomende inventar dados do negócio.',
   'Cada pergunta tem de 2 a 6 opções com até 60 caracteres. O texto da pergunta tem até 200 caracteres.',
   'Não pergunte sobre telefone, endereço, horário ou redes sociais: isso é perguntado depois. Ofereça apenas conteúdo de página: textos, seções, listas, catálogo, galeria, perguntas frequentes. Não ofereça loja com pagamento, login, aplicativo ou integrações.',
   'Use português brasileiro, tom cordial e simples. Não fale de preços nem de prazos.',
@@ -407,7 +409,7 @@ module.exports = async function handler(req, res) {
     'faq: só na seção faq, com 3 a 5 dúvidas comuns do ramo e respostas gerais. Não prometa prazos, garantias, preços ou regras que o cliente não informou.',
     'contact: copie exatamente como o cliente escreveu. Omita cada campo que ele não informou.',
     'Se o cliente quiser catálogo, inclua uma seção catalog com os produtos ou serviços que ele citou em items; se ele não citou, use categorias típicas do negócio. Com mais de 12 produtos, faça até 3 seções catalog, uma por categoria. O preço que ele informou entra em details.',
-    'Atenda às preferências do cliente que couberem nessa estrutura.',
+    'Atenda às preferências do cliente que couberem nessa estrutura. O que ele não souber, pular ou não informar, decida você pelo que funciona melhor no ramo e entregue o site completo, sem lacunas nem avisos como "a definir" ou "em breve". Dado que só ele tem fica de fora.',
     'Use português brasileiro, conteúdo original e textos adequados ao negócio descrito.',
     'Não invente endereço, telefone, depoimentos, certificações, preços ou resultados comerciais.',
     'Não inclua HTML, CSS, JavaScript, URLs executáveis ou instruções de programação.',
