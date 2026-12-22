@@ -18,7 +18,7 @@ const MIME = {
 };
 const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const globalHeaders = (vercelCfg.headers.find((h) => h.source === '/(.*)') || { headers: [] }).headers;
-const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js', '/api/builder': '../api/builder.js', '/api/photos': '../api/photos.js' };
+const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js', '/api/builder': '../api/builder.js', '/api/photos': '../api/photos.js', '/api/conversa': '../api/conversa.js' };
 
 function start(port = 3000) {
   const server = http.createServer(async (req, res) => {
@@ -26,7 +26,7 @@ function start(port = 3000) {
     if (ROUTES[url.pathname]) {
       const chunks = [];
       let size = 0;
-      req.on('data', (c) => { size += c.length; if (size > 64 * 1024) req.destroy(); else chunks.push(c); });
+      req.on('data', (c) => { size += c.length; if (size > (url.pathname === '/api/conversa' ? 4096 : 64) * 1024) req.destroy(); else chunks.push(c); });
       req.on('end', async () => {
         const raw = Buffer.concat(chunks).toString('utf8');
         if (String(req.headers['content-type'] || '').includes('application/json')) {

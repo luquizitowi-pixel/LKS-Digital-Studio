@@ -1301,21 +1301,31 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
 
   var photos = make('section', 'lks-photos', '<h3>Fotos do site</h3><p>Use as suas fotos. Elas ficam só nesta prévia: ao publicar, a equipe da LKS pede os arquivos.</p><ul></ul><p role="status"></p>');
   photos.hidden = true;
+  var photoNote = photos.querySelector('[role="status"]');
   box.after(photos);
   function listPhotos() {
-    photos.querySelector('ul').replaceChildren.apply(photos.querySelector('ul'), window.LKS.site.slots().map(function (slot) {
+    var sent = window.LKS.fotosDaConversa ? window.LKS.fotosDaConversa().slice(-4) : [];
+    photos.querySelector('ul').replaceChildren.apply(photos.querySelector('ul'), window.LKS.site.slots().map(function (slot, index) {
       var row = make('li', '', '<span></span><label class="btn btn-ghost">Escolher foto<input type="file" accept="image/*"></label>');
       row.firstChild.textContent = slot.label;
       var input = row.querySelector('input');
       input.setAttribute('aria-label', 'Escolher foto para ' + slot.label);
-      input.onchange = function () { if (input.files[0]) usePhoto(slot, input.files[0]); };
+      input.onchange = function () { if (input.files[0]) usePhoto(slot, index, input.files[0]); };
+      /* fotos que o cliente já mandou na conversa */
+      sent.forEach(function (photo) {
+        var pick = make('button', 'lks-sent');
+        pick.type = 'button';
+        pick.setAttribute('aria-label', 'Usar ' + photo.name + ' em ' + slot.label);
+        pick.appendChild(new Image()).src = photo.src;
+        pick.onclick = function () { put(slot, index, photo.src); };
+        row.insertBefore(pick, row.lastChild);
+      });
       return row;
     }));
   }
   /* reduz a foto no próprio aparelho; nada é enviado */
-  async function usePhoto(slot, file) {
-    var note = photos.querySelector('[role="status"]');
-    note.textContent = 'Preparando a foto...';
+  async function usePhoto(slot, index, file) {
+    photoNote.textContent = 'Preparando a foto...';
     try {
       var bitmap = await createImageBitmap(file);
       var scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
@@ -1323,9 +1333,13 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
       canvas.width = Math.round(bitmap.width * scale);
       canvas.height = Math.round(bitmap.height * scale);
       canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      if (!(await window.LKS.site.place(slot, { src: canvas.toDataURL('image/jpeg', 0.84), alt: slot.label }))) throw new Error();
-      note.textContent = 'Foto trocada: ' + slot.label + '.';
-    } catch (e) { note.textContent = 'Não foi possível abrir essa imagem. Use JPG, PNG ou WebP.'; }
+      await put(slot, index, canvas.toDataURL('image/jpeg', 0.84));
+    } catch (e) { photoNote.textContent = 'Não foi possível abrir essa imagem. Use JPG, PNG ou WebP.'; }
+  }
+  async function put(slot, index, src) {
+    if (!(await window.LKS.site.place(slot, { src: src, alt: slot.label }))) throw new Error();
+    photoNote.textContent = 'Foto trocada: ' + slot.label + '.';
+    document.dispatchEvent(new CustomEvent('lks:site-foto', { detail: { index: index, src: src } }));
   }
 
   var edit = box.querySelector('[data-a="editar"]');
@@ -1430,6 +1444,7 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
         try { localStorage.setItem('lksEdicoes', used); } catch (e) {}
         label();
         msg.textContent = 'Edição salva.';
+        document.dispatchEvent(new CustomEvent('lks:site-editado'));
       } else msg.textContent = 'Nada mudou, nenhuma edição foi gasta.';
     },
     fotos: function () {

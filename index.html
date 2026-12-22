@@ -33,9 +33,10 @@
   <link rel="preload" href="assets/logo-lks.png" as="image">
   <link rel="preload" href="assets/argola-lks.webp" as="image" type="image/webp">
   <script src="js/boot.js"></script>
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
   <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
-<link rel="stylesheet" href="css/extras.css?v=5">
+<link rel="stylesheet" href="css/extras.css?v=6">
+  <link rel="stylesheet" href="css/estudio.css?v=1">
 <link rel="stylesheet" href="css/site.css?v=5">
   <script type="application/ld+json">
   {
@@ -52,6 +53,16 @@
 <body>
 <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-4 16-4.5-6.5L4 12Zm7.5 1.5L20 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 5H5v14h14v-6M10 14l1-4 8-8 3 3-8 8-4 1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4V8ZM12 10a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><path d="M4 5h16v14H4V5ZM4 16l5-5 4 4 3-3 4 4M15.5 9h.01" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7V3ZM14 3v4h4M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.500 11v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
   <symbol id="i-chat" viewBox="0 0 32 32"><path d="M5 7h22v14H15l-6 5v-5H5V7Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 12.5h12M10 16h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-web" viewBox="0 0 32 32"><path d="M4 6h24v20H4V6Zm0 6h24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m13 17-3 3 3 3m6-6 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -315,38 +326,67 @@
 
   <!-- LKS BUILDER -->
   <section class="view" id="view-builder" data-view="builder" data-title="Criar meu site com IA — LKS Digital Studio" aria-labelledby="h-builder" hidden>
-    <div class="container page builder-page">
-      <span class="eyebrow">LKS DIGITAL STUDIO · BUILDER</span>
-      <h1 class="page-title" id="h-builder">Seu próximo site começa com uma ideia.</h1>
-      <p class="lead">Descreva o site que você deseja. Nossa proposta é transformar sua ideia em um projeto digital com inteligência artificial.</p>
-
-      <div class="builder-panel">
-        <label for="builder-prompt">O que você deseja criar?</label>
-        <textarea id="builder-prompt" rows="5" maxlength="3000" placeholder="Ex.: Quero um site moderno para minha academia, com apresentação, planos, fotos e contato pelo formulário."></textarea>
-        <p class="builder-hint">Conte sobre sua empresa, seu público e o que o site precisa ter.</p>
-        <button class="btn btn-primary btn-wide" type="button" id="builder-start" disabled>Começar a criar meu site</button>
-        <p class="builder-status" id="builder-status" role="status">Descreva o site que deseja criar. Nossa IA vai conversar com você e criar a prévia.</p>
+    <div class="st-shade" id="st-shade" hidden></div>
+    <aside class="st-side" id="st-side" aria-label="Conversas">
+      <div class="st-side-head">
+        <img src="assets/logo-lks.png" alt="LKS" width="728" height="601">
+        <button type="button" class="st-icon st-only-small" id="st-side-close" aria-label="Fechar conversas"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
-      <button class="btn btn-ghost btn-wide" type="button" id="builder-resume" hidden>Voltar para a conversa</button>
+      <button type="button" class="st-new" data-new-chat><svg class="ico" aria-hidden="true"><use href="#i-new"/></svg>Nova conversa</button>
+      <h2 class="st-side-title">Conversas</h2>
+      <p class="st-small" id="st-empty">Suas conversas aparecem aqui.</p>
+      <ul class="st-list" id="st-list"></ul>
+      <details class="st-memory">
+        <summary>Memória da IA (<span id="st-facts-count">0</span>)</summary>
+        <p class="st-small">O que a IA lembra de você em todas as conversas. Toque no X para ela esquecer.</p>
+        <ul class="st-facts" id="st-facts"></ul>
+        <p class="st-small" id="st-facts-empty">Nada guardado ainda.</p>
+        <button type="button" class="st-link" id="st-forget" hidden>Esquecer tudo</button>
+      </details>
+      <p class="st-small" id="st-note">As conversas ficam só neste aparelho.</p>
+    </aside>
 
-      <dialog class="bchat" id="builder-chat" aria-labelledby="bchat-title">
-        <header class="bchat-head">
-          <div class="chat-title"><strong id="bchat-title">LKS Builder</strong><span>Inteligência artificial da LKS</span></div>
-          <button type="button" class="chip-btn" id="bchat-close">Fechar</button>
-        </header>
-        <div class="bchat-scroll" id="bchat-scroll">
-          <div class="bchat-log" id="bchat-log" role="log" aria-live="polite" aria-label="Conversa com a IA"></div>
-          <div class="bchat-site"><div id="builder-preview" class="builder-preview" hidden></div></div>
+    <div class="st-main">
+      <header class="st-head">
+        <a class="st-back" href="#inicio" id="st-back" aria-label="Voltar para a tela inicial da LKS"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg><span>Voltar</span></a>
+        <button type="button" class="st-icon st-only-small" id="st-menu" aria-label="Abrir conversas" aria-controls="st-side" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <h1 id="h-builder">LKS Estúdio</h1>
+        <button type="button" class="st-icon" data-new-chat aria-label="Nova conversa"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></button>
+      </header>
+      <div class="st-scroll" id="bchat-scroll">
+        <div class="st-hello" id="st-hello">
+          <img src="assets/logo-lks.png" alt="" width="728" height="601">
+          <h2 class="metal">Que site vamos criar hoje?</h2>
+          <p>Conte sobre o seu negócio. Você também pode mandar fotos, arquivos ou falar.</p>
+          <div id="st-ideas"></div>
         </div>
-        <div class="bchat-foot" id="bchat-foot" hidden>
-          <div class="lks-chips" id="bchat-options" role="group" aria-label="Opções de resposta"></div>
-          <form class="composer" id="bchat-form" autocomplete="off">
-            <label class="sr-only" for="bchat-input">Sua resposta</label>
-            <textarea id="bchat-input" rows="1" maxlength="300" placeholder="Ou escreva sua resposta" enterkeyhint="send"></textarea>
-            <button type="submit" class="send-btn" aria-label="Enviar resposta"><svg class="ico"><use href="#i-send"/></svg></button>
-          </form>
-        </div>
-      </dialog>
+        <noscript><p class="notice">Para criar seu site com a IA é preciso ativar o JavaScript.</p></noscript>
+        <div class="st-log" id="bchat-log" role="log" aria-live="polite" aria-label="Conversa com a IA"></div>
+        <div class="st-site"><div id="builder-preview" class="builder-preview" hidden></div></div>
+        <div class="st-log" id="bchat-log-after" role="log" aria-live="polite" aria-label="Conversa depois do site criado"></div>
+      </div>
+      <div class="st-foot" id="bchat-foot">
+        <div class="lks-chips" id="bchat-options" role="group" aria-label="Opções de resposta"></div>
+        <form class="st-composer" id="bchat-form" autocomplete="off">
+          <ul class="st-tray" id="st-tray" aria-label="Anexos desta mensagem" hidden></ul>
+          <label class="sr-only" for="builder-prompt">Sua mensagem</label>
+          <textarea id="builder-prompt" rows="1" maxlength="3000" placeholder="Conte sobre o site que você quer"></textarea>
+          <div class="st-tools">
+            <div class="st-plus">
+              <button type="button" class="st-icon" id="st-plus" aria-label="Adicionar foto ou arquivo" aria-controls="st-plus-menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-new"/></svg></button>
+              <div class="st-plus-menu" id="st-plus-menu" hidden>
+                <label><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Tirar foto<input type="file" id="st-camera" accept="image/*" capture="environment"></label>
+                <label><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>Escolher imagem<input type="file" id="st-image" accept="image/*" multiple></label>
+                <label><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg>Anexar arquivo<input type="file" id="st-file" accept="application/pdf,.pdf,text/plain,.txt,.md,.csv" multiple></label>
+              </div>
+            </div>
+            <p class="st-status" id="builder-status" role="status"></p>
+            <button type="button" class="st-icon st-mic" id="st-mic" aria-label="Gravar mensagem de voz" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg></button>
+            <button type="submit" class="st-send" id="builder-start" aria-label="Enviar mensagem" disabled><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></button>
+          </div>
+        </form>
+        <p class="st-small st-legal">A IA pode errar. Confira o texto antes de publicar.</p>
+      </div>
     </div>
   </section>
 
@@ -438,7 +478,7 @@
         <div class="acc-tabs" role="tablist" aria-label="Seções da conta"><button type="button" role="tab" id="acc-tab-geral" aria-controls="acc-geral" aria-selected="true" tabindex="0">Visão geral</button><button type="button" role="tab" id="acc-tab-projetos" aria-controls="acc-projetos" aria-selected="false" tabindex="-1">Projetos</button><button type="button" role="tab" id="acc-tab-atividade" aria-controls="acc-atividade" aria-selected="false" tabindex="-1">Atividade</button><button type="button" role="tab" id="acc-tab-preferencias" aria-controls="acc-preferencias" aria-selected="false" tabindex="-1">Preferências</button><button type="button" role="tab" id="acc-tab-seguranca" aria-controls="acc-seguranca" aria-selected="false" tabindex="-1">Segurança</button></div>
         <div>
 <section class="acc-panel" id="acc-geral" role="tabpanel" aria-labelledby="acc-tab-geral"><h2>Visão geral</h2><ul class="acc-stats"><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Total de projetos</span><strong>Sem dados</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Publicados</span><strong>Sem dados</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Em edição</span><strong>Sem dados</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg><span>Última atividade</span><strong>Sem registro</strong></li></ul><figure class="acc-figure"><svg class="acc-chart" viewBox="0 0 320 110" aria-hidden="true"><path class="grid" d="M0 20H320M0 55H320M0 90H320"/><path class="base" pathLength="1" d="M0 90H320"/></svg><figcaption><strong>Nenhuma atividade para mostrar</strong>O gráfico aparecerá quando houver dados reais da sua conta.</figcaption></figure></section>
-<section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos"><h2>Meus projetos</h2><div class="acc-empty"><h3>Nenhum projeto salvo</h3><p>O salvamento ainda não está conectado. Você já pode gerar uma prévia, mas ela se perde ao recarregar a página.</p><a class="btn btn-primary" href="#builder">Criar novo projeto</a></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div></section>
+<section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos"><h2>Meus projetos</h2><p>Os sites que você cria ficam guardados neste aparelho. O salvamento na conta ainda não está conectado.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder">Criar novo projeto</a></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div></section>
 <section class="acc-panel" id="acc-atividade" role="tabpanel" aria-labelledby="acc-tab-atividade"><h2>Histórico e atividade</h2><div class="acc-empty"><h3>Nenhuma atividade registrada</h3><p>Alterações e projetos acessados aparecerão aqui quando o histórico for integrado.</p></div></section>
 <section class="acc-panel" id="acc-preferencias" role="tabpanel" aria-labelledby="acc-tab-preferencias"><h2>Preferências</h2><label class="acc-switch"><span><strong>Reduzir animações</strong>Vale para este navegador.</span><input type="checkbox" role="switch" id="pref-motion"></label></section>
 <section class="acc-panel" id="acc-seguranca" role="tabpanel" aria-labelledby="acc-tab-seguranca"><h2>Segurança</h2><ul class="acc-sec"><li><div><h3>Informações de acesso</h3><p>E-mail e forma de entrada na conta.</p></div><span class="acc-tag">Aguarda integração</span></li><li><div><h3>Alterar senha</h3><p>Troca de senha com confirmação.</p></div><span class="acc-tag">Aguarda integração</span></li><li><div><h3>Verificação de e-mail</h3><p>Confirmação de que o endereço é seu.</p></div><span class="acc-tag">Aguarda integração</span></li><li><div><h3>Encerrar sessão</h3><p>Saída da conta neste aparelho.</p></div><span class="acc-tag">Aguarda integração</span></li></ul></section>
@@ -456,7 +496,7 @@
       <h2>Dados que podemos receber</h2>
       <ul>
         <li><strong>Formulário de contato:</strong> nome, e-mail, serviço desejado e a descrição do projeto que você escrever. O envio é opcional.</li>
-        <li><strong>Conversas com as IAs da LKS:</strong> as mensagens que você digitar no chat. Evite informar dados sensíveis, como senhas, documentos ou dados de cartão.</li>
+        <li><strong>Conversas com as IAs da LKS:</strong> as mensagens que você digitar no chat e as fotos e arquivos que anexar ao criar um site. Evite informar dados sensíveis, como senhas, documentos ou dados de cartão.</li>
         <li><strong>Dados técnicos:</strong> como em qualquer site, seu endereço IP e dados do navegador chegam ao servidor da hospedagem. Usamos o IP apenas para limitar o excesso de requisições e proteger o serviço.</li>
       </ul>
       <h2>Como usamos</h2>
@@ -467,11 +507,12 @@
       <p>Não usamos ferramentas de publicidade nem de análise de audiência neste site.</p>
       <h2>Com quem os dados passam</h2>
       <ul>
-        <li><strong>Provedor de inteligência artificial:</strong> o texto das conversas com as IAs é enviado, por meio do nosso servidor, a um serviço de IA terceirizado para gerar as respostas. A chave de acesso fica apenas no servidor.</li>
+        <li><strong>Provedor de inteligência artificial:</strong> o texto das conversas com as IAs, as fotos e os arquivos anexados são enviados, por meio do nosso servidor, a um serviço de IA terceirizado para gerar as respostas. A chave de acesso fica apenas no servidor.</li>
+        <li><strong>Mensagens de voz:</strong> só quando você toca no microfone. O próprio navegador transforma a fala em texto, e pode usar o serviço de voz do fabricante dele (Google, Apple ou Microsoft) para isso. A LKS recebe apenas o texto, nunca o áudio.</li>
         <li><strong>Serviço de formulário:</strong> as mensagens enviadas pelo formulário são encaminhadas a um serviço de recebimento de formulários (Formspree) e entregues à equipe.</li>
         <li><strong>Hospedagem:</strong> o provedor de hospedagem do site pode manter registros técnicos de acesso.</li>
       </ul>
-      <p>A LKS não grava as conversas com as IAs em banco de dados próprio. O histórico exibido no chat fica apenas na memória temporária do seu navegador (sessionStorage) e some quando você fecha a aba ou inicia uma nova conversa.</p>
+      <p>A LKS não grava as conversas com as IAs em banco de dados próprio. O histórico das conversas em “IAs da LKS” fica apenas na memória temporária do seu navegador (sessionStorage) e some quando você fecha a aba ou inicia uma nova conversa. As conversas, as fotos e os sites de “Criar meu site”, e o que a IA lembra sobre você, ficam guardados neste aparelho até você apagar. A cada mensagem, o trecho necessário da conversa e da memória é enviado à IA para ela responder.</p>
       <h2>Seus direitos</h2>
       <p>Você pode pedir informações sobre os dados que tratamos, correção ou exclusão das mensagens que nos enviou, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Faça o pedido pelo formulário de contato.</p>
       <h2>Crianças e adolescentes</h2>
@@ -490,9 +531,9 @@
       <p>O site apresenta a LKS Digital Studio, seus serviços e formas de contato. As informações têm caráter informativo e não constituem proposta comercial. Valores, prazos e condições são definidos em conversa direta com a equipe e, quando houver contratação, acordados à parte.</p>
       <h2>Assistentes de inteligência artificial</h2>
       <ul>
-        <li>As IAs da LKS (LKS Atendimento, LKS Web e LKS Criativa) são sistemas automatizados. Elas orientam e organizam ideias, mas podem cometer erros ou respostas imprecisas.</li>
+        <li>As IAs da LKS (LKS Atendimento, LKS Web, LKS Criativa e LKS Estúdio) são sistemas automatizados. Elas orientam e organizam ideias, mas podem cometer erros ou respostas imprecisas.</li>
         <li>As respostas não são proposta, orçamento, contrato nem aconselhamento jurídico, financeiro ou técnico definitivo.</li>
-        <li>As IAs foram configuradas para não informar preços, prazos ou promessas comerciais. Qualquer combinação só vale após confirmação pela equipe.</li>
+        <li>As IAs foram configuradas para não fazer promessas nem inventar preços ou prazos. Qualquer combinação só vale após confirmação pela equipe.</li>
         <li>O serviço pode ficar indisponível ou limitar o número de mensagens. Nesses casos, use o formulário de contato.</li>
       </ul>
       <h2>Uso adequado</h2>
@@ -518,7 +559,8 @@
         <li><strong>Cookies próprios:</strong> o site não grava cookies.</li>
         <li><strong>Cookies de análise ou publicidade:</strong> não são usados.</li>
         <li><strong>Armazenamento temporário do navegador (sessionStorage):</strong> usado para lembrar, enquanto a aba estiver aberta, que a abertura animada já foi exibida e para manter o histórico das suas conversas com as IAs. Esses dados ficam só no seu aparelho e são apagados ao fechar a aba.</li>
-        <li><strong>Armazenamento local (localStorage):</strong> usado para lembrar, neste navegador, a opção “Reduzir animações” e o rascunho da ideia escrita em “Criar meu site”. O rascunho pode ser apagado em Minha conta. Também guarda quantas edições grátis da prévia do site já foram usadas.</li>
+        <li><strong>Armazenamento local (localStorage):</strong> usado para lembrar, neste navegador, a opção “Reduzir animações” e o rascunho da ideia escrita em “Criar meu site”. O rascunho pode ser apagado em Minha conta. Também guarda o que a IA lembra sobre você, que pode ser apagado no menu de conversas, e quantas edições grátis da prévia do site já foram usadas.</li>
+        <li><strong>Banco de dados do navegador (IndexedDB):</strong> guarda neste aparelho as conversas, fotos e sites de “Criar meu site”. Cada conversa pode ser apagada no menu de conversas.</li>
       </ul>
       <h2>Serviços de terceiros</h2>
       <h2>Como controlar</h2>
@@ -564,21 +606,24 @@
 <script src="js/config.js?v=3" defer></script>
 <script src="js/app.js" defer></script>
 <script src="js/chat.js?v=2" defer></script>
-<script src="js/site-renderer.js?v=5" defer></script>
-<script src="js/builder.js?v=5" defer></script>
+<script src="js/site-renderer.js?v=6" defer></script>
+<script src="js/estudio/memoria.js?v=1" defer></script>
+<script src="js/estudio/anexos.js?v=1" defer></script>
+<script src="js/estudio/voz.js?v=1" defer></script>
+<script src="js/builder.js?v=6" defer></script>
 <script src="js/vendor/supabase.js" defer></script>
 <script src="js/auth-config.js" defer></script>
 <script src="js/auth-client.js" defer></script>
 <script src="js/account.js" defer></script>
 <script src="js/account-auth.js" defer></script>
 <script src="js/extras/compartilhar.js" defer></script>
-<script src="js/extras/ideias.js" defer></script>
+<script src="js/extras/ideias.js?v=2" defer></script>
 <script src="js/extras/menu.js" defer></script>
 <script src="js/extras/topo.js" defer></script>
 <script src="js/extras/fundo.js" defer></script>
 <script src="js/extras/barra.js" defer></script>
 <script src="js/extras/orcamento.js" defer></script>
 <script src="js/extras/perguntas.js" defer></script>
-<script src="js/extras/previa.js?v=5" defer></script>
+<script src="js/extras/previa.js?v=6" defer></script>
 </body>
 </html>

@@ -75,6 +75,7 @@ with sync_playwright() as p:
     tabs = pg.eval_on_selector_all('#main-nav a', 'els=>els.map(e=>e.textContent.trim())')
     check('menu principal tem as 8 abas', tabs == ['Início', 'Estúdio', 'Serviços', 'Soluções', 'IAs da LKS', 'Criar meu site', 'Contato', 'Minha conta'], tabs)
     for v in ['estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato', 'inicio']:
+        if v == 'contato': pg.click('#st-back')  # o estúdio cobre o menu do site
         pg.click(f'#main-nav a[data-nav="{v}"]')
         wait_js(pg, f"document.getElementById('view-{v}').classList.contains('is-active')")
         vis = pg.eval_on_selector_all('.view', 'els=>els.filter(e=>!e.hidden && getComputedStyle(e).display!=="none").map(e=>e.dataset.view)')

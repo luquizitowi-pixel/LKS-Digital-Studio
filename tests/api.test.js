@@ -121,7 +121,7 @@ async function t(name, fn) {
 
   console.log('\nProteções comuns');
   const chatBody = { assistant: 'web', messages: [msg('oi')] };
-  const routes = [['/api/chat', chatBody], ['/api/builder', { prompt: 'Quero um site para minha padaria.' }]];
+  const routes = [['/api/chat', chatBody], ['/api/builder', { prompt: 'Quero um site para minha padaria.' }], ['/api/conversa', { message: 'oi' }]];
   for (const [route, body] of routes) {
     await t(`${route}: "text/plain; x=application/json" -> 415`, async () => {
       const r = await post(route, body, { 'content-type': 'text/plain; x=application/json' }); assert.equal(r.status, 415);
@@ -133,16 +133,16 @@ async function t(name, fn) {
       for (const o of ['https://malicioso.example', 'null']) assert.equal((await post(route, body, { origin: o })).status, 403, o);
       assert.equal((await post(route, body, { origin: B })).status, 200);
     });
-    await t(`${route}: corpo acima de 64 KB -> 413 sem chamar a IA`, async () => {
+    await t(`${route}: corpo acima do limite -> 413 sem chamar a IA`, async () => {
       up.state.chatCalls.length = 0;
       const handler = require('..' + route + '.js');
       const res = { setHeader() {}, status(c) { this.code = c; return this; }, json() {} };
-      await handler({ method: 'POST', headers: { 'content-type': 'application/json', 'content-length': '70000' }, body }, res);
+      await handler({ method: 'POST', headers: { 'content-type': 'application/json', 'content-length': route === '/api/conversa' ? '4200000' : '70000' }, body }, res);
       assert.equal(res.code, 413); assert.equal(up.state.chatCalls.length, 0);
     });
     await t(`${route}: trocar X-Forwarded-For não burla o limite`, async () => {
       let last;
-      for (let i = 0; i < 7; i++) last = await post(route, body, { 'x-forwarded-for': `10.0.0.${i}, 203.0.113.9` });
+      for (let i = 0; i < 9; i++) last = await post(route, body, { 'x-forwarded-for': `10.0.0.${i}, 203.0.113.9` });
       assert.equal(last.status, 429);
     });
   }
@@ -336,6 +336,91 @@ async function t(name, fn) {
     assert.equal(last.status, 429);
     assert(last.headers.get('retry-after'));
     up.state.mode = 'ok';
+  });
+
+  console.log('\n/api/conversa');
+  const talk = async (body) => { const r = await post('/api/conversa', body); return { status: r.status, ...(await r.json()) }; };
+  const context = () => { const c = up.state.chatCalls.at(-1).body.messages[0].content; return c[c.length - 1].text; };
+  const JPEG = Buffer.from('ffd8ffe000104a464946', 'hex').toString('base64');
+  const pdf = (body) => Buffer.from(`%PDF-1.7\n${body}`, 'latin1').toString('base64');
+
+  await t('sem chave -> 503; mensagem vazia ou longa -> 400', async () => {
+    const key = process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_API_KEY;
+    try { assert.equal((await talk({ message: 'oi' })).error.code, 'not_configured'); } finally { process.env.ANTHROPIC_API_KEY = key; }
+    assert.equal((await talk({ message: '  ' })).error.code, 'empty_message');
+    assert.equal((await talk({ message: 'a'.repeat(3001) })).error.code, 'message_too_long');
+  });
+  await t('responde, pede as perguntas e devolve o que lembrar', async () => {
+    const j = await talk({ message: 'Quero um site para minha padaria' });
+    assert.deepEqual([j.status, j.reply, j.action, j.memory], [200, 'Que ideia boa!', 'perguntas', ['Tem uma padaria em Bauru']]);
+    assert(!JSON.stringify(j).includes('chave-de-teste'));
+  });
+  await t('memória, histórico e site chegam à IA como informação, fora das instruções', async () => {
+    const j = await talk({ message: 'e agora?', stage: 'criado', site: 'Nome: Pão Bom', memory: ['Mora em Bauru'], history: [{ who: 'cliente', text: 'Oi' }, { who: 'ia', text: 'Olá!' }] });
+    assert.equal(j.status, 200);
+    const text = context();
+    for (const part of ['Mora em Bauru', 'Cliente: Oi\nLKS: Olá!', 'Nome: Pão Bom', 'já foi criado']) assert(text.includes(part), part);
+    assert(!up.state.chatCalls.at(-1).body.system.includes('Pão Bom'));
+  });
+  await t('conversa longa: mantém o começo e o fim dentro do limite', async () => {
+    const history = Array.from({ length: 100 }, (_, i) => ({ who: 'cliente', text: `fala-${i} ${'x'.repeat(500)}` }));
+    await talk({ message: 'fim', history });
+    const text = context();
+    assert(text.includes('fala-0 ') && text.includes('fala-99 ') && !text.includes('fala-40 ') && text.length < 14000);
+  });
+  await t('a etapa limita a ação: não repete perguntas nem cria antes da hora', async () => {
+    const action = async (message, stage) => (await talk({ message, stage })).action;
+    assert.equal(await action('quero um site', 'perguntas'), 'conversar');
+    assert.equal(await action('quero um site', 'criado'), 'criar');
+    assert.equal(await action('mude a cor', 'inicio'), 'perguntas');
+    assert.equal(await action('mude a cor', '__proto__'), 'perguntas');
+  });
+  await t('imagem, PDF e texto vão no formato da IA e voltam com notas', async () => {
+    const j = await talk({ message: 'veja', attachments: [{ kind: 'image', name: 'logo.jpg', data: JPEG }, { kind: 'pdf', name: 'c.pdf', data: pdf('<< /Type /Page >>') }, { kind: 'text', name: 'a.txt', data: 'Pão R$ 1' }] });
+    assert.deepEqual(j.notes, ['Nota do anexo 1', 'Nota do anexo 2', 'Nota do anexo 3']);
+    const blocks = up.state.chatCalls.at(-1).body.messages[0].content;
+    assert.deepEqual(blocks.map((b) => [b.type, b.source && b.source.media_type]), [['image', 'image/jpeg'], ['document', 'application/pdf'], ['document', 'text/plain'], ['text', undefined]]);
+  });
+  await t('anexo falso, grande, protegido ou em excesso -> 400 sem chamar a IA', async () => {
+    const zlib = require('zlib');
+    const packed = `1 0 obj << /Type /ObjStm /Filter /FlateDecode >> stream\n${zlib.deflateSync(Buffer.from('<< /Type /Page >> '.repeat(40))).toString('latin1')}\nendstream`;
+    const image = { kind: 'image', name: 'x', data: JPEG };
+    const bad = [
+      [{ kind: 'image', name: 'x', data: Buffer.from('<svg>').toString('base64') }], [{ kind: 'image', name: 'x', data: 'não é base64' }],
+      [{ kind: 'image', name: 'x', data: JPEG + 'A'.repeat(1300000) }], [{ kind: 'pdf', name: 'x', data: JPEG }], [{ kind: 'pdf', name: 'x', data: pdf('sem páginas') }],
+      [{ kind: 'pdf', name: 'x', data: pdf('<< /Type /Page >> '.repeat(16)) }], [{ kind: 'pdf', name: 'x', data: pdf('<< /Type /Pages /Count 900 >> << /Type /Page >>') }], [{ kind: 'pdf', name: 'x', data: pdf(packed) }],
+      [{ kind: 'url', name: 'x', data: 'http://interno' }], [image, image, image, image], 'x', [null],
+    ];
+    up.state.chatCalls.length = 0;
+    for (const attachments of bad) { security.resetRateLimits(); assert.equal((await talk({ message: 'x', attachments })).error.code, 'invalid_attachment', JSON.stringify(attachments).slice(0, 80)); }
+    assert.equal(up.state.chatCalls.length, 0);
+  });
+  await t('resposta sem JSON serve; cortada, recusada ou com falha vira aviso', async () => {
+    try {
+      up.state.mode = 'plain'; const j = await talk({ message: 'oi' }); assert.deepEqual([j.reply, j.action], ['Olá! Resposta sem JSON.', 'conversar']);
+      for (const mode of ['cut', 'refusal']) { up.state.mode = mode; assert.equal((await talk({ message: 'oi' })).error.code, 'empty_reply', mode); }
+      up.state.mode = 'fail'; assert.equal((await talk({ message: 'oi' })).status, 502);
+    } finally { up.state.mode = 'ok'; }
+  });
+  await t('preços que a IA cita são os oficiais do site', () => {
+    const config = require('fs').readFileSync(require('path').join(__dirname, '../js/config.js'), 'utf8');
+    const { PRICES } = require('../api/conversa');
+    for (const key of ['publicacao', 'hospedagemMes', 'dominioAno']) {
+      const cents = Number(new RegExp(`${key}: (\\d+)`).exec(config)[1]);
+      assert(PRICES.includes(`R$ ${(cents / 100).toFixed(2).replace('.', ',')}`), key);
+    }
+  });
+  await t('todas as IAs têm folga para o raciocínio; modelo antigo não recebe esforço', async () => {
+    up.state.chatCalls.length = 0;
+    await talk({ message: 'oi' }); await post('/api/chat', chatBody);
+    await post('/api/builder', { step: 'questions', prompt: projectPrompt }); await post('/api/builder', { prompt: projectPrompt });
+    for (const { body } of up.state.chatCalls) assert(body.max_tokens >= 2000 && body.output_config.effort === 'low' && !('temperature' in body));
+    process.env.LKS_AI_MODEL = 'claude-haiku-4-5';
+    try { await talk({ message: 'oi' }); assert(!up.state.chatCalls.at(-1).body.output_config); } finally { delete process.env.LKS_AI_MODEL; }
+  });
+  await t('notas dos anexos ajudam a criar o site, mas não viram contato', async () => {
+    const { project } = await (await post('/api/builder', { prompt: projectPrompt, notes: ['cartao.jpg: WhatsApp (14) 99999-0000'] })).json();
+    assert(up.state.chatCalls.at(-1).body.messages[0].content.includes('cartao.jpg')); assert(!project.contact);
   });
 
   console.log('\n/api/photos');

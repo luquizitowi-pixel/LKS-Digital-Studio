@@ -48,6 +48,22 @@ function start(port = 4010) {
           return res.end(JSON.stringify({ content: [] }));
         }
 
+        if (typeof body.system === 'string' && body.system.includes('LKS Estúdio')) {
+          const blocks = body.messages[0].content;
+          const context = blocks[blocks.length - 1].text;
+          const said = context.split('Mensagem nova do cliente:\n')[1];
+          const acao = /quero um site/i.test(said) ? 'perguntas' : /mude|nova versão/i.test(said) ? 'criar' : 'conversar';
+          const answer = {
+            resposta: acao === 'perguntas' ? 'Que ideia boa!' : `Entendi: ${said}`, acao,
+            anexos: blocks.slice(0, -1).map((b, i) => `Nota do anexo ${i + 1}`),
+            lembrar: /padaria/i.test(said) ? ['Tem uma padaria em Bauru'] : []
+          };
+          res.setHeader('content-type', 'application/json');
+          if (state.mode === 'refusal') return res.end(JSON.stringify({ stop_reason: 'refusal', content: [{ type: 'text', text: 'parcial' }] }));
+          const text = state.mode === 'plain' ? 'Olá! Resposta sem JSON.' : state.mode === 'cut' ? '{"resposta":"corta' : 'Aqui está:\n```json\n' + JSON.stringify(answer) + '\n```';
+          return res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text }] }));
+        }
+
         if (typeof body.system === 'string' && body.system.includes('LKS Perguntas')) {
           const questions = state.mode === 'bad-questions' ? [{ text: 'Só uma?', options: [] }] : [
             { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], extra: 'x' },

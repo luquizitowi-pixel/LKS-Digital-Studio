@@ -17,6 +17,7 @@ LKS-Digital-Studio/
 │   └── chat.js             interface das IAs
 ├── api/                    funções serverless (rodam só no servidor)
 │   ├── chat.js             POST /api/chat → IAs
+│   ├── conversa.js         POST /api/conversa → conversa do LKS Estúdio (criar site)
 │   ├── contact.js          POST /api/contact → Formspree
 │   └── _lib/               personalidades das IAs e utilitários de segurança
 ├── assets/                 logo-lks.png, argola-lks.png/.webp, favicon.png, og.jpg, fontes Inter
@@ -81,7 +82,11 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 - O navegador envia a conversa para `/api/chat`; o servidor valida (assistente, papéis, tamanho, quantidade de mensagens), limita requisições por IP, anexa as instruções oficiais da LKS e chama a API da Anthropic. A chave nunca vai para o navegador.
 - Instruções das três IAs: `api/_lib/assistants.js`. Elas foram configuradas para não inventar preços, prazos, clientes, trabalhos ou promessas, e para encaminhar propostas ao WhatsApp. Edite esse arquivo para ajustar o tom ou acrescentar informações oficiais.
 - O controle de requisições em memória é "melhor esforço" em ambiente serverless. Para limite rígido, ative também o firewall/rate limit da hospedagem.
-- Nenhuma conversa é gravada pela LKS. O histórico fica no `sessionStorage` do visitante, durante a sessão.
+- Nenhuma conversa é gravada pela LKS. O histórico das IAs fica no `sessionStorage` do visitante, durante a sessão.
+- LKS Estúdio (`#builder`): tela própria em `js/builder.js` e `css/estudio.css`. Conversas, sites e fotos ficam no IndexedDB do aparelho; a memória da IA, no `localStorage` (`js/estudio/memoria.js`). Nada vai para o Supabase.
+- Anexos (`api/_lib/anexos.js`): até 3 por mensagem; imagens reduzidas no aparelho, PDF de até 2 MB e 15 páginas, texto de até 12 mil caracteres. O arquivo vai à IA uma vez; depois, só a nota que ela escreveu.
+- Voz (`js/estudio/voz.js`): o navegador transforma a fala em texto. Não funciona no Firefox. O microfone é liberado só para o próprio site em `vercel.json`.
+- Toda chamada à IA passa por `api/_lib/ia.js`. O raciocínio do modelo conta no limite de resposta, por isso os limites têm folga.
 
 ## Editar conteúdo
 

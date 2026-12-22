@@ -186,17 +186,21 @@
     stock.forEach(function (p, i) { current.credit.append(i ? ', ' : '', link(p.link, p.author)); });
   }
   /* Busca as fotos depois de o site já estar na tela; sem elas, ficam os desenhos. */
+  var found = {}; /* reabrir um site não repete a busca */
   async function loadPhotos() {
     var site = current;
     var wanted = site.slots.filter(function (s) { return s.query; }).slice(0, 12);
     if (!wanted.length) return 0;
     try {
-      var response = await fetch('/api/photos', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ queries: wanted.map(function (s) { return s.query; }) })
-      });
-      var data = await response.json();
-      if (!response.ok || site !== current) return 0;
+      var queries = JSON.stringify({ queries: wanted.map(function (s) { return s.query; }) });
+      var data = found[queries];
+      if (!data) {
+        var response = await fetch('/api/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: queries });
+        if (!response.ok) return 0;
+        data = await response.json();
+        found[queries] = data;
+      }
+      if (site !== current) return 0;
       var placed = await Promise.all(wanted.map(function (slot, i) {
         var p = data.photos[i];
         return p && !slot.photo && /^https:\/\/images\.pexels\.com\//.test(p.src) && /^https:\/\/www\.pexels\.com\//.test(p.link) ? place(slot, p) : false;

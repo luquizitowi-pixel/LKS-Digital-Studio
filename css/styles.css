@@ -348,68 +348,6 @@ html.intro-active .wa-float{display:none}
 /* ---------- 404 ---------- */
 .not-found{padding-top:clamp(120px,22vw,220px)}
 
-/* ---------- LKS BUILDER ---------- */
-
-/* ---------- LKS BUILDER ---------- */
-.builder-page .eyebrow{
-  display:inline-block;
-  margin-bottom:22px;
-  color:var(--silver);
-  font-size:.76rem;
-  letter-spacing:.2em;
-  font-weight:700;
-}
-.builder-panel{
-  max-width:820px;
-  padding:clamp(22px,5vw,42px);
-  border:1px solid var(--line);
-  background:linear-gradient(145deg,#111,#070707);
-  box-shadow:0 20px 70px rgba(0,0,0,.35);
-}
-.builder-panel label{
-  display:block;
-  margin-bottom:14px;
-  color:#fff;
-  font-weight:650;
-}
-.builder-panel textarea{
-  display:block;
-  width:100%;
-  min-height:150px;
-  resize:vertical;
-  padding:18px;
-  border:1px solid var(--line);
-  border-radius:2px;
-  outline:none;
-  background:#050505;
-  color:#fff;
-  font:inherit;
-  line-height:1.6;
-}
-.builder-panel textarea:focus{
-  border-color:var(--silver);
-  box-shadow:0 0 0 2px rgba(220,225,232,.12);
-}
-.builder-panel textarea::placeholder{
-  color:#777;
-}
-.builder-hint,.builder-status{
-  color:var(--ink-3);
-  font-size:.88rem;
-  line-height:1.5;
-}
-.builder-hint{margin:12px 0 24px}
-.builder-status{margin:16px 0 0}
-.builder-panel button:disabled{
-  opacity:.45;
-  cursor:not-allowed;
-  filter:grayscale(1);
-}
-@media(max-width:520px){
-  .builder-panel{padding:20px}
-  .builder-panel .btn{width:100%}
-}
-
 /* ÁREA DA CONTA LKS */
 .account-trigger{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink-2);text-decoration:none;transition:color .2s,border-color .2s,background .2s}
 .account-trigger:hover,.account-trigger:focus-visible{color:#fff;border-color:var(--silver);background:rgba(255,255,255,.06)}

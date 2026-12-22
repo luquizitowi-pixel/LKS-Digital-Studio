@@ -11,6 +11,7 @@
  */
 const { ASSISTANTS, WHATSAPP_LINK } = require('./_lib/assistants');
 const S = require('./_lib/security');
+const { askAI } = require('./_lib/ia');
 
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 1000;
@@ -89,8 +90,7 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
+  if (!process.env.ANTHROPIC_API_KEY) {
     return S.sendError(res, 503, 'not_configured',
       `O atendimento por IA está indisponível no momento. Fale com a equipe pelo formulário de contato: ${WHATSAPP_LINK}`);
   }
@@ -103,35 +103,16 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  const url = process.env.ANTHROPIC_API_URL || 'https://api.anthropic.com/v1/messages';
-  const model = process.env.LKS_AI_MODEL || 'claude-haiku-5-5';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
-
   try {
-    const upstream = await fetch(url, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({ model, max_tokens: 600, system: assistant.system, messages }),
-    });
-
-    if (!upstream.ok) {
+    // Só a resposta final tem até 120 palavras; o restante do limite é folga para o raciocínio.
+    const answer = await askAI({ system: assistant.system, messages, maxTokens: 2000, timeoutMs: UPSTREAM_TIMEOUT_MS });
+    if (!answer.ok) {
       // Não repassa detalhes do provedor ao visitante.
-      console.error('[chat] erro do provedor de IA, status', upstream.status);
-      const code = upstream.status === 429 ? 'upstream_busy' : 'upstream_error';
+      const code = answer.status === 429 ? 'upstream_busy' : 'upstream_error';
       return S.sendError(res, 502, code,
         'A IA não conseguiu responder agora. Tente novamente ou fale com a equipe pelo formulário de contato.');
     }
-
-    const data = await upstream.json();
-    const reply = Array.isArray(data.content)
-      ? S.clean(S.clean(data.content.filter((b) => b && b.type === 'text').map((b) => b.text).join('\n')).slice(0, MAX_REPLY_CHARS))
-      : '';
+    const reply = S.clean(S.clean(answer.text).slice(0, MAX_REPLY_CHARS));
     if (!reply) {
       return S.sendError(res, 502, 'empty_reply', 'A IA não retornou uma resposta. Tente novamente.');
     }
@@ -142,7 +123,5 @@ module.exports = async function handler(req, res) {
     const timeout = err && err.name === 'AbortError';
     return S.sendError(res, timeout ? 504 : 502, timeout ? 'upstream_timeout' : 'upstream_unreachable',
       'A IA demorou para responder. Tente novamente ou fale com a equipe pelo formulário de contato.');
-  } finally {
-    clearTimeout(timer);
   }
 };

@@ -101,8 +101,8 @@ function isJson(req) {
   return String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() === 'application/json';
 }
 
-function bodyTooLarge(req) {
-  return Number(req.headers['content-length']) > MAX_BODY_BYTES;
+function bodyTooLarge(req, max = MAX_BODY_BYTES) {
+  return Number(req.headers['content-length']) > max;
 }
 
 function readJsonBody(req) {

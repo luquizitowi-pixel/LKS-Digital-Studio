@@ -1,7 +1,8 @@
 /* Botões que preenchem o construtor com um ponto de partida. */
 (function () {
   var field = document.getElementById('builder-prompt');
-  if (!field) return;
+  var place = document.getElementById('st-ideas');
+  if (!field || !place) return;
   var box = document.createElement('div');
   box.className = 'lks-ideas';
   box.setAttribute('role', 'group');
@@ -21,8 +22,9 @@
       var replace = !old || Object.values(ideas).indexOf(old) >= 0;
       field.value = (replace ? ideas[name] : old + '\n' + ideas[name]).slice(0, 3000);
       field.dispatchEvent(new Event('input'));
+      field.focus();
     });
     box.appendChild(b);
   });
-  field.parentNode.insertBefore(box, field);
+  place.appendChild(box);
 })();
