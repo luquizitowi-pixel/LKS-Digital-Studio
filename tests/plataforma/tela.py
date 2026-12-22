@@ -1,5 +1,5 @@
 """Funções comuns dos testes de tela da plataforma."""
-import json, os, subprocess, sys, urllib.request
+import base64, hashlib, hmac, json, os, struct, subprocess, sys, time, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import navegador as N
 from navegador import check, until, shot, results
@@ -46,6 +46,12 @@ def login(pg, email):
     pg.fill('#lks-auth-password', SENHA)
     pg.click('#lks-auth-login')
     until(pg, "e => document.getElementById('lks-account-detail').textContent === e", email)
+
+
+def totp(secret):
+    """O código que o aplicativo do celular mostraria agora (RFC 6238)."""
+    h = hmac.new(base64.b32decode(secret), struct.pack('>Q', int(time.time() // 30)), hashlib.sha1).digest(); at = h[19] & 15
+    return '%06d' % ((struct.unpack('>I', h[at:at + 4])[0] & 0x7fffffff) % 1000000)
 
 
 def tab(pg):

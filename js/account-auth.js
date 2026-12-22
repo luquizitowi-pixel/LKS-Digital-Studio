@@ -16,7 +16,7 @@
     $('lks-account-detail').textContent = user ? user.email || 'Conta conectada' : 'Usando sem conta, neste aparelho';
     $('lks-account-data').hidden = !user;
     $('lks-account-status').textContent = user && user.email_confirmed_at ? 'Confirmado' : 'Aguardando confirmação';
-    logout.hidden = !user;
+    logout.hidden = $('lks-auth-everywhere-row').hidden = !user;
     form.hidden = Boolean(user);
     document.dispatchEvent(new CustomEvent('lks:conta', { detail: { user: user || null } }));
     $('lks-auth-title').textContent = user ? 'Você está na sua conta' : 'Acesse sua conta LKS';
@@ -69,8 +69,13 @@
   renew.addEventListener('submit', (e) => {
     e.preventDefault();
     run(renew.querySelector('button'), 'Salvando...', async () => {
-      await auth.updatePassword($('lks-auth-new-password').value);
-      renew.hidden = true;
+      const code = $('lks-auth-code');
+      try { await auth.updatePassword($('lks-auth-new-password').value, code.value); } catch (error) {
+        if (error.needsCode) { $('lks-auth-code-row').hidden = false; code.value = ''; code.focus(); }
+        throw error;
+      }
+      renew.hidden = $('lks-auth-code-row').hidden = true;
+      code.value = '';
       $('lks-auth-new-password').value = '';
       return 'Senha nova salva.';
     });
@@ -80,6 +85,17 @@
     show(null);
     return 'Você saiu da conta neste aparelho.';
   }));
+
+  const everywhere = $('lks-auth-everywhere');
+  everywhere.addEventListener('click', async () => {
+    if (!(await window.LKS.tela.ask('Sair da conta em todos os aparelhos, inclusive neste? Use se perdeu um celular ou entrou em um computador de outra pessoa. Seus projetos continuam salvos.', 'Sair de todos'))) return;
+    run(everywhere, 'Saindo...', async () => {
+      await auth.signOut(true);
+      show(null);
+      window.LKS.tela.toast('Você saiu da conta em todos os aparelhos.');
+      return 'Você saiu da conta em todos os aparelhos.';
+    });
+  });
 
   /* Volta dos links enviados por e-mail: /?conta=senha ou /?conta=confirmada, com o resultado depois do # */
   const from = new URLSearchParams(location.search).get('conta');

@@ -12,6 +12,17 @@
 .ad-login .btn{margin-top:12px;justify-self:start}
 .ad :is(input,select,textarea){width:100%;min-height:48px;padding:10px 14px;background:#000;border:1px solid rgba(255,255,255,.3);border-radius:0;color:#fff;font:inherit;font-size:1rem}
 .ad label{color:var(--ink-2);font-size:.88rem}
+.ad-login ol{margin:0 0 14px;padding-left:20px;line-height:1.55}
+.ad-login img{display:block;margin:0 0 12px;padding:12px;background:#fff;max-width:100%;height:auto}
+.ad-login .ad-warn{margin-top:16px}
+.ad-login code{color:#fff;font-size:1rem;overflow-wrap:anywhere;user-select:all}
+#ad-digits,#ad-again{max-width:220px;font-size:1.4rem;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+.ad-bar{height:10px;margin:0 0 14px;background:#1b1d21}
+.ad-bar span{display:block;height:100%;min-width:2px;background:#fff}
+.ad-bar.is-full span{background:#ffb4a8}
+.ad-rules{display:grid;gap:14px;margin:0 0 16px}
+.ad-rules .btn{justify-self:start}
+@media (min-width:760px){.ad-rules{grid-template-columns:repeat(3,1fr)}}
 .ad-nav{display:flex;gap:4px;overflow-x:auto;margin:0 -20px;padding:0 20px;border-bottom:1px solid var(--line-2)}
 .ad-nav a{display:flex;align-items:center;min-height:48px;padding:0 14px;color:var(--ink-2);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent}
 .ad-nav a[aria-current]{color:#fff;border-color:#fff}

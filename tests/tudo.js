@@ -13,7 +13,7 @@ const SUITES = [
   ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'dominios', 'equipe', 'seguranca', 'painel', 'backup', 'nuvem'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
   ['hospedagem', 'node tests/plataforma/hospedagem.test.mjs'], ['montar', `${PY} tests/plataforma/montar.test.py`],
   ['construtor', `${PY} tests/e2e_construtor.py`, 100], ['estudio', `${PY} tests/e2e_estudio.py`, 200], ['e2e', `${PY} tests/e2e.py`, 300],
-  ...['projetos_tela', 'admin_tela', 'publicar_tela'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),
+  ...['conta_tela', 'projetos_tela', 'admin_tela', 'publicar_tela'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),
   ['botoes', `${PY} tests/botoes.py`, 400, true],
 ].filter(([, cmd]) => require('fs').existsSync(path.join(ROOT, cmd.split(' ')[1])));
 

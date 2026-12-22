@@ -35,6 +35,8 @@
   async function getClient() {
     if (state.client) return state.client;
     await load();
+    /* outra parte da página pode ter chegado antes: dois clientes disputariam o mesmo login e o link da senha */
+    if (state.client) return state.client;
     if (!configured()) {
       state.error = 'AUTH_NOT_CONFIGURED';
       throw new Error('Autenticação não configurada. Informe URL e chave pública do Supabase.');
@@ -57,6 +59,8 @@
     [/email_not_confirmed|not confirmed/i, 'Confirme seu e-mail pelo link que enviamos antes de entrar.'],
     [/user_already_exists|already registered/i, 'Não foi possível criar a conta com esses dados. Se você já tem conta, tente entrar ou recuperar a senha.'],
     [/weak_password|password should/i, 'Escolha uma senha mais forte, com letras e números.'],
+    [/insufficient_aal/i, 'Digite também o código do seu celular.'],
+    [/mfa_verification_failed|mfa_challenge_expired/i, 'Código errado. Digite o que aparece agora no aplicativo.'],
     [/same_password|different from the old/i, 'A senha nova precisa ser diferente da atual.'],
     [/rate_limit|security purposes|too many/i, 'Muitas tentativas. Espere alguns minutos e tente de novo.'],
     [/otp_expired|expired|session_not_found|session missing/i, 'Este link expirou. Peça um novo em "Esqueci a senha".'],
@@ -89,8 +93,9 @@
     return { user: data.user, session: data.session };
   }
 
-  async function signOut() {
-    const { error } = await (await getClient()).auth.signOut({ scope: 'local' });
+  /* everywhere: encerra a conta em todos os aparelhos, inclusive neste */
+  async function signOut(everywhere) {
+    const { error } = await (await getClient()).auth.signOut({ scope: everywhere === true ? 'global' : 'local' });
     if (error) throw new Error(explain(error));
     return true;
   }
@@ -117,12 +122,26 @@
     return true;
   }
 
-  /* Depois do link de recuperação, a pessoa está com uma sessão temporária e define a senha. */
-  async function updatePassword(password) {
+  /* Depois do link de recuperação, a pessoa está com uma sessão temporária e define a senha.
+   * Quem cadastrou um celular (a equipe da LKS) precisa também do código dele: o erro vem com needsCode. */
+  async function updatePassword(password, code) {
     checkPassword(password);
-    const { error } = await (await getClient()).auth.updateUser({ password });
-    if (error) throw new Error(explain(error));
+    const { auth } = await getClient();
+    if (code) {
+      const { data, error } = await auth.mfa.listFactors();
+      if (error) throw new Error(explain(error));
+      const checked = data.totp.length ? await auth.mfa.challengeAndVerify({ factorId: data.totp[0].id, code: String(code).replace(/\D/g, '') }) : {};
+      if (checked.error) throw Object.assign(new Error(explain(checked.error)), { needsCode: true });
+    }
+    const { error } = await auth.updateUser({ password });
+    if (error) throw Object.assign(new Error(explain(error)), { needsCode: /insufficient_aal/.test(error.code) });
     return true;
+  }
+
+  /* A API do painel confere o código e devolve o login renovado. */
+  async function setSession(tokens) {
+    const { error } = await (await getClient()).auth.setSession(tokens);
+    if (error) throw new Error(explain(error));
   }
 
   function checkPassword(password) {
@@ -140,7 +159,7 @@
 
   global.LKSAuth = Object.freeze({
     isConfigured: configured,
-    signUp, signIn, signOut, getSession, getUser, requestPasswordReset, updatePassword, explain,
+    signUp, signIn, signOut, getSession, getUser, requestPasswordReset, updatePassword, setSession, explain,
     getState: () => ({ ready: state.ready, error: state.error })
   });
 })(window);

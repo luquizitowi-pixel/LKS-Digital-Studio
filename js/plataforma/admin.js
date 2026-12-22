@@ -2,14 +2,15 @@
 (function () {
   'use strict';
   var T = window.LKS.tela, el = T.el, auth = window.LKSAuth, $ = function (id) { return document.getElementById(id); };
-  var body = $('ad-body'), say = $('ad-say'), nav = $('ad-nav'), login = $('ad-login'), out = $('ad-out'), turn = 0, me = null;
+  var body = $('ad-body'), say = $('ad-say'), nav = $('ad-nav'), login = $('ad-login'), code = $('ad-code'), out = $('ad-out'), turn = 0, me = null, made = null;
   var STATUS = { nao_publicado: 'Não publicado', aguardando_pagamento: 'Aguardando pagamento', pago: 'Pago', aguardando_processamento: 'Aguardando processamento', preparando: 'Preparando', publicando: 'Publicando', verificando: 'Verificando', publicado: 'Publicado', falha: 'Falha', suspenso: 'Suspenso', despublicado: 'Despublicado',
     na_fila: 'Na fila', publicada: 'Publicada', falhou: 'Falhou', cancelada: 'Cancelada', aprovado: 'Aprovado', pendente: 'Pendente', recusado: 'Recusado', cancelado: 'Cancelado', expirado: 'Expirado', estornado: 'Estornado', contestado: 'Contestado',
     publicacao: 'Publicação', atualizacao: 'Atualização', recuperacao: 'Recuperação', dominio: 'Domínio', endereco: 'Endereço', versao: 'Versão', credit_card: 'Cartão', debit_card: 'Cartão de débito', account_money: 'Saldo Mercado Pago', reembolso_parcial: 'Reembolso parcial', sem_projeto: 'Projeto apagado', duplicado: 'Pago em duplicidade',
     publicacao_pedida: 'Publicação pedida', publicacao_automatica: 'Publicação automática', projeto_excluido: 'Projeto excluído', dominio_pedido: 'Domínio pedido', dominio_verificado: 'Domínio verificado', dominio_ativo: 'Domínio ativo', dominio_removido: 'Domínio removido', mensalidade: 'Mensalidade vencida', aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo',
-    proprietario: 'Proprietário', equipe: 'Equipe', suporte: 'Suporte', retirada: 'Retirada', equipe_mudou: 'Equipe alterada', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
+    proprietario: 'Proprietário', equipe: 'Equipe', suporte: 'Suporte', retirada: 'Retirada', equipe_mudou: 'Equipe alterada', celular_cadastrado: 'Celular cadastrado', celular_zerado: 'Celular zerado', painel_aberto: 'Painel aberto', painel_codigo: 'Código do painel', acesso_encerrado: 'Acesso encerrado', bloqueado: 'Bloqueado', ia_orcamento: 'Orçamento da IA', ia_desbloqueio: 'IA liberada',
+    concluida: 'Concluída', recusada: 'Recusada', reservada: 'Em andamento', sem_resposta: 'Sem resposta', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
   var ROLES = { proprietario: 'Proprietário: faz tudo, inclusive mudar a equipe', equipe: 'Equipe: cuida dos sites e vê os pagamentos', suporte: 'Suporte: atende clientes, sem ver valores totais nem tirar sites do ar' };
-  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', publicacoes: 'Publicações', dominios: 'Domínios', eventos: 'Eventos', equipe: 'Equipe' };
+  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', publicacoes: 'Publicações', dominios: 'Domínios', ia: 'IA', eventos: 'Eventos', equipe: 'Equipe', acessos: 'Acessos' };
   var FILTERS = { projetos: { '': 'Todos', no_ar: 'No ar', fora: 'Fora do ar', pagamento: 'Aguardando pagamento', vencidos: 'Vencidos', falha: 'Com falha', suspensos: 'Suspensos', registrar: 'Domínio para registrar', excluidos: 'Excluídos' },
     pagamentos: { '': 'Todos', aprovado: 'Aprovados', pendente: 'Pendentes', recusado: 'Recusados', estornado: 'Estornados', contestado: 'Contestados' }, publicacoes: { '': 'Todas', falhou: 'Falharam', na_fila: 'Na fila', publicada: 'Publicadas' } };
 
@@ -26,15 +27,43 @@
 
   async function api(method, data) {
     var session = await auth.getSession(), get = method === 'GET', response;
-    if (!session) { show(false); throw new Error('Entre com a sua conta da equipe.'); }
+    if (!session) { show('entrar'); throw new Error('Entre com a sua conta da equipe.'); }
     try {
       response = await fetch('api/admin' + (get ? '?' + new URLSearchParams(data) : ''), { method: method, headers: Object.assign({ Authorization: 'Bearer ' + session.access_token }, get ? {} : { 'Content-Type': 'application/json' }), body: get ? undefined : JSON.stringify(data) });
     } catch (e) { throw new Error('Sem conexão. Verifique sua internet.'); }
     var answer = await response.json().catch(function () { return {}; });
     if (response.ok) return answer;
-    if (response.status === 401) show(false);
-    if (response.status === 403 && !me) show(false);
-    throw new Error((answer.error && answer.error.message) || 'Não foi possível concluir agora.');
+    var problem = answer.error || {};
+    /* ação que mexe em site, dinheiro ou acesso: pede o código e continua de onde parou */
+    if (problem.code === 'confirm_required' && await again()) return api(method, data);
+    if (problem.code === 'panel_locked') { await door('codigo'); tell('O seu acesso venceu. Digite o código do celular para continuar.', true); throw new Error('O seu acesso venceu.'); }
+    if (response.status === 401 || (response.status === 403 && !me && (code.hidden || problem.code === 'forbidden'))) show('entrar');
+    throw new Error(problem.message || 'Não foi possível concluir agora.');
+  }
+  async function verify(digits) {
+    var answer = await api('POST', { acao: 'codigo', codigo: digits.replace(/\D/g, ''), fator: made ? made.fator : undefined });
+    await auth.setSession(answer.sessao);
+    made = null;
+    return answer;
+  }
+  function again() {
+    return new Promise(function (resolve) {
+      var box = el('dialog', 'st-ask'), form = el('form'), label = el('label', '', 'Os 6 números que aparecem no aplicativo'), input = el('input'), row = el('div'), bad = el('p', 'ad-say is-bad'), ok = el('button', 'btn btn-primary', 'Confirmar'), done = false;
+      input.id = label.htmlFor = 'ad-again'; input.inputMode = 'numeric'; input.maxLength = 7; input.autocomplete = 'one-time-code'; bad.setAttribute('role', 'alert');
+      row.append(T.button('Cancelar', function () { box.close(); }, 'btn btn-ghost'), ok);
+      form.append(el('p', '', 'Por segurança, digite o código do seu celular para fazer isto.'), label, input, bad, row);
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        ok.disabled = true; bad.textContent = '';
+        try { await verify(input.value); done = true; box.close(); } catch (error) { bad.textContent = error.message; input.value = ''; input.focus(); }
+        ok.disabled = false;
+      });
+      box.append(form);
+      box.addEventListener('close', function () { box.remove(); resolve(done); });
+      document.body.append(box);
+      box.showModal();
+      input.focus();
+    });
   }
 
   /* ---------- Peças ---------- */
@@ -133,6 +162,14 @@
       if (what !== 'proprietario' || await T.ask('Dar a ' + who + ' o mesmo poder que você tem, inclusive o de retirar você da equipe?', 'Tornar proprietário')) change({ email: who, papel: what }, 'Equipe atualizada.');
     });
     return [el('h2', '', 'Equipe'), help, form, table(d.equipe, [['E-mail', function (p) { return p.email; }], ['Função', function (p) { return STATUS[p.papel]; }], ['Desde', function (p) { return day(p.desde); }], ['Último acesso', function (p) { return when(p.ultimo_acesso); }],
+      ['Celular', function (p) {
+        if (!p.celular_em) return 'Ainda não cadastrou';
+        var cell = el('div');
+        cell.append('Cadastrado em ' + day(p.celular_em) + ' ', T.button('Zerar celular', async function () {
+          if (await T.ask('Apagar o celular cadastrado de ' + p.email + '? Os acessos abertos dessa pessoa são encerrados, e ela cadastra outro celular na próxima vez que entrar. Faça isto só se a própria pessoa pediu.', 'Zerar')) change({ acao: 'equipe_celular', email: p.email }, 'Celular zerado.');
+        }, 'lks-link'));
+        return cell;
+      }],
       ['Mudar', function (p) {
         var pick = el('select');
         pick.setAttribute('aria-label', 'Função de ' + p.email);
@@ -146,6 +183,52 @@
         });
         return pick;
       }]], 'Ninguém na equipe.')];
+  }
+  function access(d) {
+    return [el('h2', '', 'Acessos ao painel'), el('p', '', 'Cada acesso vence sozinho depois de 12 horas, ou de 30 minutos sem uso. Se você não reconhece algum, encerre e troque a sua senha.'),
+      table(d.acessos, [['Pessoa', function (a) { return a.email; }], ['Aparelho', function (a) { return a.aparelho; }], ['Aberto em', function (a) { return when(a.aberto_em); }], ['Último uso', function (a) { return when(a.visto_em); }], ['Situação', function (a) { return a.este ? 'Este aparelho' : a.ativo ? 'Aberto' : 'Encerrado'; }],
+        ['Encerrar', function (a) {
+          if (a.este || !a.ativo) return '';
+          return T.button('Encerrar', async function () {
+            tell('Aguarde...');
+            try { render(access(await api('POST', { acao: 'acesso_encerrar', id: a.id }))); tell('Acesso encerrado.'); } catch (e) { tell(e.message, true); }
+          }, 'lks-link');
+        }]], 'Nenhum acesso registrado.')];
+  }
+  /* ---------- IA: gasto e limites ---------- */
+  var REFUSED = { limite: 'Limite de uso por tempo', simultaneas: 'Muitos pedidos ao mesmo tempo', lotada: 'IA ocupada', bloqueado: 'Bloqueio por insistência', pausada: 'IA pausada', orcamento_mes: 'Orçamento do mês', orcamento_dia: 'Orçamento do dia', orcamento_visitantes: 'Parte dos visitantes', gasto_origem: 'Gasto por visitante', gasto_conta: 'Gasto por conta', gasto_projeto: 'Gasto por projeto' };
+  var RULES = [['month_usd', 'Máximo por mês (US$)'], ['day_usd', 'Máximo por dia (US$)'], ['visitor_percent', 'Parte para quem não tem conta (%)'], ['user_month_usd', 'Máximo por conta no mês (US$)'], ['project_month_usd', 'Máximo por projeto no mês (US$)'], ['visitor_day_usd', 'Máximo por visitante no dia (US$)']];
+  function meter(label, used, max) {
+    var box = el('div'), bar = el('div', 'ad-bar' + (used >= max * 0.9 ? ' is-full' : '')), fill = el('span'), share = max > 0 ? Math.min(100, used / max * 100) : 100;
+    fill.style.width = share + '%';
+    bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', label + ': ' + Math.round(share) + '% usado');
+    bar.append(fill);
+    box.append(el('p', '', label + ': ' + dollars(used) + ' de ' + dollars(max)), bar);
+    return box;
+  }
+  function ai(d) {
+    var c = d.config, box = [el('h2', '', 'Inteligência artificial')];
+    async function change(data, done) { tell('Aguarde...'); try { render(ai(await api('POST', data))); tell(done); } catch (e) { tell(e.message, true); } }
+    if (!c.enabled) box.push(el('p', 'ad-warn', 'A IA está pausada: ninguém consegue criar nem mudar sites por conversa.'));
+    box.push(meter('Gasto do mês', d.mes_usd, c.month_usd), meter('Gasto de hoje', d.hoje_usd, c.day_usd),
+      el('p', 'ad-note', 'Conta feita com os tokens que a Anthropic informou em cada resposta e o preço de tabela. ' + (d.estimado_usd > 0 ? dollars(d.estimado_usd) + ' são estimativa, de respostas que se perderam ou vieram sem a contagem. ' : '') + (d.reservado_usd > 0 ? dollars(d.reservado_usd) + ' estão reservados para pedidos em andamento. ' : '') + 'A fatura da Anthropic é a palavra final. Coloque lá também um limite mensal.'));
+    if (can('ia_mudar')) {
+      var form = el('form', 'ad-rules'), inputs = {};
+      RULES.forEach(function (r) { var cell = el('div'), label = el('label', '', r[1]), input = el('input'); input.id = label.htmlFor = 'ia-' + r[0]; input.type = 'number'; input.min = '0'; input.step = r[0] === 'visitor_percent' ? '1' : '0.01'; input.max = r[0] === 'visitor_percent' ? '100' : '1000'; input.required = true; input.value = c[r[0]]; inputs[r[0]] = input; cell.append(label, input); form.append(cell); });
+      form.append(el('button', 'btn btn-primary', 'Salvar limites'), T.button(c.enabled ? 'Pausar a IA' : 'Religar a IA', async function () {
+        if (!c.enabled || await T.ask('Pausar a IA para todos? Os sites publicados continuam no ar, mas ninguém cria nem muda sites por conversa até você religar.', 'Pausar')) change({ acao: 'ia_mudar', regras: { enabled: !c.enabled } }, c.enabled ? 'IA pausada.' : 'IA religada.');
+      }, 'btn btn-ghost'));
+      form.addEventListener('submit', function (e) { e.preventDefault(); var rules = {}; RULES.forEach(function (r) { rules[r[0]] = Number(inputs[r[0]].value); }); change({ acao: 'ia_mudar', regras: rules }, 'Limites salvos. Já estão valendo.'); });
+      box.push(el('h3', '', 'Limites'), form);
+    }
+    var spent = [['Chamadas', function (x) { return number(x.chamadas); }], ['Gasto', function (x) { return dollars(x.usd); }]];
+    box.push(el('h3', '', 'Por tipo, no mês'), table(d.por_tipo, [['Tipo', function (x) { return name(x.tipo); }], spent[0], ['Tokens de entrada', function (x) { return number(x.entrada); }], ['Tokens de saída', function (x) { return number(x.saida); }], spent[1]], 'Nenhum uso neste mês.'),
+      el('h3', '', 'Contas que mais usaram'), table(d.contas, [['Conta', function (x) { return x.email; }]].concat(spent), 'Nenhuma conta usou a IA neste mês.'), el('h3', '', 'Projetos que mais usaram'), table(d.projetos, [['Projeto', function (x) { return open(x.id, x.titulo); }]].concat(spent), 'Nenhum projeto salvo usou a IA neste mês.'),
+      el('h3', '', 'Pedidos recusados no mês'), table(d.recusas, [['Motivo', function (x) { return REFUSED[x.motivo] || name(x.motivo); }], ['Vezes', function (x) { return number(x.vezes); }]], 'Nenhum pedido recusado.'),
+      el('h3', '', 'Bloqueados agora'), table(d.bloqueados, [['Quem', function (x) { return x.conta || 'Visitante ' + x.quem.slice(-8); }], ['Recusas', function (x) { return number(x.recusas); }], ['Até', function (x) { return when(x.ate); }], ['Liberar', function (x) { return T.button('Liberar', function () { change({ acao: 'ia_liberar', quem: x.quem }, 'Liberado.'); }, 'lks-link'); }]], 'Ninguém bloqueado.'),
+      el('h3', '', 'Últimas chamadas'), table(d.ultimas, [['Quando', function (x) { return when(x.quando); }], ['Tipo', function (x) { return name(x.tipo); }], ['Conta', function (x) { return x.conta || 'Visitante'; }], ['Projeto', function (x) { return open(x.projeto); }], ['Modelo', function (x) { return x.modelo; }], ['Situação', function (x) { return name(x.situacao); }],
+        ['Tokens', function (x) { return x.entrada === null ? '' : number(x.entrada) + ' + ' + number(x.saida); }], ['Estimado', function (x) { return dollars(x.estimado_usd); }], ['Informado', function (x) { return x.usd === null ? '' : dollars(x.usd) + (x.medido ? '' : ' (estimativa)'); }]], 'Nenhuma chamada.'));
+    return box;
   }
   var LISTS = {
     projetos: ['projetos', [['Projeto', function (p) { return open(p.id, p.title); }], ['Cliente', function (p) { return p.email; }], ['Situação', function (p) { return badge(p.status); }], ['Endereço', function (p) { return [p.slug, p.domains].filter(Boolean).join(', '); }], ['Plano', function (p) { return p.plan ? name(p.plan) + (p.paid_until ? ' até ' + day(p.paid_until) : '') : ''; }], ['Alterado', function (p) { return when(p.updated_at); }]]],
@@ -212,11 +295,30 @@
 
   /* ---------- Navegação ---------- */
   function render(parts) { body.replaceChildren.apply(body, parts); }
-  function show(inside) { login.hidden = inside; nav.hidden = out.hidden = !inside; if (!inside) { me = null; render([]); nav.replaceChildren(); } }
+  /* where: 'entrar' (e-mail e senha), 'codigo' (celular) ou 'dentro' */
+  function show(where) {
+    login.hidden = where !== 'entrar'; code.hidden = where !== 'codigo'; nav.hidden = where !== 'dentro'; out.hidden = where === 'entrar';
+    if (where === 'dentro') return;
+    me = null; turn += 1; render([]); nav.replaceChildren();
+    document.querySelectorAll('dialog[open]').forEach(function (d) { if (!d.querySelector('#ad-again')) d.close(); });
+  }
+  /* Segundo passo: o código do celular e, na primeira vez, o cadastro dele. */
+  async function door(step) {
+    show('codigo');
+    $('ad-new').hidden = step !== 'cadastrar';
+    $('ad-digits').value = '';
+    if (step === 'cadastrar') {
+      made = await api('POST', { acao: 'codigo_novo' });
+      $('ad-qr').src = 'data:image/svg+xml,' + encodeURIComponent(made.desenho);
+      $('ad-key').textContent = made.chave;
+    } else $('ad-digits').focus();
+  }
   /* O menu só mostra o que a função da pessoa permite. */
-  async function enter() {
-    me = await api('GET', { acao: 'eu' });
-    show(true);
+  async function enter(known) {
+    var state = known || await api('GET', { acao: 'eu' });
+    if (state.passo !== 'aberto') { await door(state.passo); return tell(''); }
+    me = state;
+    show('dentro');
     nav.replaceChildren();
     Object.keys(SECTIONS).filter(can).forEach(function (k) { var a = el('a', '', SECTIONS[k]); a.href = '#' + k; nav.append(a); });
     await go();
@@ -229,7 +331,7 @@
     try {
       var data = await api('GET', kind === 'projeto' ? { acao: 'projeto', id: raw.split('/')[1] || '' } : Object.assign({ acao: kind }, Object.fromEntries(query)));
       if (mine !== turn) return;
-      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
+      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'ia' ? ai(data) : kind === 'acessos' ? access(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
       tell('');
     } catch (e) { if (mine === turn) { render([]); tell(e.message, true); } }
   }
@@ -242,9 +344,23 @@
     try { await auth.signIn($('ad-email').value, $('ad-password').value); $('ad-password').value = ''; tell('Abrindo o painel...'); await enter(); } catch (error) { tell(error.message, true); }
     b.disabled = false;
   });
-  out.addEventListener('click', async function () { turn += 1; try { await auth.signOut(); show(false); tell('Você saiu.'); } catch (e) { tell(e.message, true); } });
+  code.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var b = code.querySelector('button:not([type])');
+    b.disabled = true; tell('Conferindo...');
+    try { var state = await verify($('ad-digits').value); $('ad-key').textContent = ''; $('ad-qr').removeAttribute('src'); await enter(state); } catch (error) { $('ad-digits').value = ''; tell(error.message, true); }
+    b.disabled = false;
+  });
+  $('ad-copy').addEventListener('click', async function () {
+    try { await navigator.clipboard.writeText($('ad-key').textContent); tell('Chave copiada.'); } catch (e) { getSelection().selectAllChildren($('ad-key')); tell('Chave selecionada. Copie pelo menu do aparelho.'); }
+  });
+  /* 30 minutos sem tocar na tela: o servidor já não aceita, e os dados dos clientes não ficam à vista */
+  var idle;
+  function awake() { clearTimeout(idle); idle = setTimeout(function () { if (me) { door('codigo'); tell('O painel fechou porque ficou 30 minutos parado.'); } }, 30 * 60000); }
+  ['pointerdown', 'keydown'].forEach(function (k) { document.addEventListener(k, awake, { passive: true }); });
+  out.addEventListener('click', async function () { turn += 1; try { await auth.signOut(); made = null; show('entrar'); tell('Você saiu.'); } catch (e) { tell(e.message, true); } });
   window.addEventListener('hashchange', function () { if (!nav.hidden) go(); });
   (async function () {
-    try { if (await auth.getSession()) await enter(); else show(false); } catch (e) { show(false); tell(e.message, true); }
+    try { if (await auth.getSession()) await enter(); else show('entrar'); } catch (e) { if (code.hidden) show('entrar'); tell(e.message, true); }
   })();
 })();

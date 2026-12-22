@@ -2,8 +2,17 @@
 from playwright.sync_api import sync_playwright
 from tela import *
 
-def enter(pg, email):
+keys = {}
+def password(pg, email):
     pg.fill('#ad-email', email); pg.fill('#ad-password', SENHA); pg.click('#ad-login button')
+def digits(pg, email, field='#ad-digits'):
+    P.cmd('sql', "delete from public.lks_rate where key like 'codigo:%'")  # o mesmo código não serve duas vezes em 2 minutos
+    pg.fill(field, totp(keys[email])); pg.press(field, 'Enter')
+def enter(pg, email):
+    """Entra como a pessoa faria: senha e código do celular, cadastrado no primeiro acesso."""
+    password(pg, email); pg.wait_for_selector('#ad-code', state='visible')
+    if email not in keys: pg.wait_for_selector('#ad-new', state='visible'); until(pg, "() => document.getElementById('ad-key').textContent"); keys[email] = pg.inner_text('#ad-key')
+    digits(pg, email)
 def ready(pg, text): until(pg, "t => document.getElementById('ad-body').textContent.includes(t)", text)
 
 with Plataforma() as P, sync_playwright() as pw:
@@ -26,10 +35,15 @@ with Plataforma() as P, sync_playwright() as pw:
     P.cmd('dns'); pg.click('text=Verificar agora'); until(pg, "() => document.querySelector('.pb-domain .pl-badge').textContent === 'Emitindo certificado'"); check('com o DNS certo passa para o certificado', True)
     P.cmd('certificado'); pg.wait_for_timeout(5200); pg.click('text=Verificar agora'); until(pg, "() => document.querySelector('.pb-domain .pl-badge').textContent === 'Ativo com SSL'"); check('domínio ativo', pg.locator('text=Abrir www.florbela.com.br').count() == 1); shot(pg, 'pub-dominio-ativo')
     # quem não é da equipe
-    c = page(b, P); c.goto(P.url + 'admin'); c.wait_for_selector('#ad-login', state='visible'); enter(c, 'ana@teste.dev'); until(c, "() => document.getElementById('ad-say').classList.contains('is-bad')")
+    c = page(b, P); c.goto(P.url + 'admin'); c.wait_for_selector('#ad-login', state='visible'); password(c, 'ana@teste.dev'); until(c, "() => document.getElementById('ad-say').classList.contains('is-bad')")
     check('cliente não entra no painel', c.inner_text('#ad-body') == '' and 'Total' not in c.inner_text('body'), c.inner_text('#ad-say'))
     # equipe
-    a = page(b, P, 1280, 900); a.goto(P.url + 'admin'); a.wait_for_selector('#ad-login', state='visible'); enter(a, 'equipe@teste.dev'); ready(a, 'Resumo do mês')
+    a = page(b, P, 1280, 900); a.goto(P.url + 'admin'); a.wait_for_selector('#ad-login', state='visible'); password(a, 'equipe@teste.dev')
+    a.wait_for_selector('#ad-new', state='visible'); until(a, "() => document.getElementById('ad-qr').naturalWidth > 100"); shot(a, 'admin-celular-novo')
+    check('primeiro acesso ensina a cadastrar o celular, sem mostrar nada do painel', 'Google Authenticator' in a.inner_text('#ad-new') and a.is_hidden('#ad-nav') and a.inner_text('#ad-body') == '')
+    keys['equipe@teste.dev'] = a.inner_text('#ad-key'); a.click('#ad-copy'); until(a, "() => /Chave (copiada|selecionada)/.test(document.getElementById('ad-say').textContent)")
+    a.fill('#ad-digits', '000 000'); a.press('#ad-digits', 'Enter'); until(a, "() => document.getElementById('ad-say').textContent.includes('Código errado')"); check('código errado explica e não abre', a.is_hidden('#ad-nav'))
+    digits(a, 'equipe@teste.dev'); ready(a, 'Resumo do mês'); check('a chave some da tela depois de cadastrar', a.inner_text('#ad-key') == '' and a.is_hidden('#ad-code'))
     text = a.inner_text('#ad-body'); check('resumo separa medido e estimado', 'Medido pela LKS' in text and 'Custo estimado' in text and 'Cloudflare R2' in text); shot(a, 'admin-resumo')
     a.click('#ad-nav >> text=Projetos'); ready(a, 'ana@teste.dev'); a.fill('#ad-search', 'nao-existe'); a.click('text=Buscar >> nth=-1'); ready(a, 'Nada encontrado'); a.fill('#ad-search', 'flor-bela'); a.press('#ad-search', 'Enter'); ready(a, 'ana@teste.dev'); check('busca por endereço', True)
     a.select_option('#ad-filter', 'suspensos'); ready(a, 'Nada encontrado'); a.select_option('#ad-filter', 'no_ar'); ready(a, 'ana@teste.dev'); check('filtros', True); shot(a, 'admin-projetos')
@@ -43,8 +57,8 @@ with Plataforma() as P, sync_playwright() as pw:
     for tab, text in [('Clientes', 'ana@teste.dev'), ('Pagamentos', 'Pagamentos'), ('Publicações', 'Publicada'), ('Domínios', 'www.florbela.com.br'), ('Eventos', 'conteúdo denunciado')]:
         a.click(f'#ad-nav >> text={tab}'); ready(a, text)
     check('todas as seções abrem', 'Negado' in a.inner_text('#ad-body'))
-    m = page(b, P); m.goto(P.url + 'admin'); m.wait_for_selector('#ad-login', state='visible'); enter(m, 'equipe@teste.dev'); ready(m, 'Resumo do mês'); wide = []
-    for h in ['resumo', 'projetos', 'clientes', 'pagamentos', 'publicacoes', 'dominios', 'eventos', 'projeto/' + pid]:
+    m = page(b, P); m.goto(P.url + 'admin'); m.wait_for_selector('#ad-login', state='visible'); password(m, 'equipe@teste.dev'); m.wait_for_selector('#ad-code', state='visible'); check('no segundo acesso só pede o código', m.is_hidden('#ad-new')); shot(m, 'admin-cel-codigo'); digits(m, 'equipe@teste.dev'); ready(m, 'Resumo do mês'); wide = []
+    for h in ['resumo', 'projetos', 'clientes', 'pagamentos', 'publicacoes', 'dominios', 'ia', 'eventos', 'acessos', 'projeto/' + pid]:
         m.evaluate("h => location.hash = h", h); until(m, "() => document.getElementById('ad-say').textContent === '' && document.getElementById('ad-body').children.length")
         if overflow(m) > 0: wide.append(h)
     check('painel no celular sem rolagem lateral', not wide, wide); shot(m, 'admin-celular')
@@ -58,11 +72,25 @@ with Plataforma() as P, sync_playwright() as pw:
     a.fill('#ad-member', 'beto@teste.dev'); a.select_option('#ad-role', 'suporte'); a.click('text=Incluir na equipe'); ready(a, 'beto@teste.dev'); check('incluiu na equipe', a.locator('tbody tr').count() == 2); shot(a, 'admin-equipe')
     a.select_option('[aria-label="Função de equipe@teste.dev"]', 'suporte'); a.click('.st-ask .btn-primary'); until(a, "() => document.getElementById('ad-say').textContent.includes('pelo menos um proprietário')"); check('último proprietário protegido', True)
     s = page(b, P); s.goto(P.url + 'admin'); s.wait_for_selector('#ad-login', state='visible'); enter(s, 'beto@teste.dev'); ready(s, 'ana@teste.dev')
-    check('suporte só vê o que pode', s.locator('#ad-nav a').all_inner_texts() == ['Projetos', 'Clientes', 'Publicações', 'Domínios'], s.locator('#ad-nav a').all_inner_texts())
+    check('suporte só vê o que pode', s.locator('#ad-nav a').all_inner_texts() == ['Projetos', 'Clientes', 'Publicações', 'Domínios', 'Acessos'], s.locator('#ad-nav a').all_inner_texts())
     s.evaluate("h => location.hash = h", 'projeto/' + pid); ready(s, 'Código do projeto'); names = s.locator('.ad-actions button').all_inner_texts(); check('suporte não tem botão de suspender', 'Suspender' not in names and 'Tirar do ar' not in names and 'Conferir pagamento' in names, names)
     s.evaluate("() => location.hash = 'equipe'"); ready(s, 'Projetos'); check('endereço proibido volta para os projetos', 'Incluir na equipe' not in s.inner_text('#ad-body'))
     for h in ['pronto', 'equipe']:
         m.evaluate("h => location.hash = h", h); ready(m, 'Testar tudo de novo' if h == 'pronto' else 'Incluir na equipe'); shot(m, 'admin-cel-' + h); check('celular sem rolagem lateral: ' + h, overflow(m) <= 0)
+    # IA: gasto, limites, pausa, bloqueio
+    a.click('#ad-nav a[href="#ia"]'); ready(a, 'Gasto do mês'); text = a.inner_text('#ad-body'); shot(a, 'admin-ia'); shot(m, 'admin-cel-ia')
+    check('aba IA mostra gasto, tipos e o que é estimativa', 'Site' in text and 'claude-haiku-5-5' in text and '(estimativa)' in text and 'A fatura da Anthropic é a palavra final' in text)
+    a.fill('#ia-month_usd', '7.5'); a.click('text=Salvar limites'); until(a, "() => document.getElementById('ad-say').textContent.includes('Limites salvos')"); check('muda o orçamento', float(P.cmd('sql', 'select month_usd from public.lks_ai_config')) == 7.5 and 'de US$ 7,50' in a.inner_text('#ad-body'))
+    P.cmd('sql', "update public.lks_panel_sessions set confirmed_at = now() - interval '20 minutes'"); a.click('text=Pausar a IA'); a.click('.st-ask .btn-primary'); a.wait_for_selector('#ad-again'); shot(a, 'admin-confirmar')
+    check('ação crítica pede o código de novo', P.cmd('sql', 'select enabled from public.lks_ai_config') == 't'); a.fill('#ad-again', '000000'); a.press('#ad-again', 'Enter'); until(a, "() => document.querySelector('.st-ask .is-bad').textContent.includes('Código errado')")
+    digits(a, 'equipe@teste.dev', '#ad-again'); ready(a, 'A IA está pausada'); check('com o código certo, continua de onde parou', P.cmd('sql', 'select enabled from public.lks_ai_config') == 'f')
+    a.click('text=Religar a IA'); until(a, "() => document.getElementById('ad-say').textContent === 'IA religada.'"); P.cmd('sql', "insert into public.lks_ai_bans (who, until, hits) values ('ip:abcdef123456', now() + interval '1 hour', 31)")
+    a.click('#ad-nav a[href="#equipe"]'); ready(a, 'Incluir na equipe'); a.click('#ad-nav a[href="#ia"]'); ready(a, 'Visitante'); a.click('.ad-list button:text-is("Liberar")'); until(a, "() => document.getElementById('ad-say').textContent === 'Liberado.'"); check('libera quem foi bloqueado', P.cmd('sql', 'select count(*) from public.lks_ai_bans') == '0')
+    # acessos e celular
+    a.click('#ad-nav a[href="#acessos"]'); ready(a, 'Este aparelho'); row = a.locator('tbody tr', has_text='beto@teste.dev'); check('lista os acessos com aparelho', 'Chrome no Linux' in row.inner_text(), row.inner_text()); shot(a, 'admin-acessos')
+    row.get_by_text('Encerrar', exact=True).click(); until(a, "() => document.getElementById('ad-say').textContent === 'Acesso encerrado.'"); s.evaluate("() => location.hash = 'clientes'"); s.wait_for_selector('#ad-code', state='visible'); check('o acesso encerrado fecha a tela e limpa os dados', s.inner_text('#ad-body') == '' and 'acesso venceu' in s.inner_text('#ad-say'))
+    digits(s, 'beto@teste.dev'); until(s, "() => document.getElementById('ad-say').textContent.includes('Entre na sua conta')"); check('acesso encerrado exige entrar de novo com a senha', s.is_visible('#ad-login')); enter(s, 'beto@teste.dev'); s.wait_for_selector('#ad-nav', state='visible')
+    a.click('#ad-nav a[href="#equipe"]'); ready(a, 'Incluir na equipe'); a.locator('tbody tr', has_text='beto@teste.dev').get_by_text('Zerar celular').click(); a.click('.st-ask .btn-primary'); until(a, "() => document.getElementById('ad-say').textContent === 'Celular zerado.'"); check('zera o celular perdido', 'Ainda não cadastrou' in a.locator('tbody tr', has_text='beto@teste.dev').inner_text())
     a.select_option('[aria-label="Função de beto@teste.dev"]', ''); a.click('.st-ask .btn-primary'); until(a, "() => document.querySelectorAll('tbody tr').length === 1"); s.reload(); until(s, "() => !document.getElementById('ad-login').hidden"); check('quem saiu da equipe perde o acesso', s.inner_text('#ad-body') == '')
     a.click('#ad-out'); a.wait_for_selector('#ad-login', state='visible'); check('sair limpa a tela', a.inner_text('#ad-body') == '')
     check('nenhum erro no navegador', not (pg.problems + a.problems + m.problems + s.problems), pg.problems + a.problems + m.problems + s.problems)

@@ -15,7 +15,14 @@ const mock = require('../mock-upstream');
     req.on('data', (c) => { raw += c; }).on('end', async () => {
       try {
         const { cmd, arg } = JSON.parse(raw);
-        const out = await ({ sql: () => L.db.sql(arg), pay: () => L.pay(arg), queue: () => L.queue(), signUp: () => L.db.signUp(arg), certificado: () => { L.cf.state.ready = true; },
+        const out = await ({ sql: () => L.db.sql(arg), pay: () => L.pay(arg), queue: () => L.queue(), signUp: () => L.db.signUp(arg), signIn: () => L.db.signIn(arg),
+          /* cadastra o celular de alguém da equipe e devolve a chave do aplicativo de códigos */
+          panel: async () => (await L.panel(await L.db.signIn(arg))).secret,
+          /* link de "Esqueci a senha": devolve o que o Supabase põe depois do # ao voltar para o site */
+          recovery: async () => {
+            const link = await (await fetch(`${L.db.url}/auth/v1/admin/generate_link`, { method: 'POST', headers: { apikey: L.db.service, authorization: `Bearer ${L.db.service}`, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'recovery', email: arg }) })).json();
+            return new URL((await fetch(link.action_link, { redirect: 'manual' })).headers.get('location')).hash;
+          }, certificado: () => { L.cf.state.ready = true; },
           dns: () => { const d = L.db.one('select host, token from public.lks_domains'); L.point({ records: [{ name: `_lks-verificacao.${d.host}`, value: `lks=${d.token}` }, { name: d.host, value: `dominios.${L.DOMAIN}` }] }); }, fault: () => { L.fault.on = arg ? (q) => (q.method === 'PUT' && q.url.includes(arg) ? 503 : null) : null; }, 
           /* Paga o último pedido no provedor simulado; com notify, envia o aviso assinado. Devolve o endereço de volta. */
           payLast: async ({ status = 'approved', notify = true } = {}) => {
