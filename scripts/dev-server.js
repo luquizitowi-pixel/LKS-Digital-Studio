@@ -64,6 +64,8 @@ function start(port = 3000) {
 }
 
 if (require.main === module) {
+  /* Sem o banco no .env.local, a IA funciona neste computador com o controle na memória. Na internet isto não existe. */
+  if (!process.env.SUPABASE_URL && !process.env.LKS_AI_CONTROL) process.env.LKS_AI_CONTROL = 'memoria';
   const port = Number(process.argv[2]) || 3000;
   start(port).then(() => {
     console.log(`LKS Digital Studio em http://localhost:${port}`);

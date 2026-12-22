@@ -13,6 +13,7 @@ async function t(name, fn) {
 
 (async () => {
   const up = await mock.start(4010);
+  process.env.LKS_AI_CONTROL = 'memoria'; /* aqui só as rotas; o controle no banco tem os testes dele em tests/plataforma/ia.test.js */
   process.env.ANTHROPIC_API_URL = 'http://localhost:4010/v1/messages';
   process.env.FORMSPREE_BASE_URL = 'http://localhost:4010/f';
   const srv = await devServer.start(3111);

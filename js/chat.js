@@ -152,10 +152,16 @@
   }
 
   function errorMessage(res, body) {
-    if (res && (res.status === 429 || res.status === 400) && body && body.error && body.error.message) return body.error.message;
+    if (res && (res.status === 429 || res.status === 409 || res.status === 400) && body && body.error && body.error.message) return body.error.message;
     return 'A IA está indisponível no momento.';
   }
 
+  var lost = null;
+  function number() {
+    var b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+    return Array.prototype.map.call(b, function (n, i) { return ([4, 6, 8, 10].indexOf(i) < 0 ? '' : '-') + (n + 256).toString(16).slice(1); }).join('');
+  }
   function send(text) {
     text = (text || '').trim();
     if (!text || state.busy || state.history.length >= MAX_HISTORY) return;
@@ -170,7 +176,9 @@
     bubble('user', text); showTyping(); scrollDown();
     input.value = ''; autosize();
 
-    var payload = JSON.stringify({ assistant: id, messages: hist.slice() });
+    /* mandar de novo o mesmo texto depois de uma falha repete o número: a resposta que se perdeu volta sem novo gasto */
+    if (!lost || lost.text !== text || lost.id !== id) lost = { text: text, id: id, key: number() };
+    var payload = JSON.stringify({ assistant: id, messages: hist.slice(), pedido: lost.key });
     var res0 = null;
     fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload })
       .then(function (r) { res0 = r; return r.json().catch(function () { return {}; }); })
@@ -178,6 +186,7 @@
         if (state.id !== id) { /* visitante trocou de assistente: guarda a resposta no histórico certo */ }
         hideTyping();
         if (res0.ok && body.reply) {
+          lost = null;
           hist.push({ role: 'assistant', content: body.reply, sig: body.sig }); save(id);
           if (state.id === id) { bubble('assistant', body.reply); }
         } else {

@@ -19,6 +19,8 @@ if (!process.env.ANTHROPIC_API_KEY) {
   process.exit(1);
 }
 process.env.LKS_AI_LOG = '0';
+delete process.env.SUPABASE_URL; /* a medição não entra no orçamento nem no banco do site */
+process.env.LKS_AI_CONTROL = 'memoria';
 const { spent } = require('../api/_lib/ia');
 
 /* Chama a mesma função que o site usa. */

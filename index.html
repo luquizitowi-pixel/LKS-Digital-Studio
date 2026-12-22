@@ -528,7 +528,8 @@
         <li><strong>Projetos salvos na conta:</strong> textos, cores, contatos e fotos do site, com as versões anteriores. Um projeto excluído pode ser recuperado por 30 dias e depois é apagado.</li>
         <li><strong>Pagamentos:</strong> valor, data, situação, meio usado e o número do pagamento. O número do cartão é digitado na página do Mercado Pago e nunca chega à LKS. Esses registros são mantidos mesmo que o projeto seja excluído.</li>
         <li><strong>Sites publicados:</strong> contamos quantos acessos e quantos dados cada site usou por dia, sem guardar quem visitou. Ações importantes, como publicar ou suspender, ficam em um registro de segurança.</li>
-        <li><strong>Dados técnicos:</strong> como em qualquer site, seu endereço IP e dados do navegador chegam ao servidor da hospedagem. Usamos o IP apenas para limitar o excesso de requisições e proteger o serviço.</li>
+        <li><strong>Dados técnicos:</strong> como em qualquer site, seu endereço IP e dados do navegador chegam ao servidor da hospedagem. Usamos o IP apenas para limitar o excesso de requisições e proteger o serviço; ele é guardado só na forma de um código, que não mostra o endereço, por até 100 dias.</li>
+        <li><strong>Uso da IA:</strong> registramos data, tipo de pedido, tamanho e custo de cada uso, ligados à sua conta se você estiver nela, sem o texto da conversa. A última resposta fica guardada por 15 minutos, para você não a perder se a internet cair.</li>
       </ul>
       <h2>Como usamos</h2>
       <ul>
@@ -600,7 +601,7 @@
       <p>Cookies são pequenos arquivos que sites gravam no navegador. Veja como este site se comporta.</p>
       <h2>O que este site usa</h2>
       <ul>
-        <li><strong>Cookies próprios:</strong> o site não grava cookies.</li>
+        <li><strong>Cookie próprio:</strong> um só, chamado <code>lks_visita</code>, gravado quando você usa a IA. É um número sorteado, sem nenhum dado seu, que serve para contar quantas vezes a IA foi usada e evitar abusos. Dura 30 dias, não acompanha você em outros sites e não é usado para publicidade.</li>
         <li><strong>Cookies de análise ou publicidade:</strong> não são usados.</li>
         <li><strong>Armazenamento temporário do navegador (sessionStorage):</strong> usado para lembrar, enquanto a aba estiver aberta, que a abertura animada já foi exibida e para manter o histórico das suas conversas com as IAs. Esses dados ficam só no seu aparelho e são apagados ao fechar a aba.</li>
         <li><strong>Armazenamento local (localStorage):</strong> usado para lembrar, neste navegador, a opção “Reduzir animações” e o rascunho da ideia escrita em “Criar meu site”. O rascunho pode ser apagado em Minha conta. Também guarda o que a IA lembra sobre você, que pode ser apagado no menu de conversas, quantas edições grátis da prévia do site já foram usadas e, se você entrar na conta, a sua sessão de acesso, apagada quando você sai.</li>
@@ -650,7 +651,7 @@
 
 <script src="js/config.js?v=5" defer></script>
 <script src="js/app.js?v=2" defer></script>
-<script src="js/chat.js?v=2" defer></script>
+<script src="js/chat.js?v=3" defer></script>
 <script src="js/site-projeto.js?v=5" defer></script>
 <script src="js/site-renderer.js?v=10" defer></script>
 <script src="js/site-pagina.js?v=2" defer></script>
@@ -660,7 +661,7 @@
 <script src="js/estudio/voz.js?v=1" defer></script>
 <script src="js/estudio/arquivo.js?v=3" defer></script>
 <script src="js/estudio/loja.js?v=1" defer></script>
-<script src="js/builder.js?v=9" defer></script>
+<script src="js/builder.js?v=10" defer></script>
 <script src="js/estudio/painel.js?v=2" defer></script>
 <script src="js/auth-config.js?v=2" defer></script>
 <script src="js/auth-client.js?v=2" defer></script>

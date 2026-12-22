@@ -21,7 +21,7 @@
   /* ---------- Conversas ---------- */
   function blank() {
     return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title: '', at: 0, msgs: [], questions: null, index: 0,
-      answers: [], next: null, offer: false, project: null, cloud: null, siteAt: 0, version: 0, versions: [], look: null, request: '' };
+      answers: [], next: null, ask: null, offer: false, project: null, cloud: null, siteAt: 0, version: 0, versions: [], look: null, request: '' };
   }
   function save(c) {
     if (chats.indexOf(c) < 0) chats.push(c);
@@ -122,7 +122,7 @@
     });
     if (c.project) {
       item('Duplicar', function () {
-        var twin = Object.assign(P.copy(c), { id: blank().id, title: (c.title + ' (cópia)').slice(0, 60), named: true, cloud: null });
+        var twin = Object.assign(P.copy(c), { id: blank().id, title: (c.title + ' (cópia)').slice(0, 60), named: true, cloud: null, ask: null });
         save(twin);
         show(twin);
         closeSide();
@@ -421,10 +421,30 @@
   function setText(value) { input.value = value; input.dispatchEvent(new Event('input')); }
 
   /* ---------- Falar com o servidor ---------- */
+  function uuid() {
+    var b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+    return Array.prototype.map.call(b, function (n, i) { return ([4, 6, 8, 10].indexOf(i) < 0 ? '' : '-') + (n + 256).toString(16).slice(1); }).join('');
+  }
+  function pause(ms, signal) {
+    return new Promise(function (resolve, reject) {
+      if (signal.aborted) throw new DOMException('', 'AbortError');
+      var timer = setTimeout(resolve, ms);
+      signal.addEventListener('abort', function () { clearTimeout(timer); reject(new DOMException('', 'AbortError')); });
+    });
+  }
+  /* Quem está na conta usa os limites da conta. O número do pedido é o mesmo ao tentar de novo: se a IA já respondeu, a resposta volta sem novo gasto. */
   async function request(c, path, payload) {
-    var response;
+    var response, signal = running[c.id].control.signal, headers = { 'Content-Type': 'application/json' };
+    var user = LKS.nuvem ? await LKS.nuvem.me().catch(function () { return null; }) : null;
+    if (user) headers.Authorization = 'Bearer ' + user.token;
+    var body = JSON.stringify(Object.assign({}, payload, { pedido: c.ask }, user && c.cloud && c.cloud.owner === user.id ? { projeto: c.cloud.id } : {}));
     try {
-      response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: running[c.id].control.signal });
+      for (var tries = 0; tries < 20; tries++) {
+        response = await fetch(path, { method: 'POST', headers: headers, body: body, signal: signal });
+        if (response.status !== 409) break;
+        await pause(4000, signal); /* o mesmo pedido ainda está sendo feito, por exemplo depois de a internet cair */
+      }
     } catch (e) { throw new Error(e.name === 'AbortError' ? 'Cancelado. Nada mudou.' : OFFLINE); }
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok) throw new Error((data.error && data.error.message) || 'Não foi possível falar com a IA agora. Tente de novo.');
@@ -432,6 +452,7 @@
   }
   /* Uma etapa por vez. Se falhar, ou se a página fechar no meio, "Tentar de novo" continua dali. */
   async function step(c, name, label, work) {
+    if (c.next !== name || !c.ask) c.ask = uuid();
     c.next = name;
     c.offer = false;
     save(c);
@@ -443,7 +464,7 @@
     }
     busy(c, '');
   }
-  function done(c) { c.next = null; }
+  function done(c) { c.next = c.ask = null; }
   function notes(c) {
     return c.msgs.reduce(function (all, m) {
       return all.concat((m.files || []).filter(function (f) { return f.note; }).map(function (f) { return (f.name + ': ' + f.note).slice(0, 500); }));
@@ -548,7 +569,7 @@
         answers: (changes ? [{ question: 'Mudanças de cores, estilo ou conteúdo, que valem mais que as respostas anteriores:', answer: changes }] : []).concat(c.answers.slice(0, 5))
       });
       var project = P.clean(data.project);
-      if (!project) throw new Error('A resposta da IA veio em um formato inesperado. Tente de novo.');
+      if (!project) { c.ask = null; throw new Error('A resposta da IA veio em um formato inesperado. Tente de novo.'); }
       done(c);
       if (c.look) {
         /* cor pedida na conversa vale mais que a do estilo escolhido */

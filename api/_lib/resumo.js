@@ -47,10 +47,10 @@ function grounded(summary, source) {
 }
 
 /** Devolve { ok: true, brief } ou a falha da IA. */
-async function condense(text, { model, timeoutMs }) {
+async function condense(text, { op, model }) {
   const parts = split(text), room = Math.floor((SHORT - 200) / parts.length);
   const answers = await Promise.all(parts.map((part, i) => askAI({
-    label: 'resumo', model, timeoutMs, maxTokens: Math.ceil(room / 2) + 2500,
+    op, kind: 'resumo', model, maxTokens: Math.ceil(room / 2) + 2500,
     system: `${SYSTEM}\nO resumo tem até ${room} caracteres.`,
     messages: [{ role: 'user', content: `${parts.length > 1 ? `Parte ${i + 1} de ${parts.length} do pedido` : 'Pedido'} do cliente:\n${part}` }],
   })));

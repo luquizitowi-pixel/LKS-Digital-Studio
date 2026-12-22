@@ -12,6 +12,7 @@
 
 const S = require('./_lib/security');
 const { askAI, readJson, failure } = require('./_lib/ia');
+const control = require('./_lib/controle');
 const { readAttachments } = require('./_lib/anexos');
 const R = require('./_lib/resumo');
 
@@ -69,13 +70,16 @@ function transcript(history) {
 }
 
 /** Lê o pedido longo inteiro, uma única vez. */
-async function summary(res, message, ip) {
+async function summary(req, res, message, ip, body) {
   if (message.length <= R.SHORT) return res.status(200).json({ brief: message });
   if (!process.env.ANTHROPIC_API_KEY) return S.sendError(res, 503, 'not_configured', 'A conversa com a IA ainda não está configurada.');
   const limit = S.rateLimit(`conversa:resumo:${ip}`, { max: 6, windowMs: 60 * 60 * 1000 });
   if (!limit.ok) return S.sendError(res, 429, 'rate_limited', 'Muitos pedidos longos em pouco tempo. Aguarde e tente de novo.', { retryAfter: limit.retryAfter });
+  return control.run(req, res, 'resumo', body, (op, reply) => condense(op, reply, message));
+}
+async function condense(op, res, message) {
   try {
-    const out = await R.condense(message, { model: process.env.LKS_BUILDER_MODEL, timeoutMs: 55000 });
+    const out = await R.condense(message, { op, model: process.env.LKS_BUILDER_MODEL });
     return out.ok ? res.status(200).json({ brief: out.brief }) : S.sendError(res, ...failure(out, 'ler o pedido inteiro'));
   } catch (err) {
     console.error('[conversa] falha ao resumir:', err && err.name);
@@ -114,7 +118,7 @@ module.exports = async function handler(req, res) {
   if (message.length > R.MAX_CHARS || message.split('\n').length > R.MAX_LINES) {
     return S.sendError(res, 400, 'message_too_long', 'Cada mensagem pode ter até 20.000 linhas ou 1 milhão de letras.');
   }
-  if (body.step === 'resumo') return summary(res, message, ip);
+  if (body.step === 'resumo') return summary(req, res, message, ip, body);
   if (message.length > R.SHORT) return S.sendError(res, 400, 'summary_required', 'Essa mensagem é longa e precisa ser resumida antes. Atualize a página e envie de novo.');
   const files = readAttachments(body.attachments);
   if (files.error) return S.sendError(res, 400, 'invalid_attachment', files.error);
@@ -141,9 +145,14 @@ module.exports = async function handler(req, res) {
     `Mensagem nova do cliente:\n${message || '(só os anexos)'}`,
   ].filter(Boolean).join('\n\n');
 
+  const kind = files.blocks.length ? 'anexos' : 'conversa';
+  return control.run(req, res, kind, body, (op, reply) => talk(op, reply, { kind, files, context, stage, message }));
+};
+
+async function talk(op, res, { kind, files, context, stage, message }) {
   try {
     const answer = await askAI({
-      label: 'conversa', system: SYSTEM, maxTokens: 2500, timeoutMs: 45000, model: process.env.LKS_BUILDER_MODEL,
+      op, kind, system: SYSTEM, model: process.env.LKS_BUILDER_MODEL,
       messages: [{ role: 'user', content: files.blocks.concat({ type: 'text', text: context }) }],
     });
     if (!answer.ok) return S.sendError(res, ...failure(answer, 'responder'));
@@ -165,5 +174,5 @@ module.exports = async function handler(req, res) {
     const timeout = err && err.name === 'AbortError';
     return S.sendError(res, timeout ? 504 : 502, timeout ? 'upstream_timeout' : 'upstream_unreachable', 'A IA demorou para responder. Tente de novo.');
   }
-};
+}
 module.exports.PRICES = PRICES;

@@ -68,6 +68,27 @@ with Plataforma() as P, sync_playwright() as pw:
     two.select_option('#pl-filtro', 'excluidos'); check('excluído pode ser recuperado', 'Será apagado de vez em 30 dias' in two.inner_text('#pl-projetos'))
     two.click('.pl-card >> text=Recuperar'); two.select_option('#pl-filtro', 'todos'); until(two, "() => document.querySelectorAll('#pl-projetos > .pl-list .pl-card').length === 2", limit=12)
 
+    # a IA na conta: limites da conta, projeto certo e resposta que se perdeu no caminho
+    ops = lambda sql: P.cmd('sql', 'select ' + sql + ' from public.lks_ai_ops o left join public.lks_ai_calls c on c.op_id = o.id')
+    who = P.cmd('sql', "select id from auth.users where email='ana@teste.dev'")
+    check('antes de entrar, o uso é contado como visitante', ops('count(*) filter (where o.user_id is not null)') == '0' and int(ops('count(*)')) > 0)
+    two.evaluate("location.hash='builder'"); two.wait_for_selector('#builder-prompt', state='visible'); sent = []
+    def lose(route):
+        """A IA responde, mas a internet cai antes de a resposta chegar."""
+        sent.append(route.request.post_data_json); route.fetch(); route.abort()
+    two.route('**/api/builder', lose, times=1); two.fill('#builder-prompt', 'Mude a cor do site'); two.click('#builder-start')
+    two.wait_for_selector('#bchat-options button:text-is("Tentar de novo")', timeout=20000)
+    held = []
+    def busy(route):
+        """Outro servidor ainda está respondendo o mesmo pedido."""
+        sent.append(route.request.post_data_json); held.append(route.request.headers.get('authorization', '')); route.fulfill(status=409, json={'error': {'code': 'in_progress', 'message': 'x'}})
+    two.route('**/api/builder', busy, times=1); two.click('#bchat-options button:text-is("Tentar de novo")')
+    two.wait_for_selector('.st-busy'); until(two, "() => !document.querySelector('.st-busy')", limit=20)
+    check('resposta perdida volta sem pagar de novo', ops("count(c.id) filter (where o.kind = 'edicao')") == '1' and two.locator('#bchat-options button:text-is("Tentar de novo")').count() == 0, ops("count(c.id) filter (where o.kind = 'edicao')"))
+    check('as tentativas levam o mesmo número de pedido', len(sent) == 2 and sent[0]['pedido'] == sent[1]['pedido'] and len(sent[0]['pedido']) == 36, sent and [x.get('pedido') for x in sent])
+    check('na conta, conversa e mudança contam para a pessoa', ops(f"count(*) filter (where o.user_id = '{who}')") == '2')
+    check('a mudança é contada no projeto da conta', held[0].startswith('Bearer ') and int(ops("count(*) filter (where o.project_id is not null and o.kind = 'edicao')")) > 0)
+
     # outra pessoa no mesmo aparelho
     pg.evaluate("location.hash='conta'"); pg.click('#lks-auth-logout'); pg.wait_for_selector('#lks-auth-form:not([hidden])')
     check('sair esconde os projetos da conta', pg.locator('#pl-projetos').is_hidden())

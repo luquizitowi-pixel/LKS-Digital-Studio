@@ -11,13 +11,13 @@
  */
 const { ASSISTANTS, WHATSAPP_LINK } = require('./_lib/assistants');
 const S = require('./_lib/security');
-const { askAI } = require('./_lib/ia');
+const { askAI, failure } = require('./_lib/ia');
+const control = require('./_lib/controle');
 
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 1000;
 const MAX_REPLY_CHARS = 4000;
 const MAX_TOTAL_CHARS = 8000;
-const UPSTREAM_TIMEOUT_MS = 25000;
 
 module.exports = async function handler(req, res) {
   S.setCommonHeaders(res);
@@ -103,10 +103,14 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  return control.run(req, res, 'chat', body, (op, reply) => talk(op, reply, assistant, messages));
+};
+
+async function talk(op, res, assistant, messages) {
   try {
-    // Só a resposta final tem até 120 palavras; o restante do limite é folga para o raciocínio.
-    const answer = await askAI({ label: 'atendimento', system: assistant.system, messages, maxTokens: 2000, timeoutMs: UPSTREAM_TIMEOUT_MS });
+    const answer = await askAI({ op, kind: 'chat', system: assistant.system, messages });
     if (!answer.ok) {
+      if (answer.reason === 'limit') return S.sendError(res, ...failure(answer));
       // Não repassa detalhes do provedor ao visitante.
       return S.sendError(res, 502, answer.reason === 'busy' ? 'upstream_busy' : 'upstream_error',
         'A IA não conseguiu responder agora. Tente novamente ou fale com a equipe pelo formulário de contato.');
@@ -123,4 +127,4 @@ module.exports = async function handler(req, res) {
     return S.sendError(res, timeout ? 504 : 502, timeout ? 'upstream_timeout' : 'upstream_unreachable',
       'A IA demorou para responder. Tente novamente ou fale com a equipe pelo formulário de contato.');
   }
-};
+}

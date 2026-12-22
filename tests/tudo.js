@@ -1,0 +1,48 @@
+'use strict';
+/**
+ * Roda todas as suítes e mostra o resultado de cada uma: node tests/tudo.js [nome ...]
+ * Precisa de Linux x86_64 com PostgreSQL, Python com Playwright (LKS_PYTHON) e de `bash scripts/baixar-servicos-teste.sh`.
+ */
+const { spawn } = require('child_process');
+const path = require('path');
+const ROOT = path.join(__dirname, '..'), PY = process.env.LKS_PYTHON || 'python3';
+
+/* [nome, comando, servidores próprios, sozinha: não divide a máquina com ninguém] */
+const SUITES = [
+  ['api', 'node tests/api.test.js'], ['auth', 'node tests/plano-02-auth.test.js'], ['design', 'node tests/design.test.js'], ['deploy', 'node tests/deploy.test.js'], ['estrutura', 'bash scripts/testar.sh .'],
+  ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'dominios', 'equipe', 'seguranca', 'backup', 'nuvem'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
+  ['hospedagem', 'node tests/plataforma/hospedagem.test.mjs'], ['montar', `${PY} tests/plataforma/montar.test.py`],
+  ['construtor', `${PY} tests/e2e_construtor.py`, 100], ['estudio', `${PY} tests/e2e_estudio.py`, 200], ['e2e', `${PY} tests/e2e.py`, 300],
+  ...['projetos_tela', 'admin_tela', 'publicar_tela'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),
+  ['botoes', `${PY} tests/botoes.py`, 400, true],
+].filter(([, cmd]) => require('fs').existsSync(path.join(ROOT, cmd.split(' ')[1])));
+
+const run = ([name, cmd, offset]) => new Promise((resolve) => {
+  const env = { ...process.env, ...(offset ? { E2E_OFFSET: String(offset) } : {}) }, from = Date.now();
+  let servers, out = '';
+  const go = () => {
+    const [bin, ...args] = cmd.split(' '), p = spawn(bin, args, { cwd: ROOT, env });
+    const timer = setTimeout(() => { out += '\nPASSOU DO TEMPO'; p.kill('SIGKILL'); }, 540000);
+    p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
+    p.on('close', (code) => { clearTimeout(timer); if (servers) servers.kill(); resolve({ name, code, out, seconds: Math.round((Date.now() - from) / 1000) }); });
+  };
+  if (!offset) return go();
+  servers = spawn('node', ['tests/e2e-servers.js'], { cwd: ROOT, env, stdio: 'ignore' });
+  setTimeout(go, 1500);
+});
+
+(async () => {
+  const only = process.argv.slice(2), todo = SUITES.filter((s) => !only.length || only.includes(s[0])), results = [];
+  const show = (r) => {
+    results.push(r);
+    const [, pass = '', fail = ''] = /(\d+) passaram, (\d+) falharam/.exec(r.out) || [];
+    console.log(`${r.code ? 'FALHOU' : 'ok    '} ${r.name.padEnd(14)} ${pass ? `${pass} passaram, ${fail} falharam` : ''} (${r.seconds}s)`);
+    if (r.code) console.log(r.out.split('\n').filter((l) => /FALHA|Error|erro|TEMPO/i.test(l)).slice(0, 25).map((l) => `        ${l.slice(0, 300)}`).join('\n'));
+  };
+  const queue = todo.filter((s) => !s[3]);
+  await Promise.all(Array.from({ length: Number(process.env.JUNTAS) || 3 }, async () => { while (queue.length) show(await run(queue.shift())); }));
+  for (const s of todo.filter((x) => x[3])) show(await run(s));
+  const count = (n) => results.reduce((sum, r) => sum + Number((/(\d+) passaram, (\d+) falharam/.exec(r.out) || [])[n] || 0), 0);
+  console.log(`\n${results.length} suítes: ${results.filter((r) => !r.code).length} aprovadas, ${results.filter((r) => r.code).length} reprovadas. Testes contados: ${count(1)} passaram, ${count(2)} falharam.`);
+  process.exit(results.some((r) => r.code) ? 1 : 0);
+})();

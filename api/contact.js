@@ -8,6 +8,7 @@
  *   FORMSPREE_BASE_URL (opcional) sobrescreve https://formspree.io/f (usado nos testes)
  */
 const S = require('./_lib/security');
+const control = require('./_lib/controle');
 
 const SERVICES = [
   'Site institucional', 'Landing page', 'Identidade visual',
@@ -59,6 +60,10 @@ module.exports = async function handler(req, res) {
   const formId = process.env.FORMSPREE_FORM_ID;
   if (!formId || !/^[A-Za-z0-9]+$/.test(formId)) {
     return S.sendError(res, 503, 'not_configured', 'O envio por formulário está indisponível no momento.');
+  }
+  /* O plano gratuito do Formspree tem uma cota por mês: um robô não pode acabar com ela em minutos. */
+  if (!(await control.allowed(req, 'contato', [{ max: 5, seconds: 3600 }, { max: 10, seconds: 86400 }, { max: 40, seconds: 86400, all: true }]))) {
+    return S.sendError(res, 429, 'rate_limited', 'Muitos envios. Tente novamente mais tarde.', { retryAfter: 3600 });
   }
   const base = process.env.FORMSPREE_BASE_URL || 'https://formspree.io/f';
   const controller = new AbortController();

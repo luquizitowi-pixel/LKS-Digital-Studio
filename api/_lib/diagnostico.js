@@ -11,6 +11,7 @@ const MP = require('./mercadopago');
 const Domains = require('./dominios');
 const Mail = require('./avisos');
 const { askAI } = require('./ia');
+const control = require('./controle');
 
 const ok = (text) => ({ state: 'ok', text });
 const missing = (text, fix) => ({ state: 'falta', text, fix });
@@ -51,11 +52,14 @@ const CHECKS = [
     if (!active.some((m) => m.id === 'pix')) return warn('A credencial funciona, mas o Pix não aparece como ativo na conta.', 'No aplicativo do Mercado Pago, cadastre uma chave Pix.');
     return ok('A credencial funciona e o Pix está ativo. Daqui não dá para saber se ela é de teste ou de produção: confira no painel do Mercado Pago antes da primeira venda.');
   }],
-  ['ia', 'Inteligência artificial', true, async () => {
+  ['ia', 'Inteligência artificial', true, async (user) => {
     if (!process.env.ANTHROPIC_API_KEY) return missing('A IA está desligada.', 'Na Vercel, preencha ANTHROPIC_API_KEY.');
-    const r = await askAI({ system: 'Você é a conferência automática da LKS Digital Studio. Responda só com a palavra pronto.', messages: [{ role: 'user', content: 'Você está funcionando?' }], maxTokens: 400, timeoutMs: 20000, label: 'conferencia' });
+    if (!control.ready()) return broken('A IA está desligada porque o controle de gasto fica no banco, e o banco não está configurado.', 'Preencha SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.');
+    const r = await control.team(user, 'conferencia', (op) => askAI({ op, kind: 'conferencia', system: 'Você é a conferência automática da LKS Digital Studio. Responda só com a palavra pronto.', messages: [{ role: 'user', content: 'Você está funcionando?' }] }));
     if (r.ok) return ok('A IA respondeu agora.');
-    if (r.reason === 'limit') return warn('O limite de gasto do dia foi atingido. Amanhã a IA volta sozinha.', 'Para aumentar, mude LKS_AI_DAILY_USD na Vercel.');
+    if (r.reason === 'limit' && r.limit === 'controle') return broken('O controle de gasto não respondeu, então a IA fica desligada.', 'Aplique o arquivo supabase/migrations/007_controle_ia.sql.');
+    if (r.reason === 'limit' && r.limit === 'pausada') return warn('A IA está em pausa.', 'Para voltar, abra a aba IA deste painel.');
+    if (r.reason === 'limit') return warn('Um limite de gasto da IA foi atingido.', 'Veja qual foi, e aumente se quiser, na aba IA deste painel.');
     if (r.reason === 'account') return broken('A Anthropic recusou a chave ou o crédito acabou.', 'Entre em platform.claude.com e confira a chave e o saldo.');
     return warn('A Anthropic está ocupada agora.', 'Tente de novo em alguns minutos.');
   }],
@@ -82,9 +86,9 @@ const CHECKS = [
 const DOWN = { hosting_down: 'A hospedagem não respondeu.', hosting_refused: 'A hospedagem recusou a chave.', payment_down: 'O Mercado Pago recusou a credencial ou não respondeu.', certificate_down: 'A Cloudflare recusou a chave ou não respondeu.', unavailable: 'O banco recusou a consulta. Confira se todas as migrações foram aplicadas.' };
 const FIX = { hosting_down: 'Confira LKS_HOSTING_URL e se o Worker foi publicado.', hosting_refused: 'LKS_HOSTING_TOKEN precisa ser igual ao ADMIN_TOKEN do Worker.', payment_down: 'Confira MP_ACCESS_TOKEN.', certificate_down: 'Confira o token da Cloudflare e o ID da zona.', unavailable: 'Rode os arquivos de supabase/migrations que faltam.' };
 
-async function diagnose() {
+async function diagnose(userId) {
   const items = await Promise.all(CHECKS.map(async ([key, name, needed, work]) => {
-    const result = await work().catch((e) => { if (!e.code) console.error('conferência', key, e.name); return broken(DOWN[e.code] || 'O serviço não respondeu.', FIX[e.code] || 'Tente de novo em alguns minutos.'); });
+    const result = await work(userId).catch((e) => { if (!e.code) console.error('conferência', key, e.name); return broken(DOWN[e.code] || 'O serviço não respondeu.', FIX[e.code] || 'Tente de novo em alguns minutos.'); });
     return { key, name, needed, ...result };
   }));
   return { ready: items.every((i) => !i.needed || i.state === 'ok' || i.state === 'aviso'), items, at: new Date().toISOString() };

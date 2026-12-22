@@ -5,6 +5,7 @@
  */
 const OFFSET = Number(process.env.E2E_OFFSET) || 0;
 process.env.ANTHROPIC_API_KEY = 'chave-de-teste';
+process.env.LKS_AI_CONTROL = 'memoria'; /* o controle no banco é testado em tests/plataforma/ia.test.js */
 process.env.ANTHROPIC_API_URL = `http://localhost:${4210 + OFFSET}/v1/messages`;
 process.env.PEXELS_API_KEY = 'chave-pexels';
 process.env.PEXELS_API_URL = `http://localhost:${4210 + OFFSET}/v1/search`;

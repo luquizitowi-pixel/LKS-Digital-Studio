@@ -1,9 +1,8 @@
 'use strict';
 /**
  * Utilitários de segurança compartilhados pelas funções serverless.
- * Observação: o controle de requisições em memória é "melhor esforço" em
- * ambientes serverless (cada instância tem sua própria memória). Para limites
- * rígidos, use também o firewall/rate limiting da hospedagem.
+ * rateLimit() vale só para uma instância: é a primeira peneira, barata, que poupa o banco de rajadas.
+ * O limite de verdade da IA está no banco: veja controle.js.
  */
 
 const crypto = require('crypto');
@@ -27,16 +26,21 @@ function normalizeIp(value) {
 }
 
 /**
- * IP do visitante. Os dois primeiros cabeçalhos são definidos pela borda da
- * Vercel. Em X-Forwarded-For vale o ÚLTIMO endereço (o que o proxy anexou);
- * os anteriores podem ser forjados pelo cliente.
+ * Quem está na frente deste servidor. É escolha de quem instala, nunca do pedido: só o cabeçalho que a própria
+ * borda escreve (e sobrescreve, se o visitante mandar um igual) diz o endereço dele.
+ *   vercel      a borda da Vercel escreve estes três; em X-Forwarded-For vale o ÚLTIMO endereço
+ *   cloudflare  a borda da Cloudflare escreve CF-Connecting-IP; os da Vercel ali seriam forjados e são ignorados
+ *   nenhum      sem borda conhecida: vale o endereço da conexão
  */
+const PROXIES = { vercel: ['x-vercel-forwarded-for', 'x-real-ip', 'x-forwarded-for'], cloudflare: ['cf-connecting-ip'], nenhum: [] };
+function proxy() {
+  const name = String(process.env.LKS_PROXY || 'vercel').trim();
+  return Object.prototype.hasOwnProperty.call(PROXIES, name) ? name : 'nenhum';
+}
 function clientIp(req) {
-  const h = req.headers;
-  const candidates = [
-    h['x-vercel-forwarded-for'], h['x-real-ip'], h['x-forwarded-for'],
-    req.socket && req.socket.remoteAddress,
-  ];
+  const name = proxy(), candidates = PROXIES[name].map((h) => req.headers[h]);
+  /* na Cloudflare não existe conexão direta: sem o cabeçalho dela, todos dividem o mesmo limite */
+  if (name !== 'cloudflare') candidates.push(req.socket && req.socket.remoteAddress);
   for (const c of candidates) {
     const ip = normalizeIp(String(c || '').split(',').pop());
     if (ip) return ip;
@@ -101,8 +105,11 @@ function isJson(req) {
   return String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() === 'application/json';
 }
 
+/** O tamanho declarado é conferido pelo servidor HTTP. Sem ele (envio em pedaços), mede o que chegou. */
 function bodyTooLarge(req, max = MAX_BODY_BYTES) {
-  return Number(req.headers['content-length']) > max;
+  const declared = req.headers['content-length'];
+  if (declared !== undefined) return !(Number(declared) <= max);
+  try { return req.body !== undefined && Buffer.byteLength(typeof req.body === 'string' ? req.body : JSON.stringify(req.body)) > max; } catch (_) { return false; }
 }
 
 function readJsonBody(req) {
@@ -123,10 +130,18 @@ function clean(text) {
     .trim();
 }
 
-/** Chave de assinatura do chat; sem segredo próprio, deriva da chave da API (HMAC é irreversível). */
-function signingKey() {
-  const secret = process.env.CHAT_SIGNING_SECRET || process.env.ANTHROPIC_API_KEY || '';
-  return crypto.createHmac('sha256', secret).update('lks-chat-historico-v1').digest();
+/** Segredo das assinaturas; sem um próprio, deriva de uma chave que já é secreta (HMAC é irreversível). */
+const PROCESS_SECRET = crypto.randomBytes(32).toString('hex');
+const signingSecret = () => process.env.CHAT_SIGNING_SECRET || process.env.ANTHROPIC_API_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || PROCESS_SECRET;
+const signingKey = () => crypto.createHmac('sha256', signingSecret()).update('lks-chat-historico-v1').digest();
+/** Assinatura para um uso só: a de um assunto nunca vale para outro. */
+function sign(subject, value) {
+  const key = crypto.createHmac('sha256', signingSecret()).update(`lks-${subject}-v1`).digest();
+  return crypto.createHmac('sha256', key).update(value).digest('base64url');
+}
+function sameSign(sent, subject, value) {
+  const a = Buffer.from(String(sent)), b = Buffer.from(sign(subject, value));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 /** Assina a resposta da IA junto com o assistente e a pergunta que a originou. */
@@ -143,6 +158,6 @@ function validReply(assistant, question, reply, sig) {
 }
 
 module.exports = {
-  clientIp, rateLimit, resetRateLimits, setCommonHeaders, sendError,
+  proxy, clientIp, sign, sameSign, rateLimit, resetRateLimits, setCommonHeaders, sendError,
   originAllowed, isJson, bodyTooLarge, readJsonBody, clean, signReply, validReply,
 };

@@ -39,7 +39,7 @@ module.exports = D.route({
   GET: {
     eu: async (_, user) => ({ papel: user.role, pode: CAN[user.role] }),
     /* Testa cada serviço de verdade. A IA responde uma frase curta, que custa menos de um centavo. */
-    pronto: async (_, user) => { await D.limit(`pronto:${user.id}`, 30, 3600); return diagnose(); },
+    pronto: async (_, user) => { await D.limit(`pronto:${user.id}`, 30, 3600); return diagnose(user.id); },
     equipe: async () => ({ equipe: await D.rpc('lks_team') }),
     resumo: async () => {
       const month = new Date().toISOString().slice(0, 8) + '01';

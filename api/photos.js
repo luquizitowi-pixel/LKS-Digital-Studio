@@ -5,6 +5,7 @@
  * ou em caso de falha devolve null: o site continua com as ilustrações.
  */
 const S = require('./_lib/security');
+const control = require('./_lib/controle');
 
 const MAX_QUERIES = 24;
 const TIMEOUT_MS = 8000;
@@ -71,6 +72,9 @@ module.exports = async function handler(req, res) {
   }
 
   const key = process.env.PEXELS_API_KEY;
+  if (key && !(await control.allowed(req, 'fotos', [{ max: 20, seconds: 3600 }, { max: 80, seconds: 86400 }]))) {
+    return S.sendError(res, 429, 'rate_limited', 'Muitas buscas em pouco tempo.', { retryAfter: 3600 });
+  }
   if (!key) return res.status(200).json({ photos: queries.map(() => null) });
 
   const terms = queries.map((q) => q.toLowerCase().trim());

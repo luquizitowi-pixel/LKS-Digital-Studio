@@ -1,55 +1,36 @@
 'use strict';
 /** Chamada única à API da Anthropic, usada por todas as funções de IA da LKS. */
 
-const DEFAULT_MODEL = 'claude-haiku-5-5';
-/* Modelos antigos recusam o nível de esforço. */
-const NO_EFFORT = /claude-(3|haiku-4|sonnet-4-5|sonnet-4-2|opus-4-[012])/;
-/* US$ por milhão de tokens [entrada, saída]. Modelo fora da lista conta pelo preço mais alto dela. */
-const PRICES = [[/haiku-5/, 0.1, 0.5], [/haiku/, 1, 5], [/sonnet-5/, 2, 10], [/opus-5/, 5, 25], [/./, 10, 50]];
-const DEFAULT_DAILY_USD = 1;
+const { DEFAULT_MODEL, NO_EFFORT, OPERATIONS, MAX_INPUT_TOKENS, cost, estimate } = require('./ia-config');
+const C = require('./controle');
+
 const RETRY = new Set([408, 429, 500, 502, 503, 504, 529]);
-
-/* Gasto do dia nesta instância. É uma trava de segurança; a garantia final é o crédito pré-pago da Anthropic. */
-const spent = { day: '', usd: 0, calls: 0 };
-function today() {
-  const day = new Date().toISOString().slice(0, 10);
-  if (spent.day !== day) Object.assign(spent, { day, usd: 0, calls: 0 });
-  return spent;
-}
-function dailyLimit() {
-  const n = Number(process.env.LKS_AI_DAILY_USD);
-  return process.env.LKS_AI_DAILY_USD && Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_USD;
-}
-function cost(model, input, output) {
-  const [, i, o] = PRICES.find((p) => p[0].test(model));
-  // Haiku 5.5 cobra 5 vezes mais quando o pedido passa de 100 mil tokens.
-  const factor = /haiku-5/.test(model) && input > 100000 ? 5 : 1;
-  return ((input * i + output * o) / 1e6) * factor;
-}
-
+/* A conexão nem abriu: o pedido não chegou à Anthropic e não pode ser cobrado. */
+const UNSENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * O modelo pensa antes de escrever, e esse raciocínio conta dentro de maxTokens:
- * o limite precisa ter folga além do tamanho da resposta.
- * Falha passageira do provedor é tentada mais uma vez, se couber no tempo.
- * Devolve { ok, status, reason, text, stop, usage }. reason: limit | account | busy | error.
+ * kind: a operação em ia-config.js, que define o tamanho e o tempo. op: o pedido aberto por controle.run(); sem ele nada é chamado.
+ * O modelo pensa antes de escrever, e esse raciocínio conta dentro de maxTokens: o limite precisa ter folga além do tamanho da resposta.
+ * Cada tentativa é reservada no orçamento antes e acertada depois. Falha passageira é tentada mais uma vez, se couber no tempo.
+ * Devolve { ok, status, reason, limit, text, stop, usage }. reason: limit | account | busy | error.
  * Falha de rede ou tempo esgotado lança erro.
  */
-async function askAI({ model, system, messages, maxTokens, effort = 'low', timeoutMs, label = 'ia' }) {
-  const fail = (status, reason) => ({ ok: false, status, reason, text: '', stop: null, usage: null });
-  if (today().usd >= dailyLimit()) {
-    console.error('[ia] limite diário de gasto atingido (LKS_AI_DAILY_USD)');
-    return fail(0, 'limit');
-  }
-  const chosen = model || process.env.LKS_AI_MODEL || DEFAULT_MODEL;
-  const body = { model: chosen, max_tokens: maxTokens, system, messages };
+async function askAI({ op, kind, model, system, messages, maxTokens, effort = 'low', timeoutMs }) {
+  const spec = OPERATIONS[kind], fail = (status, reason, limit) => ({ ok: false, status, reason, limit, text: '', stop: null, usage: null });
+  const chosen = model || process.env.LKS_AI_MODEL || DEFAULT_MODEL, room = Math.min(maxTokens || spec.maxTokens, spec.maxTokens);
+  const body = { model: chosen, max_tokens: room, system, messages };
   if (!NO_EFFORT.test(chosen)) body.output_config = { effort };
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + Math.min(timeoutMs || spec.timeoutMs, spec.timeoutMs), guess = estimate(system, messages);
+  if (guess > MAX_INPUT_TOKENS) { console.error('[ia] pedido grande demais:', spec.label, guess); return fail(0, 'error'); }
 
   for (let attempt = 1; ; attempt++) {
+    const held = await C.reserve(op, { label: spec.label, model: chosen, usd: cost(chosen, guess, room) });
+    if (held.state !== 'ok') { console.error('[ia] chamada não feita:', held.state); return fail(0, 'limit', held.state); }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.max(1, deadline - Date.now()));
+    let settled = false;
+    const settle = (...args) => { settled = true; return C.settle(held.call, ...args); };
     try {
       const res = await fetch(process.env.ANTHROPIC_API_URL || 'https://api.anthropic.com/v1/messages', {
         method: 'POST',
@@ -63,6 +44,7 @@ async function askAI({ model, system, messages, maxTokens, effort = 'low', timeo
       });
       if (!res.ok) {
         const detail = await res.json().catch(() => null);
+        await settle('recusada', { http: res.status }); /* resposta de erro não é cobrada */
         const error = (detail && detail.error) || {};
         // Só o tipo do erro vai para o registro, nunca a chave nem a conversa.
         console.error('[ia] erro do provedor, status', res.status, typeof error.type === 'string' ? error.type : '');
@@ -75,23 +57,21 @@ async function askAI({ model, system, messages, maxTokens, effort = 'low', timeo
         if (attempt === 1 && RETRY.has(res.status) && Date.now() + pause + 5000 < deadline) { await wait(pause); continue; }
         return fail(res.status, res.status === 429 || res.status === 529 ? 'busy' : 'error');
       }
-      const data = await res.json();
-      const u = data.usage || {};
-      const input = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
-      const usage = { input, output: u.output_tokens || 0, usd: cost(chosen, input, u.output_tokens || 0) };
-      const total = today();
-      total.usd += usage.usd; total.calls += 1;
-      if (process.env.LKS_AI_LOG !== '0' && data.usage) {
-        console.log(`[ia] ${label}: ${usage.input} tokens de entrada, ${usage.output} de saída, US$ ${usage.usd.toFixed(5)}; hoje US$ ${total.usd.toFixed(4)} em ${total.calls} chamadas`);
+      const data = await res.json(), u = data.usage;
+      let usage = null;
+      if (u && Number.isFinite(u.input_tokens) && Number.isFinite(u.output_tokens)) {
+        const input = u.input_tokens + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+        usage = { input, output: u.output_tokens, usd: cost(chosen, input, u.output_tokens) };
       }
+      await settle('concluida', { ...usage, http: 200 }); /* sem tokens informados, fica a estimativa */
+      if (process.env.LKS_AI_LOG !== '0' && usage) console.log(`[ia] ${spec.label}: ${usage.input} tokens de entrada, ${usage.output} de saída, US$ ${usage.usd.toFixed(5)}`);
       // A resposta pode começar com blocos de raciocínio: lê só os de texto.
       const text = (Array.isArray(data.content) ? data.content : [])
         .filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join('\n').trim();
-      if (data.usage && process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        await require('./plataforma').rpc('lks_put_ai', { p_label: label, p_input: usage.input, p_output: usage.output, p_usd: usage.usd }).catch(() => { /* a medição nunca atrapalha a resposta */ });
-      }
       return { ok: true, status: 200, reason: null, text: data.stop_reason === 'refusal' ? '' : text, stop: data.stop_reason || null, usage };
     } catch (err) {
+      /* Sem resposta não dá para saber se foi cobrado: conta pela estimativa. */
+      if (!settled) await settle(UNSENT.has(err && err.cause && err.cause.code) ? 'recusada' : 'sem_resposta');
       const network = !err || err.name !== 'AbortError';
       if (network && attempt === 1 && Date.now() + 6000 < deadline) { await wait(500); continue; }
       throw err;
@@ -103,7 +83,7 @@ async function askAI({ model, system, messages, maxTokens, effort = 'low', timeo
 
 /** Mensagem para o cliente conforme o motivo da falha: [status, código, texto]. */
 function failure(answer, action) {
-  if (answer.reason === 'limit') return [503, 'daily_limit', 'A IA chegou ao limite de uso de hoje. Tente de novo amanhã ou fale com a LKS pelo formulário de contato.'];
+  if (answer.reason === 'limit') return C.refusal(answer.limit);
   if (answer.reason === 'account') return [503, 'ai_unavailable', 'A IA está fora do ar no momento. Seu projeto continua guardado. Fale com a LKS pelo formulário de contato.'];
   if (answer.reason === 'busy') return [502, 'upstream_busy', 'A IA está com muitos pedidos agora. Tente de novo em instantes.'];
   return [502, 'upstream_error', `Não foi possível ${action} agora. Tente novamente.`];
@@ -119,4 +99,4 @@ function readJson(text) {
   try { return JSON.parse(raw.replace(/,\s*([}\]])/g, '$1')); } catch (_) { return null; }
 }
 
-module.exports = { askAI, readJson, failure, cost, spent, DEFAULT_MODEL };
+module.exports = { askAI, readJson, failure, cost, spent: C.spent, DEFAULT_MODEL };

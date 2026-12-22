@@ -12,6 +12,7 @@ const S = require('./_lib/security');
 const D = require('./_lib/design');
 const P = require('../js/site-projeto');
 const { askAI, readJson, failure } = require('./_lib/ia');
+const control = require('./_lib/controle');
 const { detectSegment, suits, plain } = require('./_lib/segments');
 
 const MAX_PROMPT = 40000; // pedidos maiores chegam já resumidos por /api/conversa
@@ -293,16 +294,19 @@ const EDIT_SYSTEM = [
 ].join('\n');
 
 /** Etapa "edit": mudanças em um site pronto. O navegador aplica e pode desfazer. */
-async function edit(res, body) {
+async function edit(req, res, body) {
   const request = text(body.request, 12000);
   const project = P.clean(body.project);
   if (!request || !project) return S.sendError(res, 400, 'invalid_edit', 'Escreva o que você quer mudar no site.');
   if (!process.env.ANTHROPIC_API_KEY) return S.sendError(res, 503, 'not_configured', 'A edição por IA ainda não está configurada.');
   const wrote = text(body.said, 16000);
   const said = `${request}\n${wrote || ''}`;
+  return control.run(req, res, 'edicao', body, (op, reply) => change(op, reply, { request, project, wrote, said }));
+}
+async function change(op, res, { request, project, wrote, said }) {
   try {
     const answer = await askAI({
-      label: 'edição', model: process.env.LKS_BUILDER_MODEL, maxTokens: 7000, timeoutMs: TIMEOUT_MS, system: EDIT_SYSTEM,
+      op, kind: 'edicao', model: process.env.LKS_BUILDER_MODEL, system: EDIT_SYSTEM,
       messages: [{ role: 'user', content: `Ficha do site:\n${JSON.stringify(P.outline(project))}\n\nPedido do cliente:\n${said}` }],
     });
     if (!answer.ok) return S.sendError(res, ...failure(answer, 'mudar o site'));
@@ -360,7 +364,7 @@ module.exports = async function handler(req, res) {
     return S.sendError(res, 400, 'invalid_body', 'Corpo da requisição inválido.');
   }
 
-  if (editing) return edit(res, body);
+  if (editing) return edit(req, res, body);
 
   const prompt = typeof body.prompt === 'string' ? S.clean(body.prompt) : '';
 
@@ -417,12 +421,17 @@ module.exports = async function handler(req, res) {
     notes.length ? `O que há nos arquivos enviados pelo cliente:\n${notes.map((n) => `- ${n}`).join('\n')}` : '',
   ].filter(Boolean).join('\n\n');
 
+  const kind = askQuestions ? 'perguntas' : 'site';
+  return control.run(req, res, kind, body, (op, reply) => create(op, reply, { kind, system, content, answers, prompt, segment, store }));
+};
+
+async function create(op, res, { kind, system, content, answers, prompt, segment, store }) {
+  const askQuestions = kind === 'perguntas';
   try {
     const started = Date.now();
     const ask = () => askAI({
-      label: askQuestions ? 'perguntas' : 'site',
+      op, kind,
       model: process.env.LKS_BUILDER_MODEL,
-      maxTokens: askQuestions ? 3000 : 12000,
       timeoutMs: TIMEOUT_MS - (Date.now() - started),
       system: askQuestions ? `${QUESTIONS_SYSTEM}${segment ? `\nRamo do negócio: ${segment.label}. Cores do ramo: ${segment.guide}` : ''}` : system,
       messages: [{ role: 'user', content }]
@@ -430,7 +439,8 @@ module.exports = async function handler(req, res) {
     let answer = await ask();
 
     if (!answer.ok) {
-      if (askQuestions) return sendQuestions(res, defaultQuestions(segment));
+      /* sem orçamento, criar o site também falharia: melhor avisar já do que pedir as respostas */
+      if (askQuestions && answer.reason !== 'limit') return sendQuestions(res, defaultQuestions(segment));
       return S.sendError(res, ...failure(answer, 'gerar o site'));
     }
 
@@ -460,4 +470,4 @@ module.exports = async function handler(req, res) {
       'A geração demorou para responder. Tente novamente.'
     );
   }
-};
+}
