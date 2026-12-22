@@ -1,0 +1,25 @@
+# Hospedagem dos sites dos clientes. Passo a passo em docs/plataforma/HOSPEDAGEM.md
+name = "lks-sites"
+main = "worker.mjs"
+compatibility_date = "2026-08-01"
+workers_dev = false
+send_metrics = false
+
+# Troque lksdigital.com.br pelo domínio cadastrado na sua conta da Cloudflare.
+# "*/*" recebe os subdomínios da LKS e também os domínios próprios dos clientes.
+[[routes]]
+pattern = "*/*"
+zone_name = "lksdigital.com.br"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "lks-sites"
+
+[vars]
+ADMIN_HOST = "hospedagem.lksdigital.com.br"
+LKS_URL = "https://www.lksdigital.com.br"
+
+[triggers]
+crons = ["* * * * *"]
+
+# Segredos: npx wrangler secret put ADMIN_TOKEN   e   npx wrangler secret put CRON_SECRET

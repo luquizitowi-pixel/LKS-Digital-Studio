@@ -1,0 +1,12 @@
+{
+  "name": "lks-hospedagem",
+  "private": true,
+  "description": "Worker que hospeda os sites dos clientes. Só é usado para publicar o Worker e nos testes.",
+  "scripts": {
+    "publicar": "wrangler deploy"
+  },
+  "devDependencies": {
+    "miniflare": "^4.20260730.0",
+    "wrangler": "^4.176.2"
+  }
+}

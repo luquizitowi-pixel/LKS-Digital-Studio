@@ -13,3 +13,6 @@ node_modules
 planos/
 payload/
 __pycache__/
+
+.hospedagem-local/
+.wrangler/
