@@ -68,6 +68,9 @@
       "maxDuration": 60,
       "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**}"
     },
+    "api/pagamentos.js": {
+      "maxDuration": 30
+    },
     "api/processar.js": {
       "maxDuration": 60,
       "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**}"

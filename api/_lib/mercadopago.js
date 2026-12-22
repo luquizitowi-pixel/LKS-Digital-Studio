@@ -1,0 +1,74 @@
+'use strict';
+/**
+ * Mercado Pago, Checkout Pro: o cliente paga na página do Mercado Pago (Pix ou cartão); dados de cartão nunca passam pela LKS.
+ * Um aviso recebido nunca libera nada sozinho: o pagamento é sempre consultado direto no provedor.
+ */
+const crypto = require('crypto');
+const D = require('./plataforma');
+
+const configured = () => Boolean(D.env('MP_ACCESS_TOKEN') && D.env('MP_WEBHOOK_SECRET') && D.env('LKS_PUBLIC_URL'));
+const base = () => (D.env('MP_API_URL') || 'https://api.mercadopago.com').replace(/\/$/, ''); /* outro endereço só nos testes */
+
+async function call(method, path, body, key) {
+  let response;
+  try {
+    response = await fetch(base() + path, {
+      method, signal: AbortSignal.timeout(12000),
+      headers: { Authorization: `Bearer ${D.env('MP_ACCESS_TOKEN')}`, ...(body ? { 'Content-Type': 'application/json' } : {}), ...(key ? { 'X-Idempotency-Key': key } : {}) },
+      body: body && JSON.stringify(body),
+    });
+  } catch (_) { throw new D.AppError('payment_down'); }
+  if (response.status === 404) return null;
+  if (!response.ok) { console.error('mercado pago', response.status, path.split('?')[0].replace(/\d{5,}/g, 'N')); throw new D.AppError('payment_down'); }
+  return response.json().catch(() => { throw new D.AppError('payment_down'); });
+}
+
+async function createCheckout(order) {
+  const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, ''), back = (result) => `${home}/?pagamento=${result}&projeto=${order.project_id}#conta`;
+  const data = await call('POST', '/checkout/preferences', {
+    items: [{ id: order.kind, title: order.description, description: order.project_title, quantity: 1, currency_id: 'BRL', unit_price: order.amount_cents / 100 }],
+    external_reference: order.id,
+    notification_url: `${home}/api/pagamentos?origem=mercadopago`,
+    back_urls: { success: back('ok'), pending: back('pendente'), failure: back('falhou') },
+    ...(home.startsWith('https:') ? { auto_return: 'approved' } : {}),
+    payment_methods: { excluded_payment_types: [{ id: 'ticket' }, { id: 'atm' }] },
+    expires: true, expiration_date_to: new Date(order.expires_at).toISOString(), date_of_expiration: new Date(order.expires_at).toISOString(),
+    statement_descriptor: 'LKS DIGITAL',
+  }, order.id);
+  const url = data && data.init_point;
+  let host = '';
+  try { host = new URL(url).hostname; } catch (_) { /* resposta sem endereço */ }
+  /* o cliente só é levado para a página do próprio provedor */
+  if (!data || !data.id || !(/(^|\.)mercadopago\.com(\.br)?$/.test(host) || (D.env('MP_API_URL') && host === new URL(base()).hostname))) throw new D.AppError('payment_down');
+  return { id: String(data.id), url };
+}
+
+const STATUS = {
+  approved: 'aprovado', pending: 'pendente', in_process: 'pendente', in_mediation: 'pendente', authorized: 'pendente',
+  rejected: 'recusado', cancelled: 'cancelado', refunded: 'estornado', charged_back: 'contestado',
+};
+const cents = (v) => Math.round(Number(v || 0) * 100);
+/** Só o que a LKS precisa. Nada de dados pessoais ou do cartão. */
+function readPayment(p) {
+  if (!p || !p.id || !STATUS[p.status] || !D.isId(p.external_reference) || p.currency_id !== 'BRL') return null;
+  const status = p.status === 'cancelled' && p.status_detail === 'expired' ? 'expirado' : STATUS[p.status];
+  return { order: p.external_reference, id: String(p.id), status, amount: cents(p.transaction_amount), refunded: cents(p.transaction_amount_refunded), method: String(p.payment_type_id || p.payment_method_id || ''), detail: String(p.status_detail || '') };
+}
+const getPayment = async (id) => readPayment(await call('GET', `/v1/payments/${encodeURIComponent(id)}`));
+async function findPayments(order) {
+  const data = await call('GET', `/v1/payments/search?external_reference=${order}&sort=date_created&criteria=asc&limit=30`);
+  return ((data && data.results) || []).map(readPayment).filter((p) => p && p.order === order);
+}
+const apply = (p) => D.rpc('lks_apply_payment', { p_order: p.order, p_payment: p.id, p_status: p.status, p_amount: p.amount, p_refunded: p.refunded, p_method: p.method, p_detail: p.detail });
+
+/** x-signature: ts=...,v1=... O manifesto omite o que não veio. ts pode chegar em segundos ou milissegundos. */
+function validSignature({ signature, requestId, dataId, now = Date.now() }) {
+  const parts = Object.fromEntries(String(signature || '').split(',').map((x) => x.split('=').map((v) => v.trim())).filter((x) => x.length === 2));
+  if (!/^\d{9,14}$/.test(parts.ts || '') || !/^[0-9a-f]{64}$/i.test(parts.v1 || '')) return false;
+  const time = Number(parts.ts) < 1e11 ? Number(parts.ts) * 1000 : Number(parts.ts);
+  if (Math.abs(now - time) > 15 * 60 * 1000) return false;
+  const manifest = `${dataId ? `id:${String(dataId).toLowerCase()};` : ''}${requestId ? `request-id:${requestId};` : ''}ts:${parts.ts};`;
+  const sum = crypto.createHmac('sha256', D.env('MP_WEBHOOK_SECRET')).update(manifest).digest();
+  return crypto.timingSafeEqual(sum, Buffer.from(parts.v1, 'hex'));
+}
+module.exports = { configured, createCheckout, getPayment, findPayments, apply, validSignature, readPayment };

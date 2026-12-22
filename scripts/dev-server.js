@@ -19,7 +19,7 @@ const MIME = {
 const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const globalHeaders = (vercelCfg.headers.find((h) => h.source === '/(.*)') || { headers: [] }).headers;
 const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js', '/api/builder': '../api/builder.js', '/api/photos': '../api/photos.js', '/api/conversa': '../api/conversa.js', '/api/auth': '../api/auth.js',
-  '/api/projetos': '../api/projetos.js', '/api/publicacao': '../api/publicacao.js', '/api/processar': '../api/processar.js' };
+  '/api/projetos': '../api/projetos.js', '/api/publicacao': '../api/publicacao.js', '/api/pagamentos': '../api/pagamentos.js', '/api/processar': '../api/processar.js' };
 
 function start(port = 3000) {
   const server = http.createServer(async (req, res) => {

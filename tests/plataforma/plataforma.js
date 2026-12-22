@@ -6,6 +6,7 @@ const http = require('http');
 const path = require('path');
 const zlib = require('zlib');
 const { start: startDb, freePort } = require('./ambiente');
+const mercado = require('./mercadopago-simulado');
 const ROOT = path.join(__dirname, '../..');
 const TOKEN = 'token-da-hospedagem-de-teste', CRON = 'segredo-da-fila-de-teste', DOMAIN = 'sites.localhost';
 
@@ -40,10 +41,13 @@ async function start({ env = {} } = {}) {
   });
   await new Promise((r) => { front.listen(hosting, '127.0.0.1', r); });
   stops.push(async () => { front.closeAllConnections(); front.close(); await mf.dispose(); });
+  const mp = await mercado.start();
+  stops.push(mp.stop);
   const port = await freePort();
   Object.assign(process.env, {
     SUPABASE_URL: db.url, SUPABASE_ANON_KEY: db.anon, SUPABASE_SERVICE_ROLE_KEY: db.service, LKS_HOSTING_URL: `http://127.0.0.1:${hosting}`, LKS_HOSTING_TOKEN: TOKEN,
-    LKS_SITES_DOMAIN: DOMAIN, LKS_SITES_URL: `http://{host}:${hosting}`, LKS_SITES_RESOLVE: '127.0.0.1', LKS_CRON_SECRET: CRON, LKS_PUBLIC_URL: `http://localhost:${port}`, LKS_CHECK_MS: '9000', ...env,
+    LKS_SITES_DOMAIN: DOMAIN, LKS_SITES_URL: `http://{host}:${hosting}`, LKS_SITES_RESOLVE: '127.0.0.1', LKS_CRON_SECRET: CRON, LKS_PUBLIC_URL: `http://localhost:${port}`, LKS_CHECK_MS: '9000',
+    MP_API_URL: mp.url, MP_ACCESS_TOKEN: mp.TOKEN, MP_WEBHOOK_SECRET: mp.SECRET, ...env,
   });
   const server = await require('../../scripts/dev-server').start(port);
   stops.push(() => new Promise((r) => { server.closeAllConnections(); server.close(r); }));
@@ -61,9 +65,13 @@ async function start({ env = {} } = {}) {
     http.get({ host: '127.0.0.1', port: hosting, path: where, agent: false, headers: { Host: `${host}:${hosting}` } }, (res) => { const p = []; res.on('data', (c) => p.push(c)).on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(p).toString() })); }).on('error', reject);
   });
   return {
-    db, api, visit, fault, port, hosting, DOMAIN, CRON, mf,
+    db, api, visit, fault, mp, port, hosting, DOMAIN, CRON, mf,
     host: (slug) => `${slug}.${DOMAIN}`,
     queue: async (secret = CRON) => { const r = await fetch(`http://localhost:${port}/api/processar`, { method: 'POST', headers: { Authorization: `Bearer ${secret}` } }); return { status: r.status, json: await r.json() }; },
+    notify: async (id, options = {}) => {
+      const r = await fetch(`http://localhost:${port}/api/pagamentos?origem=mercadopago&data.id=${id}&type=${options.type || 'payment'}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...mp.headers(id, options), ...(options.headers || {}) }, body: JSON.stringify({ type: 'payment', data: { id } }) });
+      return { status: r.status, json: await r.json() };
+    },
     /* Atalho só dos testes do motor: marca o plano como pago direto no banco */
     pay: (id, plan = 'mensal') => db.sql(`update public.lks_sites set status = case when status in ('nao_publicado','aguardando_pagamento') then 'pago' else status end, plan='${plan}', setup_paid_at=now(), paid_until=now()+interval '1 month' where project_id='${id}'`),
     site: (id) => db.one(`select * from public.lks_sites where project_id='${id}'`),

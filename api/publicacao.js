@@ -2,6 +2,7 @@
 /** Publicação: endereço, situação, publicar, acompanhar, cancelar, tirar do ar e voltar versão. */
 const D = require('./_lib/plataforma');
 const M = require('./_lib/publicacao');
+const MP = require('./_lib/mercadopago');
 
 const MESSAGES = {
   suspended: [409, 'Este site está suspenso. Fale com a LKS para reativar.'],
@@ -31,7 +32,7 @@ async function situation(id, user) {
     deployments, versions,
   };
 }
-const config = () => ({ enabled: D.configured(), domain: D.env('LKS_SITES_DOMAIN') || null });
+const config = () => ({ enabled: D.configured(), payments: MP.configured(), domain: D.env('LKS_SITES_DOMAIN') || null });
 
 module.exports = D.route({
   GET: {

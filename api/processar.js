@@ -4,8 +4,12 @@ const S = require('./_lib/security');
 const D = require('./_lib/plataforma');
 const M = require('./_lib/publicacao');
 const H = require('./_lib/hospedagem');
+const MP = require('./_lib/mercadopago');
 
+const grace = () => { const n = D.env('LKS_GRACE_DAYS'); return /^\d{1,2}$/.test(n) ? Number(n) : 7; };
 const STEPS = [
+  ['pagamentos', async () => { if (MP.configured()) await require('./pagamentos').check(); }],
+  ['vencimentos', async () => { for (const id of await D.rpc('lks_due', { p_grace_days: grace() })) await M.syncSite(id); }],
   ['sincronizar', async () => { for (const id of await D.rpc('lks_unsynced')) await M.syncSite(id); }],
   ['publicar', async (until) => { while (Date.now() < until && await M.next()) { /* próximo da fila */ } }],
   ['limpar', async () => {
