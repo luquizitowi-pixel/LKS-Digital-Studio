@@ -22,11 +22,14 @@
     footer: ['Rodapé', { simple: 'Simples', columns: 'Colunas', band: 'Faixa colorida' }],
     motion: ['Animação', { rise: 'Subir', soft: 'Aparecer', zoom: 'Aproximar', slide: 'Deslizar', still: 'Sem animação' }],
     space: ['Espaço', { compact: 'Compacto', regular: 'Normal', airy: 'Amplo' }],
+    divider: ['Divisa entre as seções', { straight: 'Reta', wave: 'Onda', curve: 'Curva', slant: 'Diagonal', zigzag: 'Zigue-zague' }],
+    align: ['Títulos das seções', { left: 'À esquerda', center: 'No centro' }],
+    size: ['Tamanho das letras', { small: 'Títulos discretos', regular: 'Normal', large: 'Letras grandes' }],
   };
   const OPTIONS = {};
   Object.keys(GROUPS).forEach((k) => { OPTIONS[k] = Object.keys(GROUPS[k][1]); });
   /* Sites criados antes destas opções existirem continuam iguais. */
-  const OLD = { images: 'natural', backdrop: 'plain', footer: 'simple', motion: 'rise', space: 'regular' };
+  const OLD = { images: 'natural', backdrop: 'plain', footer: 'simple', motion: 'rise', space: 'regular', divider: 'straight', align: 'left', size: 'regular' };
 
   const TONES = ['base', 'surface', 'primary', 'gradient'];
   const TONE_NAMES = { base: 'Fundo do site', surface: 'Tom suave', primary: 'Cor principal', gradient: 'Degradê' };
@@ -38,6 +41,9 @@
     gallery: ['mosaic', 'strip', 'grid'],
     prices: ['table', 'cards'],
     testimonials: ['grid', 'large'],
+    team: ['grid', 'rows'],
+    video: ['centered', 'split'],
+    place: ['panel', 'split', 'centered'],
     faq: ['split', 'grid'],
     form: ['split', 'card'],
     contact: ['split', 'card', 'centered'],
@@ -54,13 +60,16 @@
     gallery: ['Galeria', 'Galeria', 'Veja nosso trabalho em fotos.'],
     prices: ['Tabela de preços', 'Preços', 'Confira os valores.'],
     testimonials: ['Depoimentos', 'O que dizem nossos clientes', 'Opiniões de quem já conhece.'],
+    team: ['Equipe', 'Nossa equipe', 'Conheça quem vai atender você.'],
+    video: ['Vídeo', 'Veja em vídeo', 'Assista e conheça melhor o nosso trabalho.'],
+    place: ['Como chegar', 'Onde estamos', 'Venha nos visitar.'],
     faq: ['Perguntas frequentes', 'Dúvidas frequentes', 'Respostas para o que mais perguntam.'],
     form: ['Formulário', 'Fale com a gente', 'Preencha e envie. A mensagem chega direto para nós.'],
     contact: ['Contato', 'Contato', 'Fale com a gente por um destes canais.'],
     cta: ['Chamada final', 'Vamos conversar?', 'Entre em contato e tire suas dúvidas.'],
   };
   const FIELDS = ['Nome', 'Telefone', 'E-mail', 'Data desejada', 'Assunto', 'Mensagem'];
-  const MAX = { sections: 14, items: 12, pages: 6 };
+  const MAX = { sections: 16, items: 12, pages: 6 };
 
   /* Paletas: principal, secundária, destaque, fundo, superfície. Nenhuma é padrão. */
   const PALETTES = [
@@ -219,6 +228,8 @@
 
 
   /* Estilos prontos: mudam cores, letras, formas e composição de uma vez. O texto do cliente fica. */
+  const CUTS = { atelier: 'curve', tropical: 'wave', foco: 'slant', ringue: 'zigzag', serenidade: 'curve', recreio: 'wave', patinhas: 'wave', jardim: 'curve', horizonte: 'wave', orbita: 'curve', circuito: 'slant', lancamento: 'curve', manifesto: 'zigzag' };
+  const CENTERED = ['atelier', 'bistro', 'joia', 'jardim', 'recreio', 'orbita', 'lancamento'];
   const LOOKS = [
     /* chave, nome, paleta, estilo, letras, abertura, menu, botões, cartões, cantos, desenho, rodapé, fundo, fotos, animação, espaço, tons, ramos */
     ['forno', 'Forno a lenha', 'café com creme', 'organic', 'fraunces', 'overlap', 'left', 'pill', 'flat', 'round', 'leaves', 'columns', 'plain', 'natural', 'rise', 'regular', 'base surface primary', 'padaria cafeteria restaurante confeitaria'],
@@ -248,7 +259,7 @@
     ['manifesto', 'Manifesto', 'concreto com amarelo-ácido', 'creative', 'archivo', 'poster', 'minimal', 'shadow', 'bordered', 'sharp', 'blocks', 'band', 'striped', 'mono', 'slide', 'compact', 'base primary surface', 'moda tecnologia'],
     ['essencial', 'Essencial', 'branco com cinza metálico', 'minimalist', 'inter', 'centered', 'left', 'soft', 'flat', 'soft', 'rings', 'simple', 'plain', 'natural', 'soft', 'airy', 'base surface', 'juridico saude tecnologia'],
   ].map((l) => {
-    const design = { style: l[3] };
+    const design = { style: l[3], divider: CUTS[l[0]] || 'straight', align: CENTERED.includes(l[0]) ? 'center' : 'left', size: 'regular' };
     ['type', 'hero', 'header', 'buttons', 'cards', 'corners', 'motif', 'footer', 'backdrop', 'images', 'motion', 'space'].forEach((k, i) => { design[k] = l[4 + i]; });
     return { key: l[0], name: l[1], palette: PALETTES.find((p) => p[0] === l[2]), design, tones: l[16].split(' '), segments: l[17].split(' ') };
   });
@@ -294,8 +305,24 @@
     put('instagram', /^[\w.]{2,30}$/.test(insta) ? insta : '');
     const email = str(c.email, 120).toLowerCase();
     put('email', /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(email) ? email : '');
+    /* perfil escrito como @nome, nome ou endereço completo; páginas que não são perfil ficam de fora */
+    const profile = (k, host, rule) => {
+      const id = k === 'facebook' && /profile\.php\?(?:.*&)?id=(\d+)/i.exec(str(c[k], 200));
+      const name = id ? id[1] : str(c[k], 200).replace(host, '').replace(/^@/, '').replace(/[/?#].*$/, '');
+      put(k, rule.test(name) && !/^(profile\.php|channel|user|watch|shorts|playlist|c|pages|groups|share|people|video|video\w*|www\..*)$/i.test(name) ? name.toLowerCase() : '');
+    };
+    profile('facebook', /^.*(?:facebook|fb)\.com\//i, /^[\w.]{3,60}$/);
+    profile('tiktok', /^.*tiktok\.com\//i, /^[\w.]{2,24}$/);
+    profile('youtube', /^.*youtube\.com\//i, /^[\w.-]{3,40}$/);
     return out;
   }
+  /** Endereço de um vídeo do YouTube, sempre no mesmo formato. Vazio se não for um. */
+  function cleanVideo(v) {
+    const m = /^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(str(v, 300));
+    return m ? `https://www.youtube.com/watch?v=${m[1]}` : '';
+  }
+  /** O endereço leva até a porta? Só a cidade não serve para "como chegar". */
+  const exactPlace = (v) => /\d|(^|[\s,.])(r|rua|av|avenida|al|alameda|praça|pca|pça|travessa|tv|rod|rodovia|estrada|largo|viela|sítio|chácara|fazenda|quadra|km|s\/n|shopping|galeria|mercado|feira)(?=[\s,./]|$)/i.test(str(v, 200));
   function cleanSection(raw, pages) {
     if (!isObject(raw) || !Object.prototype.hasOwnProperty.call(SECTIONS, raw.type)) return null;
     const type = raw.type, s = { type, heading: str(raw.heading, 160), body: str(raw.body, 1500) };
@@ -310,6 +337,7 @@
     if (type === 'faq') s.faq = list(raw.faq, MAX.items, (v) => ({ q: str(v && v.q, 200), a: str(v && v.a, 600) })).filter((v) => v.q || v.a);
     if (type === 'prices') s.offers = list(raw.offers, 20, (v) => ({ name: str(v && v.name, 100), price: str(v && v.price, 40), note: str(v && v.note, 200) })).filter((v) => v.name || v.price);
     if (type === 'testimonials') s.quotes = list(raw.quotes, MAX.items, (v) => ({ text: str(v && v.text, 500), name: str(v && v.name, 80) })).filter((v) => v.text);
+    if (type === 'video') s.video = cleanVideo(raw.video);
     if (type === 'form') {
       s.fields = list(raw.fields, 8, (v) => str(v, 60)).filter(Boolean);
       if (!s.fields.length) s.fields = ['Nome', 'Telefone', 'Mensagem'];
@@ -353,6 +381,7 @@
       seo: { title: str(seo.title, 70), description: str(seo.description, 170) },
       cta: { label: str(cta.label, 40), link: safeLink(cta.link) },
       logo: ownPhoto(raw.logo), icon: ownPhoto(raw.icon), float: raw.float === true, note: str(raw.note, 200),
+      notice: str(raw.notice, 120), noticeLink: safeLink(raw.noticeLink),
       suggested: { key: str(tips.key, 20), label: str(tips.label, 60), palettes: list(tips.palettes, 6, (p) => p).filter((p) => Array.isArray(p) && p.length === 6 && p.slice(1).every((c) => HEX.test(c))).map((p) => [str(p[0], 40)].concat(p.slice(1))) },
     };
   }
@@ -376,7 +405,8 @@
   function applyLook(project, key, keepColors) {
     const look = LOOKS.find((l) => l.key === key);
     if (!look) return;
-    Object.assign(project.design, look.design, { label: look.name });
+    /* o tamanho das letras é conforto de leitura, não estilo: continua o que a pessoa escolheu */
+    Object.assign(project.design, look.design, { label: look.name, size: project.design.size });
     if (project.design.motifAlt === project.design.motif) project.design.motifAlt = OPTIONS.motif[(OPTIONS.motif.indexOf(project.design.motif) + 4) % OPTIONS.motif.length];
     if (!keepColors) applyPalette(project, asPalette(look.palette));
     const random = seeded(hash(key));
@@ -409,6 +439,7 @@
     const c = changes, before = project.sections.slice();
     if (c.title) project.title = c.title;
     if (c.tagline) project.tagline = c.tagline;
+    if (typeof c.notice === 'string') { project.notice = c.notice; if (!c.notice) project.noticeLink = ''; }
     if (c.contact) Object.assign(project.contact, c.contact);
     if (c.palette) applyPalette(project, c.palette);
     if (c.design) Object.assign(project.design, c.design);
@@ -447,11 +478,12 @@
     PALETTE.forEach((k) => { d.palette[k] = project.design.colors[k]; });
     Object.keys(OPTIONS).forEach((k) => { d[k] = project.design[k]; });
     return {
-      title: project.title, tagline: project.tagline, design: d, contact: project.contact,
+      title: project.title, tagline: project.tagline, notice: project.notice, design: d, contact: project.contact,
       sections: project.sections.map((s, n) => {
         const o = { n, type: s.type, heading: s.heading, body: s.body.slice(0, 600), layout: s.layout, tone: s.tone };
         if (s.items.length) o.items = s.items;
         if (s.details.some(Boolean)) o.details = s.details;
+        if (s.video) o.video = s.video;
         ['faq', 'offers', 'fields'].forEach((k) => { if (s[k] && s[k].length) o[k] = s[k]; });
         return o;
       }),
@@ -479,7 +511,10 @@
     else if (!p.contact.whatsapp) tip('Com o WhatsApp, o botão principal abre a conversa direto.', 'contato');
     if (has('form') && !p.contact.whatsapp && !p.contact.email) tip('O formulário precisa de um WhatsApp ou e-mail para enviar as mensagens.', 'contato', true);
     if (on.some((s) => s.type === 'form' && s.fields.some(sensitive))) tip('Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo para poder publicar.', 'secoes', true);
-    [['faq', 'faq', 'perguntas'], ['prices', 'offers', 'preços'], ['testimonials', 'quotes', 'depoimentos'], ['catalog', 'items', 'itens'], ['gallery', 'items', 'fotos'], ['features', 'items', 'itens'], ['steps', 'items', 'etapas']].forEach((r) => {
+    if (on.some((s) => s.type === 'video' && !s.video)) tip('Cole o link do YouTube na seção Vídeo. Sem ele, a seção não aparece no site.', 'secoes', true);
+    if (has('place') && !p.contact.address) tip('A seção Como chegar precisa do seu endereço. Sem ele, ela não aparece no site.', 'contato', true);
+    else if (has('place') && !exactPlace(p.contact.address)) tip('Complete o endereço com rua e número. Só com a cidade, o mapa não leva o cliente até a sua porta.', 'contato');
+    [['team', 'items', 'pessoas'], ['faq', 'faq', 'perguntas'], ['prices', 'offers', 'preços'], ['testimonials', 'quotes', 'depoimentos'], ['catalog', 'items', 'itens'], ['gallery', 'items', 'fotos'], ['features', 'items', 'itens'], ['steps', 'items', 'etapas']].forEach((r) => {
       on.filter((s) => s.type === r[0] && !(s[r[1]] || []).some((v) => v) && !s.imgs.some(Boolean)).forEach((s) => tip(`A seção "${s.heading || SECTIONS[s.type][0]}" ainda não tem ${r[2]}.`, 'secoes', true));
     });
     on.filter((s) => s.fresh && SECTIONS[s.type][2] === s.body && ['about', 'steps'].includes(s.type)).forEach((s) => tip(`Escreva o texto da seção "${s.heading}".`, 'secoes', true));
@@ -502,7 +537,7 @@
     say(!same(before.design.colors, after.design.colors), 'Cores alteradas');
     Object.keys(GROUPS).forEach((k) => {
       const [name, options] = GROUPS[k], a = before.design[k], b = after.design[k];
-      say(a !== b, `${name}: de ${options[a] || 'outro'} para ${options[b] || 'outro'}`);
+      say(a !== b && !(a === undefined && b === OLD[k]), `${name}: de ${options[a] || 'outro'} para ${options[b] || 'outro'}`);
     });
     const name = (s) => `"${short(s.heading || SECTIONS[s.type][0])}"`, left = before.sections.slice(), order = [];
     after.sections.forEach((s) => {
@@ -513,7 +548,7 @@
       const old = left.splice(i, 1)[0];
       order.push(before.sections.indexOf(old));
       if (same(old, s)) return;
-      const parts = [], photo = (v) => [v.photo, v.photos, v.img, v.stock, v.imgs, v.stocks], text = (v) => [v.heading, v.body, v.items, v.details, v.faq, v.offers, v.quotes, v.fields];
+      const parts = [], photo = (v) => [v.photo, v.photos, v.img, v.stock, v.imgs, v.stocks], text = (v) => [v.heading, v.body, v.items, v.details, v.faq, v.offers, v.quotes, v.fields, v.video];
       if (!same(text(old), text(s))) parts.push('textos');
       if (!same(photo(old), photo(s))) parts.push('fotos');
       if (old.tone !== s.tone || old.layout !== s.layout) parts.push('visual');
@@ -527,7 +562,7 @@
     say(!same(before.contact, after.contact), 'Dados de contato alterados');
     say(before.logo !== after.logo || before.icon !== after.icon, 'Logotipo ou ícone alterado');
     say(!same(before.seo, after.seo), 'Título ou descrição para buscas alterados');
-    say(!same(before.cta, after.cta) || before.float !== after.float || before.note !== after.note, 'Botões ou avisos alterados');
+    say(!same(before.cta, after.cta) || before.float !== after.float || before.note !== after.note || (before.notice || '') !== (after.notice || '') || (before.noticeLink || '') !== (after.noticeLink || ''), 'Botões ou avisos alterados');
     if (!out.length && !same(before, after)) out.push('Pequenos ajustes de visual');
     return out;
   }
@@ -535,6 +570,6 @@
   return {
     compare, GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, PALETTE,
     contrast, mix, luminance, buildColors, buildPalette, asPalette, seeded, hash,
-    clean, isAsset, photos, mapPhotos, cleanContact, cleanSection, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review, sensitive,
+    clean, isAsset, photos, mapPhotos, cleanContact, cleanSection, cleanVideo, exactPlace, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review, sensitive,
   };
 });

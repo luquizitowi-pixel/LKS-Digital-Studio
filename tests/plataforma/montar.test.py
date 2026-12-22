@@ -8,10 +8,10 @@ const P=require('./js/site-projeto'),doc=require('./api/_lib/dom'),w={LKS:{proje
 const F='lks:'+'a'.repeat(64)+'.jpg',out=[];
 const all=Object.keys(P.SECTIONS);
 P.LOOKS.forEach((l,n)=>{const p=P.clean({title:'Café & "Cia" <b>',tagline:'Pão\u00a0quente',design:{colors:{primary:'#112233',secondary:'#445566',accent:'#cc8800',background:'#ffffff',surface:'#eeeeee'},seed:n*31+7},
- contact:n%3===0?{}:n%3===1?{whatsapp:'14999998888',email:'a@b.co',address:'Rua 1',hours:'8h',instagram:'x.y',phone:'1433334444'}:{email:'a@b.co'},
- sections:all.map((t,i)=>({type:t,heading:'Título '+t+(n%2?' muito comprido para caber em uma linha só':''),body:i%2?'Texto <i>x</i>':'',items:['Um','','Três'],details:['d1','','d3'],img:i%4===0?F:null,imgs:[F,null,null],faq:[{q:'P?',a:'R'}],offers:[{name:'A',price:'R$ 1',note:'n'}],quotes:[{text:'Bom',name:'Zé'},{text:'x'}],fields:['Nome','E-mail','Data desejada','Mensagem'],page:n%4===0?i%3:0,off:i===5&&n%5===0})),
- pages:n%4===0?['Início','Dois','Três']:[],logo:n%5===1?F:null,float:n%2===0,cta:n%7===0?{label:'Ir',link:'https://x.com/a?b=1&c=2'}:{},note:'CNPJ'});
- P.applyLook(p,l.key);const r=doc.createElement('main');w.LKS.site.render(r,p,{detached:true});out.push([l.key,p,r.outerHTML]);});
+ contact:n%3===0?{}:n%3===1?{whatsapp:'14999998888',email:'a@b.co',address:'Rua 1',hours:'8h',instagram:'x.y',facebook:'fb.x',tiktok:'tk',youtube:'can-al',phone:'1433334444'}:{email:'a@b.co'},
+ sections:all.map((t,i)=>({type:t,heading:'Título '+t+(n%2?' muito comprido para caber em uma linha só':''),body:i%2?'Texto <i>x</i>':'',items:['Um','','Três'],details:['d1','','d3'],img:i%4===0?F:null,imgs:[F,null,null],faq:[{q:'P?',a:'R'}],offers:[{name:'A',price:'R$ 1',note:'n'}],quotes:[{text:'Bom',name:'Zé'},{text:'x'}],fields:['Nome','E-mail','Data desejada','Mensagem'],video:n%2?'https://youtu.be/dQw4w9WgXcQ':'',page:n%4===0?i%3:0,off:i===5&&n%5===0})),
+ pages:n%4===0?['Início','Dois','Três']:[],logo:n%5===1?F:null,float:n%2===0,cta:n%7===0?{label:'Ir',link:'https://x.com/a?b=1&c=2'}:{},note:'CNPJ',notice:n%3?'Aberto <b>hoje</b> & amanhã':'',noticeLink:n%6===1?'https://x.com/a?b=1&c=2':''});
+ P.applyLook(p,l.key);if(p.sections.length!==all.length)throw new Error('seção cortada');const r=doc.createElement('main');w.LKS.site.render(r,p,{detached:true});out.push([l.key,p,r.outerHTML]);});
 console.log(JSON.stringify(out));'''
 cases = json.loads(subprocess.run(['node', '-e', NODE], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 bad = 0

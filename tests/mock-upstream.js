@@ -36,6 +36,12 @@ function start(port = 4010) {
         if (state.mode === 'busy-once') { state.mode = 'ok'; res.statusCode = 529; return res.end('{"type":"error","error":{"type":"overloaded_error"}}'); }
         if (state.mode === 'no-credit') { res.statusCode = 400; return res.end('{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}'); }
 
+        if (state.reply) { /* resposta escrita pelo próprio teste, usada uma vez */
+          const reply = JSON.stringify(state.reply); state.reply = null;
+          res.setHeader('content-type', 'application/json');
+          return res.end(JSON.stringify({ content: [{ type: 'text', text: reply }], stop_reason: 'end_turn' }));
+        }
+
         if (state.mode === 'slow') {
           return setTimeout(() => {
             res.setHeader('content-type', 'application/json');

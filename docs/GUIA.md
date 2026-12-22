@@ -38,14 +38,33 @@ O código está pronto e desligado. Para ligar:
 
 Para salvar projetos na conta, publicar e receber pagamentos pelo site, siga [Como ligar a plataforma](plataforma/CONFIGURAR.md).
 
-## 5. Publicar o site da LKS
+## 5. O que o cliente muda sozinho em Personalizar
+
+| Aba | O que tem |
+|---|---|
+| Estilo e Cores | 26 estilos prontos, paletas e cor própria |
+| Detalhes | Letra, topo, botões, cantos, fundo, fotos, movimento, espaço, divisa entre as seções, posição dos títulos e tamanho das letras |
+| Seções | Incluir, ordenar, ocultar e editar. Além das de sempre: Equipe, Vídeo e Como chegar |
+| Fotos | Trocar cada foto. Elas vão sozinhas para o site publicado |
+| Contato | WhatsApp, endereço, redes sociais e o aviso no topo |
+
+Regras que valem sempre:
+
+- **Equipe:** só com nomes que o cliente escreveu. A IA não inventa pessoas nem usa foto ilustrativa no lugar de alguém.
+- **Vídeo:** só do YouTube. Nada do YouTube é carregado antes de o visitante tocar.
+- **Como chegar:** a IA só inclui com rua e número. Sem endereço, a seção não aparece no site publicado.
+- **Sites já criados não mudam.** As opções novas começam no visual que eles já tinham.
+
+Para criar uma opção nova, inclua em `GROUPS` e em `OLD` (`js/site-projeto.js`), o desenho em `css/site.css` e o valor de cada estilo em `api/_lib/design.js`.
+
+## 6. Publicar o site da LKS
 
 1. Cadastre as variáveis na Vercel, em **Settings > Environment Variables**, incluindo `ALLOWED_ORIGINS` com o seu domínio e um `CHAT_SIGNING_SECRET` longo e aleatório.
 2. Confira o endereço de teste que a Vercel cria para a branch.
 3. Só então una a branch à `main`.
 4. Rode `node scripts/set-domain.js https://SEU-DOMINIO` para ajustar busca e compartilhamento.
 
-## 6. Publicar o site de um cliente à mão
+## 7. Publicar o site de um cliente à mão
 
 Use este caminho enquanto a [publicação automática](plataforma/CONFIGURAR.md) não estiver ligada.
 

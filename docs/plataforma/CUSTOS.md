@@ -9,7 +9,7 @@ Preços consultados em dezembro de 2026, por busca nas páginas oficiais. **Conf
 | Cloudflare Workers | Grátis (100 mil acessos por dia) | US$ 5 |
 | Cloudflare R2 | Grátis até 10 GB | Grátis até 10 GB |
 | Supabase | Grátis (500 MB; pausa após 7 dias com pouco uso) | US$ 25 |
-| Vercel | Grátis | Cerca de US$ 20. Não consegui confirmar se o plano grátis aceita uso comercial |
+| Vercel | Grátis | Cerca de US$ 20. O [plano grátis](https://vercel.com/docs/plans/hobby) é para uso pessoal, [não comercial](https://vercel.com/docs/limits/fair-use-guidelines) |
 | **Total** | **Zero** | **Cerca de US$ 50** |
 
 ## Exemplo: 100 sites

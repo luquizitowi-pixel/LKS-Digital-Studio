@@ -78,9 +78,9 @@ t('seções vizinhas nunca repetem o fundo e mantêm o layout válido da IA', ()
   assert.equal(looks[2].layout, 'grid');
 });
 t('toda opção oferecida à IA existe no CSS e no renderizador', () => {
-  const css = read('css/site.css'); const js = read('js/site-renderer.js'); const plain = { images: 'natural', backdrop: 'plain', motion: 'soft', space: 'regular' }; // o próprio desenho básico
+  const css = read('css/site.css'); const js = read('js/site-renderer.js'); const plain = { images: 'natural', backdrop: 'plain', motion: 'soft', space: 'regular', divider: 'straight', align: 'left', size: 'regular' }; // o próprio desenho básico
   for (const s of Object.keys(D.STYLES)) assert(css.includes(`.style-${s}`), s);
-  for (const k of ['type', 'hero', 'buttons', 'images', 'backdrop', 'motion', 'space']) for (const o of D.OPTIONS[k]) assert(plain[k] === o || css.includes(`.${k}-${o}`), `${k}-${o}`);
+  for (const k of ['type', 'hero', 'buttons', 'images', 'backdrop', 'motion', 'space', 'divider', 'align', 'size']) for (const o of D.OPTIONS[k]) assert(plain[k] === o || css.includes(`.${k}-${o}`), `${k}-${o}`);
   for (const o of ['ink', 'tint', 'line', 'gradient', 'glass', 'elevated', 'bordered']) assert(css.includes(`.cards-${o}`), o);
   for (const o of ['pills', 'floating', 'center', 'bar']) assert(css.includes(`.header-${o}`), o);
   assert(js.includes("design.header === 'minimal'"));
@@ -182,5 +182,27 @@ t('a revisão aponta o que impede o site de funcionar e some quando é resolvido
   assert.deepEqual(must().sort(), ['contato', 'contato', 'secoes']);
   p.contact.whatsapp = '14999990000'; p.sections[2].offers = [{ name: 'Pão', price: 'R$ 3', note: '' }];
   assert.deepEqual(must(), []);
+});
+t('site antigo abre igual: opções novas começam no visual de sempre', () => {
+  const old = sample({}); for (const k of ['divider', 'align', 'size']) delete old.design[k];
+  const p = P.clean(old); assert.deepEqual([p.design.divider, p.design.align, p.design.size, p.notice], ['straight', 'left', 'regular', '']);
+  const before = P.copy(p); for (const k of ['divider', 'align', 'size']) delete before.design[k]; delete before.notice; delete before.noticeLink;
+  assert(!P.compare(before, p).some((x) => /Divisa|Títulos|Tamanho|avisos/.test(x)), 'abrir um site antigo não conta como mudança');
+  p.design.size = 'large'; P.applyLook(p, 'tropical'); assert.deepEqual([p.design.size, p.design.divider], ['large', 'wave'], 'trocar o estilo não diminui a letra');
+});
+t('como chegar pede rua e número: só a cidade não leva até a porta', () => {
+  for (const v of ['Rua das Flores, 10', 'Av. Brasil', 'Praça da Matriz, s/n', 'Shopping Center, loja B']) assert(P.exactPlace(v), v);
+  for (const v of ['Bauru, SP', 'Araraquara', '', undefined]) assert(!P.exactPlace(v), v);
+  const p = P.clean(sample({ sections: [{ type: 'hero', heading: 'a' }, { type: 'place', heading: 'b' }, { type: 'video', heading: 'c' }] })), must = () => P.review(p).filter((x) => x.must).map((x) => x.text).join();
+  assert(/endereço/.test(must()) && /link do YouTube/.test(must()));
+  p.contact.address = 'Bauru, SP'; p.sections[2].video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'; assert(!/endereço|YouTube/.test(must())); assert(P.review(p).some((x) => /rua e número/.test(x.text)));
+});
+t('link de vídeo, perfis e aviso só entram no formato certo', () => {
+  const yt = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+  for (const v of ['https://youtu.be/dQw4w9WgXcQ?si=a', 'youtube.com/watch?feature=share&v=dQw4w9WgXcQ&t=3', 'https://m.youtube.com/shorts/dQw4w9WgXcQ']) assert.equal(P.cleanVideo(v), yt, v);
+  for (const v of ['https://evil.com/watch?v=dQw4w9WgXcQ', 'javascript:alert(1)', 'https://www.youtube.com/@canal', 'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ', null]) assert.equal(P.cleanVideo(v), '', v);
+  assert.deepEqual(P.cleanContact({ facebook: 'https://www.facebook.com/profile.php?id=100', tiktok: 'https://www.tiktok.com/@Loja?lang=pt', youtube: '@Loja-X' }), { facebook: '100', tiktok: 'loja', youtube: 'loja-x' });
+  assert.deepEqual(P.cleanContact({ facebook: 'https://www.facebook.com/share/abc', tiktok: '<b>x</b>', youtube: 'https://youtube.com/channel/UCx' }), {});
+  const p = P.clean(sample({ notice: 'a'.repeat(300), noticeLink: 'javascript:alert(1)' })); assert.equal(p.notice.length, 120); assert.equal(p.noticeLink, '');
 });
 console.log(`\n${passed} passaram, 0 falharam`);

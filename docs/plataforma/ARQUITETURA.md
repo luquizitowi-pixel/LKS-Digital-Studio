@@ -21,7 +21,7 @@ Valores consultados em dezembro de 2026, por busca nas páginas oficiais. As pá
 |---|---|---|---|
 | **Workers + R2** | Grátis até 100 mil acessos por dia e 10 GB. Depois, US$ 5 por mês com 10 milhões de acessos; US$ 0,30 por milhão extra; US$ 0,015 por GB guardado; tráfego grátis | 100 domínios próprios incluídos; US$ 0,10 por mês cada extra | **Escolhida** |
 | Cloudflare Pages | Parecido | Um projeto por site | Limite de projetos por conta |
-| Vercel | Pro cerca de US$ 20 por mês; tráfego cobrado além da cota | Um projeto ou domínio por site | Mistura os sites dos clientes com o painel. O uso comercial do plano grátis precisa ser confirmado |
+| Vercel | Pro cerca de US$ 20 por mês; tráfego cobrado além da cota | Um projeto ou domínio por site | Mistura os sites dos clientes com o painel. O plano grátis é para uso não comercial |
 | Supabase Storage | Grátis: 1 GB e 5 GB de tráfego. Pro: US$ 25, 250 GB de tráfego, US$ 0,09 por GB extra | Sem domínio por site | Não é hospedagem de páginas; tráfego pago |
 | S3 e semelhantes | Armazenamento e tráfego cobrados | Precisa de CDN à parte | Mais peças para manter |
 

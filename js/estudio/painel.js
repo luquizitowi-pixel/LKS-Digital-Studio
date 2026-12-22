@@ -311,12 +311,13 @@
       form.append(box);
       return function () { return Array.prototype.map.call(list.children, function (li) { return li.read(); }); };
     }
-    if (['about', 'features', 'steps', 'catalog', 'gallery', 'hero'].indexOf(s.type) >= 0) {
-      var read = rows({ gallery: 'Fotos e legendas', catalog: 'Itens', steps: 'Etapas' }[s.type] || 'Itens', s.type === 'gallery' ? 'Incluir espaço de foto' : 'Incluir item', P.MAX.items,
+    if (['about', 'features', 'steps', 'catalog', 'gallery', 'team', 'hero'].indexOf(s.type) >= 0) {
+      if (s.type === 'team') g.append(el('p', 'st-small', 'Coloque só quem concordou em aparecer. As fotos ficam na aba Fotos; sem foto, aparecem as iniciais.'));
+      var read = rows({ gallery: 'Fotos e legendas', catalog: 'Itens', steps: 'Etapas', team: 'Pessoas' }[s.type] || 'Itens', { gallery: 'Incluir espaço de foto', team: 'Incluir pessoa' }[s.type] || 'Incluir item', P.MAX.items,
         s.items.map(function (_, n) { return n; }), function (li, n) {
           var old = n === null ? -1 : n;
           var name = field(s.type === 'gallery' ? 'Legenda' : 'Nome', old < 0 ? '' : s.items[old], null, { max: 160 });
-          var detail = field('Descrição (opcional)', old < 0 ? '' : s.details[old], null, { type: 'area', rows: 2, max: 300 });
+          var detail = field(s.type === 'team' ? 'Função (opcional)' : 'Descrição (opcional)', old < 0 ? '' : s.details[old], null, { type: 'area', rows: 2, max: 300 });
           li.append(name);
           if (s.type !== 'hero' && s.type !== 'gallery') li.append(detail);
           return function () { return { old: old, name: name.input.value.trim(), detail: detail.input.value.trim() }; };
@@ -347,6 +348,13 @@
       });
       readers.push(function (t) { t.fields = readFields().filter(Boolean); });
     }
+    var video = null;
+    if (s.type === 'video') {
+      video = field('Link do vídeo no YouTube', s.video, null, { max: 300, hint: 'https://www.youtube.com/watch?v=...' });
+      g.append(video, el('p', 'st-small', 'O vídeo toca dentro do seu site. A capa é a foto desta seção, na aba Fotos.'));
+      readers.push(function (t) { t.video = video.input.value.trim(); });
+    }
+    if (s.type === 'place') form.append(el('p', 'st-small', 'O endereço e o horário ficam na aba Contato. Os botões abrem o caminho no Google Maps e no Waze.'));
     if (s.type === 'contact') form.append(el('p', 'st-small', 'Telefone, endereço e horário ficam na aba Contato.'));
     var bar = el('div', 'sp-save'), save = el('button', 'btn btn-primary', 'Salvar');
     save.type = 'submit';
@@ -354,6 +362,7 @@
     form.append(bar);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (video && video.input.value.trim() && !P.cleanVideo(video.input.value)) { video.input.focus(); return note('Este link não é de um vídeo do YouTube. Abra o vídeo, toque em Compartilhar e copie o link.'); }
       var next = P.copy(s);
       if (heading.input.value.trim()) next.heading = heading.input.value.trim();
       next.body = text.input.value.trim();
@@ -371,7 +380,7 @@
 
   /* ---------- Fotos ---------- */
   function drawFotos(p) {
-    var g = group('', 'Use as suas fotos no lugar das ilustrativas. Ao publicar, a equipe da LKS pede os arquivos originais.'), ul = el('ul', 'sp-photos');
+    var g = group('', 'Use as suas fotos no lugar das ilustrativas. Elas vão para o site publicado do jeito que você vê aqui.'), ul = el('ul', 'sp-photos');
     var sent = LKS.fotosDaConversa().slice(-4);
     LKS.site.slots().forEach(function (slot) {
       var at = p.sections.indexOf(slot.section), n = slot.item;
@@ -419,10 +428,11 @@
 
   /* ---------- Contato ---------- */
   function drawContato(p) {
-    var g = group('Contatos', 'Aparecem na seção Contato, no rodapé e no botão principal.');
+    var g = group('Contatos', 'Aparecem na seção Contato, no rodapé e no botão principal.'), social = group('Redes sociais', 'Escreva o nome do perfil ou cole o link.');
     [['whatsapp', 'WhatsApp com DDD', 'tel', 'Confira o número: DDD e telefone, só com números.'], ['phone', 'Telefone com DDD', 'tel', 'Confira o número: DDD e telefone.'], ['email', 'E-mail', 'email', 'Confira o e-mail, como nome@exemplo.com.'],
-      ['instagram', 'Instagram', 'text', 'Confira o nome do perfil, como @meunegocio.'], ['address', 'Endereço', 'text', ''], ['hours', 'Horário de atendimento', 'text', '']].forEach(function (f) {
-      g.append(field(f[1], p.contact[f[0]], function (v) {
+      ['address', 'Endereço', 'text', ''], ['hours', 'Horário de atendimento', 'text', ''],
+      ['instagram', 'Instagram', 'text', 'Confira o nome do perfil, como @meunegocio.'], ['facebook', 'Facebook', 'text', 'Confira o link do perfil, como facebook.com/meunegocio.'], ['tiktok', 'TikTok', 'text', 'Confira o nome do perfil, como @meunegocio.'], ['youtube', 'YouTube', 'text', 'Confira o nome do canal, como @meunegocio.']].forEach(function (f) {
+      (['instagram', 'facebook', 'tiktok', 'youtube'].indexOf(f[0]) < 0 ? g : social).append(field(f[1], p.contact[f[0]], function (v) {
         var one = {};
         one[f[0]] = v;
         var ok = P.cleanContact(one)[f[0]];
@@ -467,7 +477,15 @@
         change(function (q) { q.cta.link = v; }, true);
       }, { max: 300 }),
       field('Frase do rodapé (opcional)', p.note, function (v) { change(function (q) { q.note = v; }, true); }, { max: 200, hint: 'CNPJ, aviso ou assinatura' }));
-    body.append(g, title, brand, cta);
+    var top = group('Aviso no topo', 'Uma faixa acima do menu, para promoção, feriado ou entrega. Vazio, ela não aparece.');
+    top.append(field('Aviso (até 120 letras)', p.notice, function (v) { change(function (q) { q.notice = v; }, true); }, { max: 120, hint: 'Aberto no feriado, das 8h às 13h' }),
+      field('Link do aviso (opcional)', p.noticeLink, function (v) {
+        if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v;
+        v = v.replace(/^http:/i, 'https:');
+        if (v && !/^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/.test(v)) return 'Confira o link, como https://meulink.com.br.';
+        change(function (q) { q.noticeLink = v; }, true);
+      }, { max: 300 }));
+    body.append(g, social, title, top, brand, cta);
   }
 
   /* ---------- Google ---------- */

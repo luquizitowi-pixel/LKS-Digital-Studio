@@ -18,7 +18,7 @@ const TYPES = {
 };
 const SAFE = {
   'X-LKS': 'sites', /* é assim que o servidor da LKS confere se um endereço chega até aqui */
-  'Content-Security-Policy': "default-src 'none'; img-src 'self' https://images.pexels.com; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; img-src 'self' https://images.pexels.com; style-src 'self'; script-src 'self'; font-src 'self'; frame-src https://www.youtube-nocookie.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',

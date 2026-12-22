@@ -21,7 +21,7 @@ Um Worker (`hospedagem/worker.mjs`) e um bucket R2 atendem todos os sites. A ins
 - **LKS:** `/_lks/…`, só em `ADMIN_HOST` e com `ADMIN_TOKEN`.
 - **Cliente:** não fala com a hospedagem.
 
-O navegador do visitante recebe uma política fechada: sem scripts de fora, sem cookies e sem moldura em outros sites.
+O navegador do visitante recebe uma política fechada: sem scripts de fora, sem cookies e sem moldura em outros sites. A única janela de fora permitida é o tocador `youtube-nocookie.com`, e só depois que o visitante toca no vídeo.
 
 ## Estados de um endereço
 

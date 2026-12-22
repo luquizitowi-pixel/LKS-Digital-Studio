@@ -322,7 +322,7 @@ async function t(name, fn) {
     up.state.mode = 'extra-fields';
     const j = await (await post('/api/builder', { prompt: projectPrompt })).json();
     up.state.mode = 'ok';
-    assert.deepEqual(Object.keys(j.project), ['title', 'tagline', 'design', 'sections', 'pages', 'contact', 'seo', 'cta', 'logo', 'icon', 'float', 'note', 'suggested']);
+    assert.deepEqual(Object.keys(j.project), ['title', 'tagline', 'design', 'sections', 'pages', 'contact', 'seo', 'cta', 'logo', 'icon', 'float', 'note', 'notice', 'noticeLink', 'suggested']);
     const allowed = ['type', 'heading', 'body', 'items', 'details', 'photo', 'photos', 'img', 'stock', 'imgs', 'stocks', 'faq', 'layout', 'tone', 'page'];
     for (const s of j.project.sections) assert(Object.keys(s).every((k) => allowed.includes(k)), Object.keys(s).join());
     assert(!/red|url|display|css|constructor/.test(JSON.stringify(j.project.design)), 'nada do texto da IA vira estilo');
@@ -481,6 +481,32 @@ async function t(name, fn) {
     const priced = P.copy(ready); priced.sections.push(P.cleanSection({ type: 'prices', heading: 'Preços', offers: [{ name: 'Pão', price: 'R$ 3,00' }] }, 9));
     const { changes } = await (await change({ project: priced, request: 'Mude para azul' })).json();
     assert.deepEqual(changes.add.map((a) => a.section.type), ['steps', 'prices']);
+  });
+  await t('equipe, vídeo, mapa, aviso e redes só entram com o que o cliente escreveu', async () => {
+    const all = { reply: 'Pronto', notice: 'Entrega com 20% de desconto', contact: { facebook: 'padariasol', tiktok: 'padariasol', youtube: 'padariasol' }, design: { divider: 'wave', align: 'center', size: 'enorme' },
+      add: [{ after: 1, section: { type: 'team', heading: 'Equipe', body: 'x', items: ['João Lima', 'Carla Inventada'], details: ['Padeiro', 'Gerente'], photos: ['happy baker man', 'woman'], photo: 'team people' } },
+        { after: 1, section: { type: 'video', heading: 'Vídeo', body: 'x', video: 'https://youtu.be/dQw4w9WgXcQ' } }] };
+    up.state.reply = all; let r = (await (await change({ request: 'deixe mais completo' })).json()).changes;
+    assert.deepEqual(r, { design: { divider: 'wave', align: 'center' } }, 'sem o cliente citar, só o visual entra');
+    up.state.reply = all; r = (await (await change({ request: 'x', said: 'Avise no topo que tem 20% de desconto. Na equipe o João Lima, padeiro. Facebook padariasol. O vídeo é https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=9' })).json()).changes;
+    assert.equal(r.notice, 'Entrega com 20% de desconto'); assert.deepEqual(r.contact, { facebook: 'padariasol' });
+    up.state.reply = { reply: 'ok', contact: all.contact }; r = (await (await change({ request: 'x', said: 'Meu TikTok é @padariasol. Tenho um vídeo no YouTube, https://youtu.be/dQw4w9WgXcQ' })).json()).changes;
+    assert.deepEqual(r.contact, { tiktok: 'padariasol' }, 'link de vídeo não vira canal');
+    up.state.reply = { reply: 'ok', contact: all.contact }; r = (await (await change({ request: 'x', said: 'facebook.com/padariasol e youtube.com/@padariasol' })).json()).changes;
+    assert.deepEqual(r.contact, { facebook: 'padariasol', youtube: 'padariasol' });
+    up.state.reply = all; r = (await (await change({ request: 'x', said: 'Avise no topo que tem 20% de desconto. Na equipe o João Lima, padeiro. O vídeo é https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=9' })).json()).changes;
+    const [team, video] = r.add.map((a) => a.section);
+    assert.deepEqual([team.items, team.details, team.photos, team.photo], [['João Lima'], ['Padeiro'], [null], null], 'pessoa inventada e foto ilustrativa de pessoa não entram');
+    assert.equal(video.video, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    const next = P.applyChanges(P.copy(ready), r); assert.equal(next.notice, all.notice); assert(next.sections.some((s) => s.type === 'team')); assert.deepEqual(P.clean(next), next);
+    up.state.reply = { reply: 'Tirei', notice: '', sections: [{ n: next.sections.findIndex((s) => s.type === 'team'), details: ['Padeiro chefe', 'x'] }] };
+    r = (await (await change({ project: next, request: 'tire o aviso' })).json()).changes; assert.equal(r.notice, ''); assert.equal(P.applyChanges(P.copy(next), r).notice, '');
+  });
+  await t('site novo: mapa só com endereço, equipe e vídeo só quando citados', async () => {
+    const site = (contact) => ({ title: 'Loja', tagline: 'Boa', contact, sections: [{ type: 'hero', heading: 'Oi', body: 'x' }, { type: 'place', heading: 'Onde', body: 'x' }, { type: 'team', heading: 'Time', body: 'x', items: ['Zeca'] }, { type: 'video', heading: 'V', body: 'x', video: 'https://youtu.be/dQw4w9WgXcQ' }] });
+    const types = async (reply, prompt) => { up.state.reply = reply; const j = await (await post('/api/builder', { prompt })).json(); return j.project.sections.map((s) => s.type); };
+    assert.deepEqual(await types(site({ address: 'Rua das Flores 10' }), 'Quero um site para a minha loja de roupas'), ['hero']);
+    assert.deepEqual(await types(site({ address: 'Rua das Flores 10' }), 'Loja de roupas na Rua das Flores 10, com o Zeca no atendimento e o vídeo https://youtu.be/dQw4w9WgXcQ'), ['hero', 'place', 'team', 'video', 'contact']);
   });
   await t('aplicar as mudanças mantém fotos, outras seções e um projeto válido', async () => {
     const { changes } = await (await change({ request: 'Mude para azul' })).json();

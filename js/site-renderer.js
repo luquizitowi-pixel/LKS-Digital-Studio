@@ -11,7 +11,7 @@
   var COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'surfaceText', 'muted',
     'surfaceMuted', 'onPrimary', 'onAccent', 'accentText', 'surfaceAccent', 'gradientEnd'];
   var CHOICES = ['style'].concat(Object.keys(P.OPTIONS));
-  var NAV = { about: 'Sobre', features: 'Serviços', steps: 'Como funciona', catalog: 'Catálogo', gallery: 'Galeria', prices: 'Preços', testimonials: 'Depoimentos', faq: 'Dúvidas', form: 'Fale conosco', contact: 'Contato' };
+  var NAV = { about: 'Sobre', features: 'Serviços', steps: 'Como funciona', catalog: 'Catálogo', gallery: 'Galeria', prices: 'Preços', testimonials: 'Depoimentos', team: 'Equipe', video: 'Vídeo', place: 'Onde estamos', faq: 'Dúvidas', form: 'Fale conosco', contact: 'Contato' };
 
   function el(tag, className, value) {
     var node = document.createElement(tag);
@@ -134,7 +134,7 @@
     var c = raw && typeof raw === 'object' ? raw : {}, out = { rows: [] };
     function str(k) { return typeof c[k] === 'string' ? c[k].trim() : ''; }
     function phone(v) { return '(' + v.slice(0, 2) + ') ' + v.slice(2, -4) + '-' + v.slice(-4); }
-    function add(label, value, href) { out.rows.push({ label: label, value: value, href: href }); }
+    function add(label, value, href, social) { out.rows.push({ label: label, value: value, href: href, social: Boolean(social) }); }
     if (/^\d{10,11}$/.test(str('whatsapp'))) {
       out.whatsapp = { href: 'https://wa.me/55' + str('whatsapp') };
       add('WhatsApp', phone(str('whatsapp')), out.whatsapp.href);
@@ -143,14 +143,25 @@
       out.phone = 'tel:+55' + str('phone');
       add('Telefone', phone(str('phone')), out.phone);
     }
+    out.address = str('address');
+    out.hours = str('hours');
     if (str('address')) add('Endereço', str('address'), 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(str('address')));
     if (str('hours')) add('Horário', str('hours'));
-    if (/^[\w.]{2,30}$/.test(str('instagram'))) add('Instagram', '@' + str('instagram'), 'https://www.instagram.com/' + str('instagram') + '/');
+    if (/^[\w.]{2,30}$/.test(str('instagram'))) add('Instagram', '@' + str('instagram'), 'https://www.instagram.com/' + str('instagram') + '/', true);
+    [['facebook', 'Facebook', 'https://www.facebook.com/', ''], ['tiktok', 'TikTok', 'https://www.tiktok.com/@', '@'], ['youtube', 'YouTube', 'https://www.youtube.com/@', '@']].forEach(function (n) {
+      if (/^[\w.-]{2,60}$/.test(str(n[0]))) add(n[1], n[3] + str(n[0]), n[2] + str(n[0]), true);
+    });
     if (/^[^\s@?&]+@[^\s@?&]+$/.test(str('email'))) {
       out.email = 'mailto:' + str('email');
       add('E-mail', str('email'), out.email);
     }
     return out;
+  }
+
+  /* Primeira letra do primeiro e do último nome, para quem ainda não tem foto */
+  function initials(name) {
+    var words = name.split(/\s+/).filter(function (w) { return /^[\p{L}\p{N}]/u.test(w); }), last = words.length > 1 ? words[words.length - 1] : '';
+    return ((words[0] || '').charAt(0) + last.charAt(0)).toUpperCase();
   }
 
   /* ---------- Fotografias ---------- */
@@ -231,7 +242,10 @@
       var photo = own ? { src: own, alt: label } : item === null ? section.stock : section.stocks[item];
       var number = (item === null ? 0 : item + 1) + index * 17;
       var motif = number % 2 ? design.motifAlt : design.motif, node;
-      function draw() { return art(motif, seeded(design.seed + number * 7919), className); }
+      function draw() {
+        if (section.type === 'team') { var face = el('span', 'site-art site-initials', initials(section.items[item] || '')); face.setAttribute('aria-hidden', 'true'); return face; }
+        return art(motif, seeded(design.seed + number * 7919), className);
+      }
       var slot = { site: site, section: section, item: item, label: label, photo: photo || null,
         query: (item === null ? section.photo : section.photos[item]) || null };
       if (photo) {
@@ -268,8 +282,8 @@
       return button;
     }
     var visible = thumb ? project.sections.slice(0, 1) : project.sections.filter(function (s) {
-      /* no site publicado, formulário sem ter para onde enviar não aparece */
-      return !s.off && !(s.type === 'form' && opts && opts.detached && !reach());
+      /* no site publicado, seção sem o dado que a faz funcionar não aparece */
+      return !s.off && !(opts && opts.detached && ((s.type === 'form' && !reach()) || (s.type === 'video' && !s.video) || (s.type === 'place' && !contact.address)));
     });
     function reach() { return contact.whatsapp || contact.email || contact.phone; }
     function has(type) { return visible.some(function (s) { return s.type === type; }); }
@@ -304,6 +318,10 @@
       return node;
     }
 
+    if (project.notice && !thumb) {
+      var notice = project.noticeLink ? link(project.noticeLink, project.notice, 'site-notice') : bind(el('p', 'site-notice', project.notice), ['notice']);
+      root.append(notice);
+    }
     var header = el('header', 'site-top');
     header.appendChild(brand('h2', 'preview-title'));
     var nav = el('nav', 'site-nav');
@@ -341,7 +359,8 @@
       node.dataset.type = section.type;
       nodes.push(node);
       root.appendChild(node);
-      if (i === 0 && section.type !== 'hero') node.classList.add('is-first');
+      /* a primeira de cada página encosta no menu: não entra na divisa */
+      if (visible.findIndex(function (s) { return s.page === section.page; }) === i) node.classList.add('is-first');
     });
     if (!thumb) {
       root.append(footer(), site.credit);
@@ -436,7 +455,20 @@
           });
           node.appendChild(tiles);
         }
-      } else if (type === 'steps') {
+      } else if (type === 'team') {
+        var team = el('div', 'site-team');
+        team.setAttribute('role', 'list');
+        items.forEach(function (item, i) {
+          if (!item) return;
+          var person = el('div', 'site-person'), who = el('div', 'site-person-text');
+          person.setAttribute('role', 'listitem');
+          person.append(picture(section, index, i, item), fill(who, section, index, i));
+          team.append(person);
+        });
+        if (items.length) node.append(team);
+      } else if (type === 'video') node.append(player(section, index));
+      else if (type === 'place') node.append(directions());
+      else if (type === 'steps') {
         if (items.length) node.appendChild(list(section, index, 'site-steps', 'ol'));
       } else if (items.length) {
         node.appendChild(list(section, index, 'site-items count-' + items.length));
@@ -485,6 +517,34 @@
       return node;
     }
 
+    /* O vídeo abre no YouTube; no site publicado, toca na própria página (js/site-pagina.js). */
+    function player(section, index) {
+      var box = el('div', 'site-video');
+      if (!/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(section.video)) {
+        box.append(el('p', 'site-note', 'Cole o link do vídeo em Personalizar, Seções, Vídeo.'));
+        return box;
+      }
+      var play = link(section.video, '', 'site-play');
+      play.setAttribute('aria-label', 'Assistir ao vídeo: ' + (section.heading || project.title));
+      play.append(picture(section, index, null, section.heading || 'Vídeo'), el('span', 'site-play-icon'));
+      box.append(play);
+      return box;
+    }
+    function directions() {
+      var box = el('div', 'site-place');
+      if (!contact.address) {
+        box.append(el('p', 'site-note', 'Cadastre o endereço em Personalizar, Contato.'));
+        return box;
+      }
+      var to = encodeURIComponent(contact.address);
+      box.append(el('p', 'site-address', contact.address));
+      if (contact.hours) box.append(el('p', 'site-hours', contact.hours));
+      var ways = el('div', 'site-ways');
+      ways.append(link('https://www.google.com/maps/dir/?api=1&destination=' + to, 'Como chegar', 'site-button'), link('https://waze.com/ul?q=' + to + '&navigate=yes', 'Abrir no Waze', 'site-ask'));
+      box.append(ways);
+      return box;
+    }
+
     function contactRows() {
       var rows = el('dl', 'site-contact');
       contact.rows.forEach(function (row) {
@@ -530,9 +590,11 @@
         if (project.tagline) top.append(el('p', '', project.tagline));
         if (contact.rows.length) {
           var ul = el('ul');
+          /* com mais de uma rede, só o @ não diz qual é qual */
+          var many = contact.rows.filter(function (row) { return row.social; }).length > 1;
           contact.rows.forEach(function (row) {
-            var li = el('li');
-            li.append(row.href ? link(row.href, row.value) : row.value);
+            var li = el('li'), text = row.social && (many || row.label !== 'Instagram') ? row.label + ': ' + row.value : row.value;
+            li.append(row.href ? link(row.href, text) : text);
             ul.append(li);
           });
           top.append(ul);
