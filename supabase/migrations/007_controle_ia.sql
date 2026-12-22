@@ -270,7 +270,8 @@ begin
   select to_jsonb(c) - 'one' - 'updated_at' - 'updated_by' into old from public.lks_ai_config c;
   update public.lks_ai_config set enabled = coalesce((p->>'enabled')::boolean, enabled), month_usd = coalesce((p->>'month_usd')::numeric, month_usd), day_usd = coalesce((p->>'day_usd')::numeric, day_usd),
     visitor_percent = coalesce((p->>'visitor_percent')::integer, visitor_percent), user_month_usd = coalesce((p->>'user_month_usd')::numeric, user_month_usd),
-    project_month_usd = coalesce((p->>'project_month_usd')::numeric, project_month_usd), visitor_day_usd = coalesce((p->>'visitor_day_usd')::numeric, visitor_day_usd), updated_at = now(), updated_by = p_actor;
+    project_month_usd = coalesce((p->>'project_month_usd')::numeric, project_month_usd), visitor_day_usd = coalesce((p->>'visitor_day_usd')::numeric, visitor_day_usd), updated_at = now(), updated_by = p_actor
+    where one; -- o Supabase recusa update sem where
   select to_jsonb(c) - 'one' - 'updated_at' - 'updated_by' into new from public.lks_ai_config c;
   perform public.lks_log(p_actor, 'equipe', null, 'ia_orcamento', 'ok', jsonb_build_object('antes', old, 'depois', new));
 exception when check_violation or invalid_text_representation or numeric_value_out_of_range then raise exception 'invalid_request';

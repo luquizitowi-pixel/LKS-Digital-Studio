@@ -31,19 +31,22 @@ async function ready(check, what) {
 
 async function start() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-amb-')), stops = [];
-  const pgBin = execFileSync('sh', ['-c', 'ls -d /usr/lib/postgresql/*/bin 2>/dev/null | tail -1 || dirname "$(command -v initdb)"'], { encoding: 'utf8' }).trim();
+  /* a mesma versão do Supabase da LKS (17), quando baixada por scripts/baixar-servicos-teste.sh */
+  const own = path.join(process.env.LKS_PG17 || '/opt/lks-pg17', 'usr'), pg17 = fs.existsSync(`${own}/lib/postgresql/17/bin/postgres`);
+  const pgBin = pg17 ? `${own}/lib/postgresql/17/bin` : execFileSync('sh', ['-c', 'ls -d /usr/lib/postgresql/*/bin 2>/dev/null | tail -1 || dirname "$(command -v initdb)"'], { encoding: 'utf8' }).trim();
+  const pgEnv = pg17 ? { ...process.env, LD_LIBRARY_PATH: `${own}/lib/x86_64-linux-gnu` } : process.env;
   const root = process.getuid && process.getuid() === 0; /* o PostgreSQL se recusa a rodar como root */
   if (root) { execFileSync('chown', ['postgres', dir]); fs.chmodSync(dir, 0o755); }
   const user = root ? { uid: Number(execFileSync('id', ['-u', 'postgres'])), gid: Number(execFileSync('id', ['-g', 'postgres'])) } : {};
   const [pg, auth, rest] = await Promise.all([freePort(), freePort(), freePort()]);
-  execFileSync(`${pgBin}/initdb`, ['-D', `${dir}/db`, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C.UTF-8', '--no-sync'], { ...user, stdio: 'ignore' });
+  execFileSync(`${pgBin}/initdb`, ['-D', `${dir}/db`, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C.UTF-8', '--no-sync'], { ...user, env: pgEnv, stdio: 'ignore' });
   const run = (file, args, opts = {}) => {
     const log = fs.openSync(`${dir}/${path.basename(file)}.log`, 'a');
     const child = spawn(file, args, { stdio: ['ignore', log, log], ...opts });
     stops.push(() => new Promise((r) => { if (child.exitCode !== null) return r(); child.once('exit', r); child.kill('SIGINT'); }));
     return child;
   };
-  run(`${pgBin}/postgres`, ['-D', `${dir}/db`, '-p', pg, '-k', dir, '-c', 'listen_addresses=127.0.0.1', '-c', 'fsync=off'], user);
+  run(`${pgBin}/postgres`, ['-D', `${dir}/db`, '-p', pg, '-k', dir, '-c', 'listen_addresses=127.0.0.1', '-c', 'fsync=off'], { ...user, env: pgEnv });
   const sql = (text, extra = []) => execFileSync('psql', ['-h', '127.0.0.1', '-p', pg, '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', ...extra], { input: text, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
   await ready(() => { sql('select 1'); return true; }, 'PostgreSQL');
   sql(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -51,6 +54,9 @@ async function start() {
     create role supabase_auth_admin login createrole; create schema auth authorization supabase_auth_admin; alter role supabase_auth_admin set search_path = auth;
     grant usage on schema public to anon, authenticated, service_role; grant usage on schema auth to anon, authenticated, service_role;
     grant create on database postgres to supabase_auth_admin;`);
+  /* como no Supabase: pela API, update e delete sem where são recusados, e consulta demorada é cortada */
+  if (fs.existsSync(`${own}/lib/postgresql/17/lib/safeupdate.so`)) sql("alter role authenticator set session_preload_libraries = 'safeupdate'");
+  sql("alter role authenticator set statement_timeout = '8s'; alter role authenticator set lock_timeout = '8s';");
   run(path.join(BIN, 'auth/auth'), [], { cwd: path.join(BIN, 'auth'), env: {
     PATH: process.env.PATH, GOTRUE_DB_DRIVER: 'postgres', DATABASE_URL: `postgres://supabase_auth_admin@127.0.0.1:${pg}/postgres`, GOTRUE_DB_MIGRATIONS_PATH: path.join(BIN, 'auth/migrations'),
     GOTRUE_API_HOST: '127.0.0.1', PORT: String(auth), API_EXTERNAL_URL: `http://127.0.0.1:${auth}`, GOTRUE_SITE_URL: 'http://localhost', GOTRUE_JWT_SECRET: SECRET, GOTRUE_JWT_EXP: '3600',
