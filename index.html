@@ -36,8 +36,8 @@
   <link rel="stylesheet" href="css/styles.css?v=6">
   <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
 <link rel="stylesheet" href="css/extras.css?v=7">
-  <link rel="stylesheet" href="css/estudio.css?v=2">
-<link rel="stylesheet" href="css/site.css?v=6">
+  <link rel="stylesheet" href="css/estudio.css?v=3">
+<link rel="stylesheet" href="css/site.css?v=7">
   <link rel="stylesheet" href="css/plataforma.css?v=2">
   <script type="application/ld+json">
   {
@@ -384,7 +384,7 @@
         <form class="st-composer" id="bchat-form" autocomplete="off">
           <ul class="st-tray" id="st-tray" aria-label="Anexos desta mensagem" hidden></ul>
           <label class="sr-only" for="builder-prompt">Sua mensagem</label>
-          <textarea id="builder-prompt" rows="1" maxlength="3000" placeholder="Conte sobre o site que você quer"></textarea>
+          <textarea id="builder-prompt" rows="1" placeholder="Conte sobre o site que você quer"></textarea>
           <div class="st-tools">
             <div class="st-plus">
               <button type="button" class="st-icon" id="st-plus" aria-label="Adicionar foto ou arquivo" aria-controls="st-plus-menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-new"/></svg></button>
@@ -523,7 +523,7 @@
       <h2>Dados que podemos receber</h2>
       <ul>
         <li><strong>Formulário de contato:</strong> nome, e-mail, serviço desejado e a descrição do projeto que você escrever. Se o pedido vier de um site criado aqui, o projeto (textos, cores e contatos, sem as suas fotos) vai junto; a tela avisa e você pode tirar. O envio é opcional.</li>
-        <li><strong>Conversas com as IAs da LKS:</strong> as mensagens que você digitar no chat e as fotos e arquivos que anexar ao criar um site. Evite informar dados sensíveis, como senhas, documentos ou dados de cartão.</li>
+        <li><strong>Conversas com as IAs da LKS:</strong> as mensagens que você digitar no chat e as fotos, os arquivos e os dados da loja que enviar ao criar um site. Evite informar dados sensíveis, como senhas, documentos ou dados de cartão.</li>
         <li><strong>Conta:</strong> se você criar uma, seu e-mail, o nome que informar e a senha, guardada de forma embaralhada pelo serviço de login. A LKS não consegue ler a senha.</li>
         <li><strong>Projetos salvos na conta:</strong> textos, cores, contatos e fotos do site, com as versões anteriores. Um projeto excluído pode ser recuperado por 30 dias e depois é apagado.</li>
         <li><strong>Pagamentos:</strong> valor, data, situação, meio usado e o número do pagamento. O número do cartão é digitado na página do Mercado Pago e nunca chega à LKS. Esses registros são mantidos mesmo que o projeto seja excluído.</li>
@@ -566,7 +566,7 @@
       <p>O site apresenta a LKS Digital Studio, seus serviços e formas de contato. As informações têm caráter informativo e não constituem proposta comercial. Valores, prazos e condições são definidos em conversa direta com a equipe e, quando houver contratação, acordados à parte. A exceção é a publicação de sites feita pela sua conta, descrita a seguir.</p>
       <h2>Publicação e hospedagem de sites</h2>
       <ul>
-        <li>O preço aparece antes de pagar. São duas opções: publicação com hospedagem mensal, ou plano anual com domínio próprio, que inclui a publicação e dispensa a mensalidade.</li>
+        <li>O preço aparece antes de pagar. São duas opções: publicação com hospedagem mensal, ou publicação com plano anual e domínio próprio, sem mensalidade. A publicação é cobrada uma única vez por site.</li>
         <li>O pagamento é feito no Mercado Pago e o site só é publicado depois da confirmação. A cobrança não se repete sozinha: você paga cada período quando quiser renovar.</li>
         <li>Depois do vencimento, o site continua no ar por 7 dias. Sem renovação, ele é suspenso. Nada é apagado, e pagar de novo coloca o site de volta.</li>
         <li>Se o pagamento for estornado ou contestado, o período correspondente é retirado e o site pode ser suspenso.</li>
@@ -648,18 +648,19 @@
   </div>
 </footer>
 
-<script src="js/config.js?v=4" defer></script>
+<script src="js/config.js?v=5" defer></script>
 <script src="js/app.js?v=2" defer></script>
 <script src="js/chat.js?v=2" defer></script>
 <script src="js/site-projeto.js?v=3" defer></script>
-<script src="js/site-renderer.js?v=8" defer></script>
+<script src="js/site-renderer.js?v=9" defer></script>
 <script src="js/site-pagina.js?v=1" defer></script>
 <script src="js/estudio/tela.js?v=1" defer></script>
 <script src="js/estudio/memoria.js?v=2" defer></script>
 <script src="js/estudio/anexos.js?v=1" defer></script>
 <script src="js/estudio/voz.js?v=1" defer></script>
-<script src="js/estudio/arquivo.js?v=2" defer></script>
-<script src="js/builder.js?v=8" defer></script>
+<script src="js/estudio/arquivo.js?v=3" defer></script>
+<script src="js/estudio/loja.js?v=1" defer></script>
+<script src="js/builder.js?v=9" defer></script>
 <script src="js/estudio/painel.js?v=1" defer></script>
 <script src="js/auth-config.js?v=2" defer></script>
 <script src="js/auth-client.js?v=2" defer></script>
@@ -673,10 +674,10 @@
 <script src="js/extras/orcamento.js" defer></script>
 <script src="js/extras/perguntas.js" defer></script>
 <script src="js/vendor/qrcode.js?v=1" defer></script>
-<script src="js/extras/previa.js?v=8" defer></script>
+<script src="js/extras/previa.js?v=9" defer></script>
 <script src="js/plataforma/nuvem.js?v=2" defer></script>
-<script src="js/plataforma/publicar.js?v=2" defer></script>
-<script src="js/plataforma/projetos.js?v=2" defer></script>
+<script src="js/plataforma/publicar.js?v=3" defer></script>
+<script src="js/plataforma/projetos.js?v=3" defer></script>
 <script src="js/account-auth.js?v=3" defer></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
  *   { message, history?, memory?, stage?, site?, attachments? }
  *   -> { reply, action, notes, memory }
  * action: 'conversar' | 'perguntas' (começar as perguntas) | 'criar' (cliente quer o site pronto) | 'editar' (mudar o site pronto; request traz o pedido completo)
+ *   { step: 'resumo', message } -> { brief }  lê um pedido longo, de até 20 mil linhas, e devolve o resumo usado no lugar dele
  * notes: o que a IA viu em cada anexo. O aparelho guarda a nota e não reenvia o arquivo.
  * memory: fatos sobre o cliente, guardados só no aparelho dele.
  */
@@ -12,9 +13,9 @@
 const S = require('./_lib/security');
 const { askAI, readJson, failure } = require('./_lib/ia');
 const { readAttachments } = require('./_lib/anexos');
+const R = require('./_lib/resumo');
 
-const MAX_MESSAGE = 3000;
-const MAX_HISTORY_CHARS = 12000;
+const MAX_HISTORY_CHARS = 24000;
 const MAX_REPLY = 3000;
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const STAGES = {
@@ -25,14 +26,14 @@ const STAGES = {
 };
 
 /** Os mesmos valores de js/config.js (um teste confere). */
-const PRICES = 'R$ 29,90 para publicar (uma única vez) mais R$ 12,00 por mês de hospedagem, no endereço da LKS; ou R$ 79,90 por ano com domínio próprio, publicação incluída e sem mensalidade';
+const PRICES = 'R$ 29,90 para publicar (uma única vez) mais R$ 12,00 por mês de hospedagem, no endereço da LKS; ou R$ 29,90 para publicar (uma única vez) mais R$ 79,90 por ano com domínio próprio, sem mensalidade';
 
 const SYSTEM = [
   'Você é a LKS Estúdio, a inteligência artificial da LKS Digital Studio (Bauru, SP) que conversa com o cliente e cria o site dele.',
   'Fale português do Brasil, com simpatia e frases curtas. O cliente não é técnico. Responda em até 80 palavras e faça no máximo uma pergunta por vez.',
   '',
   'Como o criador funciona:',
-  '- O cliente conta sobre o negócio. Depois a tela faz perguntas rápidas (cores, estilo, catálogo, contatos) e o site é criado como prévia.',
+  '- O cliente conta sobre o negócio. Depois a tela faz perguntas rápidas (cores, estilo, catálogo), pede os dados da loja (nome, telefone com DDD, e-mail, cidade e endereço) e o site é criado como prévia. Se ele não tiver nome para o negócio, sugira até 3 nomes bonitos e curtos.',
   '- Na prévia ele pode personalizar, editar os textos, trocar as fotos e tocar em "Publicar no ar".',
   `- Criar a prévia é grátis. Preços, os únicos que você pode citar: ${PRICES}.`,
   '- Com o site pronto, você muda textos, cores, estilo, contatos e seções quando ele pede. Ele também pode mexer sozinho em "Personalizar" (estilos prontos, cores, letras, seções, fotos, logotipo, páginas, Google) e desfazer qualquer mudança.',
@@ -41,7 +42,7 @@ const SYSTEM = [
   'Responda SOMENTE com JSON válido, sem Markdown em volta, nesta estrutura:',
   '{"resposta":"...","acao":"conversar|perguntas|criar|editar","pedido":"...","anexos":["..."],"lembrar":["..."]}',
   '- acao "perguntas": na etapa inicial, quando já der para saber qual é o negócio ou o assunto do site. Na resposta, comente a ideia em uma frase e não faça perguntas: a tela faz.',
-  '- acao "editar": só com o site já criado, quando ele pedir qualquer mudança nele. Em pedido, escreva o que mudar de forma completa, de até 600 caracteres, usando a conversa para esclarecer o que for vago ("mais bonito", "igual falei antes") e sem inventar informações. Na resposta, diga em uma frase curta que vai fazer.',
+  '- acao "editar": só com o site já criado, quando ele pedir qualquer mudança nele, mesmo vaga, como "faça melhor". Em pedido, escreva o que mudar de forma completa, de até 1500 caracteres, usando a conversa para esclarecer o que for vago ("mais bonito", "igual falei antes") e sem inventar informações. Na resposta, diga em uma frase curta que vai fazer.',
   '- acao "criar": depois das perguntas, quando o cliente quiser criar o site, ou quando já houver um site e ele quiser outro totalmente diferente. A tela mostra o botão; peça para ele tocar.',
   '- acao "conversar": em todos os outros casos, como cumprimentos, dúvidas e preços.',
   '- anexos: um texto por anexo da mensagem nova, na mesma ordem, de até 400 caracteres, com o que serve para o site: cores, estilo, nome, produtos e textos que aparecem. Você não verá o anexo de novo, só esta nota. Sem anexos, use [].',
@@ -65,6 +66,22 @@ function transcript(history) {
   for (let i = all.length - 1; i > 0 && all[i].length <= room; i--) { kept.unshift(all[i]); room -= all[i].length; }
   if (kept.length < all.length - 1) kept.unshift('(trecho antigo omitido)');
   return all.slice(0, 1).concat(kept).join('\n');
+}
+
+/** Lê o pedido longo inteiro, uma única vez. */
+async function summary(res, message, ip) {
+  if (message.length <= R.SHORT) return res.status(200).json({ brief: message });
+  if (!process.env.ANTHROPIC_API_KEY) return S.sendError(res, 503, 'not_configured', 'A conversa com a IA ainda não está configurada.');
+  const limit = S.rateLimit(`conversa:resumo:${ip}`, { max: 6, windowMs: 60 * 60 * 1000 });
+  if (!limit.ok) return S.sendError(res, 429, 'rate_limited', 'Muitos pedidos longos em pouco tempo. Aguarde e tente de novo.', { retryAfter: limit.retryAfter });
+  try {
+    const out = await R.condense(message, { model: process.env.LKS_BUILDER_MODEL, timeoutMs: 55000 });
+    return out.ok ? res.status(200).json({ brief: out.brief }) : S.sendError(res, ...failure(out, 'ler o pedido inteiro'));
+  } catch (err) {
+    console.error('[conversa] falha ao resumir:', err && err.name);
+    const timeout = err && err.name === 'AbortError';
+    return S.sendError(res, timeout ? 504 : 502, timeout ? 'upstream_timeout' : 'upstream_unreachable', 'A IA demorou para ler o pedido inteiro. Seu texto continua guardado. Tente de novo.');
+  }
 }
 
 module.exports = async function handler(req, res) {
@@ -94,7 +111,11 @@ module.exports = async function handler(req, res) {
   if (!body) return S.sendError(res, 400, 'invalid_body', 'Corpo da requisição inválido.');
 
   const message = typeof body.message === 'string' ? S.clean(body.message) : '';
-  if (message.length > MAX_MESSAGE) return S.sendError(res, 400, 'message_too_long', `Cada mensagem pode ter até ${MAX_MESSAGE} caracteres.`);
+  if (message.length > R.MAX_CHARS || message.split('\n').length > R.MAX_LINES) {
+    return S.sendError(res, 400, 'message_too_long', 'Cada mensagem pode ter até 20.000 linhas ou 1 milhão de letras.');
+  }
+  if (body.step === 'resumo') return summary(res, message, ip);
+  if (message.length > R.SHORT) return S.sendError(res, 400, 'summary_required', 'Essa mensagem é longa e precisa ser resumida antes. Atualize a página e envie de novo.');
   const files = readAttachments(body.attachments);
   if (files.error) return S.sendError(res, 400, 'invalid_attachment', files.error);
   if (!message && !files.blocks.length) return S.sendError(res, 400, 'empty_message', 'Escreva uma mensagem.');
@@ -102,7 +123,7 @@ module.exports = async function handler(req, res) {
     return S.sendError(res, 400, 'invalid_history', 'A conversa ficou longa. Comece uma nova conversa.');
   }
   const history = (body.history || [])
-    .map((m) => ({ who: m && m.who === 'ia' ? 'ia' : 'cliente', text: line(m && m.text, 4000) })).filter((m) => m.text);
+    .map((m) => ({ who: m && m.who === 'ia' ? 'ia' : 'cliente', text: line(m && m.text, R.SHORT) })).filter((m) => m.text);
 
   if (!process.env.ANTHROPIC_API_KEY) {
     return S.sendError(res, 503, 'not_configured', 'A conversa com a IA ainda não está configurada.');
@@ -138,7 +159,7 @@ module.exports = async function handler(req, res) {
     if (action === 'criar' && stage === 'inicio') action = 'perguntas';
     const seen = Array.isArray(valid && data.anexos) ? data.anexos : [];
     const notes = files.names.map((_, i) => line(seen[i], 400).replace(/\s+/g, ' '));
-    return res.status(200).json({ reply, action, request: action === 'editar' ? line(data.pedido, 800) || message : '', notes, memory: valid ? lines(data.lembrar, 3, 160) : [] });
+    return res.status(200).json({ reply, action, request: action === 'editar' ? line(data.pedido, 2000) || message : '', notes, memory: valid ? lines(data.lembrar, 3, 160) : [] });
   } catch (err) {
     console.error('[conversa] falha na chamada à IA:', err && err.name);
     const timeout = err && err.name === 'AbortError';

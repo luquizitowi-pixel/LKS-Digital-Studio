@@ -1,7 +1,7 @@
 """Construtor, prévia, preços e Pix no navegador. Uso: node tests/e2e-servers.js & python3 tests/e2e_construtor.py"""
 import json, os, re, subprocess, sys, urllib.request
 from playwright.sync_api import sync_playwright
-from navegador import B, IDEA, MODE, PNG, check, create, question, results, shot, until
+from navegador import B, IDEA, MODE, PNG, check, create, question, results, shot, store, until
 
 def crc(payload):
     c = 0xFFFF
@@ -51,8 +51,14 @@ with sync_playwright() as p:
     pg.click('#bchat-options button:has-text("Sobre nós")'); pg.click('#bchat-options button:has-text("Galeria")')
     shot(pg, '2-opcoes')
     pg.click('#bchat-options button:has-text("Continuar")')
-    question(pg, 'Quais contatos')
-    pg.fill('#builder-prompt', 'Whats (14) 99999-0000, Rua das Flores, 10. Seg a sáb 6h às 20h, insta @padarianova'); pg.keyboard.press('Enter')
+    pg.wait_for_selector('#loja-phone')
+    check('antes de criar, pede os dados da loja', 'dados da sua loja' in pg.inner_text('#bchat-log') and pg.locator('#bchat-options button:has-text("Pular")').count() == 0)
+    pg.click('.st-store button[type=submit]')
+    check('sem telefone e cidade não cria, e diz o que falta', 'com DDD' in pg.inner_text('#loja-phone-erro') and 'cidade' in pg.inner_text('#loja-city-erro') and pg.evaluate("document.activeElement.id") == 'loja-phone')
+    pg.fill('#loja-phone', '999990000'); pg.fill('#loja-email', 'errado'); pg.fill('#loja-city', 'Bauru, SP'); pg.click('.st-store button[type=submit]')
+    check('número sem DDD e e-mail errado são recusados', pg.is_visible('#loja-phone-erro') and pg.is_visible('#loja-email-erro') and not pg.is_visible('#loja-city-erro'))
+    check('formulário cabe na tela do celular', pg.evaluate("(() => { const f = document.querySelector('.st-store'); return f.scrollWidth <= f.clientWidth && document.documentElement.scrollWidth <= innerWidth })()")); shot(pg, '2b-dados')
+    store(pg, email='contato@padarianova.com.br', address='Rua das Flores, 10', instagram='@padarianova', hours='seg a sab 6h às 20h')
     pg.wait_for_selector('#builder-preview .preview-title')
     got = [a['answer'] for a in sent[-1]['answers']]
     check('respostas digitadas, por botão e múltiplas vão para a IA', got[:3] == ['Azul bem escuro', 'Sim', 'Sobre nós, Galeria'], got)
@@ -93,10 +99,10 @@ with sync_playwright() as p:
     pg.click('[data-a="publicar"]')
     plans = pg.inner_text('.lks-plans')
     shot(pg, '4-publicar')
-    check('mostra os três preços oficiais', all(v in plans for v in ['R$ 29,90', 'R$ 12,00 por mês', 'R$ 79,90 por ano', 'com a publicação incluída']), plans)
-    old = re.search(r'19,90|24,90|49,90|69,80|109,80|R\$ 5(?!\d)', plans)
+    check('mostra os três preços oficiais', plans.count('R$ 29,90 para publicar, uma única vez') == 2 and all(v in plans for v in ['R$ 12,00 por mês', 'R$ 79,90 por ano']), plans)
+    old = re.search(r'19,90|24,90|49,90|69,80|R\$ 5(?!\d)', plans)
     check('nenhum preço antigo na tela', not old, plans)
-    for option, value, label in [('publicar', '41.90', 'R$ 41,90'), ('dominio', '79.90', 'R$ 79,90'), ('mes', '12.00', 'R$ 12,00')]:
+    for option, value, label in [('publicar', '41.90', 'R$ 41,90'), ('dominio', '109.80', 'R$ 109,80'), ('ano', '79.90', 'R$ 79,90'), ('mes', '12.00', 'R$ 12,00')]:
         button = f'[data-opcao="{option}"]'
         text = pg.inner_text(button)
         pg.click(button)
@@ -196,6 +202,26 @@ with sync_playwright() as p:
     check('fim das edições grátis cita a hospedagem de R$ 12,00', 'R$ 12,00 por mês' in pg.input_value('#f-message'), pg.input_value('#f-message'))
     check('nenhum erro de console', not errors, errors)
 
+    print('\nPedido longo')
+    pg.close(); pg = ctx.new_page(); pg.set_extra_http_headers({'x-real-ip': '203.0.113.77'})
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    calls = []; pg.on('request', lambda q: calls.append(q.post_data_json) if '/api/' in q.url and q.method == 'POST' else None)
+    pg.goto(B + '#builder'); pg.click('#intro-skip')
+    body = ['Quero um site para minha padaria em Bauru.', 'FATO quero um site com forno a lenha', 'Telefone (14) 3333-4444'] + [f'linha {i} com um detalhe do site' for i in range(19997)]
+    paste = "t => { const i = document.getElementById('builder-prompt'), d = new DataTransfer(), at = performance.now(); i.focus(); i.select(); d.setData('text/plain', t); i.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); return performance.now() - at }"
+    took = pg.evaluate(paste, '\n'.join(body + ['mais uma'])); check('colar 20.000 linhas não trava a tela', took < 3000 and len(pg.input_value('#builder-prompt')) > 500000, took)
+    check('conta as linhas enquanto escreve', '20.001 de 20.000' in pg.inner_text('#builder-status'))
+    pg.click('#builder-start'); check('acima de 20.000 linhas avisa e guarda o texto', 'O máximo é 20.000 linhas' in pg.inner_text('#builder-status') and len(pg.input_value('#builder-prompt')) > 500000 and not calls)
+    pg.evaluate(paste, '\n'.join(body)); pg.click('#builder-start'); question(pg, 'Qual cor')
+    check('20.000 linhas são aceitas e lidas uma vez só', [c.get('step') for c in calls] == ['resumo', None, 'questions'] and len(calls[0]['message']) > 500000 and 'forno a lenha' in calls[1]['message'] and len(calls[1]['message']) <= 12000 and 'forno a lenha' in calls[2]['prompt'])
+    check('a mensagem longa aparece recolhida', pg.locator('.st-long').count() == 1 and '20.000 linhas' in pg.inner_text('.st-long summary') and 'linha 19996' not in pg.inner_text('#bchat-log'))
+    pg.click('.st-long summary'); until(pg, "document.querySelector('.st-long pre').textContent.includes('linha 19996')"); shot(pg, '8-longo'); pg.click('.st-long summary')
+    for text in ['Qual cor', 'catálogo', 'O que mais']: question(pg, text); pg.click('#bchat-options button:has-text("Pular")')
+    pg.wait_for_selector('#loja-phone'); check('o telefone escrito no pedido já vem preenchido', pg.input_value('#loja-phone') == '(14) 3333-4444')
+    pg.fill('#loja-name', 'Forno da Vila'); pg.uncheck('#loja-whatsapp'); pg.fill('#loja-city', 'Bauru, SP'); pg.click('.st-store button[type=submit]'); pg.wait_for_selector('#builder-preview .preview-title')
+    check('o nome da loja vira o nome do site, e o botão liga para ela', pg.inner_text('.preview-title') == 'Forno da Vila' and pg.get_attribute('.site-hero a.site-button', 'href') == 'tel:+551433334444')
+    check('nenhum erro na página com o pedido longo', not errors, errors)
+
     print('\nErro da IA')
     pg.close(); pg = ctx.new_page()
     pg.set_extra_http_headers({'x-real-ip': '203.0.113.9'})  # outro visitante: não herda o limite por minuto
@@ -208,15 +234,16 @@ with sync_playwright() as p:
     check('para padaria, só sugere cores que combinam', not re.search('preto|vermelho|roxo', ' '.join(colors), re.I), colors)
     urllib.request.urlopen(MODE + 'fail').read()
     pg.locator('#bchat-options button').first.click()
-    for text in ['sensação', 'catálogo', 'mais alguma coisa', 'Quais contatos']:
+    for text in ['sensação', 'catálogo', 'mais alguma coisa']:
         question(pg, text); pg.click('#bchat-options button:has-text("Pular")')
+    store(pg)
     pg.wait_for_selector('#bchat-options button:has-text("Tentar de novo")')
     shot(pg, '7-falha')
     check('falha ao criar mostra aviso', 'Não foi possível gerar' in pg.inner_text('#bchat-log'))
     urllib.request.urlopen(MODE + 'ok').read()
     pg.click('#bchat-options button:has-text("Tentar de novo")')
     pg.wait_for_selector('#builder-preview .preview-title')
-    check('"Tentar de novo" cria o site sem repetir as perguntas', pg.locator('.preview-section').count() == 3)
+    check('"Tentar de novo" cria o site sem repetir as perguntas', pg.locator('.preview-section').count() == 4 and '99999-0000' in pg.inner_text('.site-contact'))
     print('\nIdentidades visuais')
     projects = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures-design.js')]))
     pg.close(); problems = []; looks = set()

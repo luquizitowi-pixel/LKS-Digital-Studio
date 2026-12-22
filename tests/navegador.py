@@ -36,11 +36,21 @@ def question(pg, text):
     until(pg, "t => { const m = document.querySelectorAll('.st-log .is-ai'); return m.length && m[m.length - 1].textContent.includes(t) && document.querySelector('#bchat-options button') }", text)
 
 
+def store(pg, name='', phone='(14) 99999-0000', email='', city='Bauru, SP', address='', instagram='', hours=''):
+    """Preenche os dados da loja, sempre a última etapa antes de criar."""
+    pg.wait_for_selector('#loja-phone')
+    for field, value in dict(name=name, phone=phone, email=email, city=city, address=address).items(): pg.fill(f'#loja-{field}', value)
+    if instagram or hours:
+        pg.click('.st-store-more summary'); pg.fill('#loja-instagram', instagram); pg.fill('#loja-hours', hours)
+    pg.click('.st-store button[type=submit]')
+
+
 def create(pg):
     """Percorre a conversa pulando as perguntas."""
     pg.fill('#builder-prompt', IDEA)
     pg.click('#builder-start')
-    for text in ['Qual cor', 'catálogo', 'O que mais', 'Quais contatos']:
+    for text in ['Qual cor', 'catálogo', 'O que mais']:
         question(pg, text)
         pg.click('#bchat-options button:has-text("Pular")')
+    store(pg)
     pg.wait_for_selector('#builder-preview .preview-title')

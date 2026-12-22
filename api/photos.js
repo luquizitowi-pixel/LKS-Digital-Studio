@@ -6,7 +6,7 @@
  */
 const S = require('./_lib/security');
 
-const MAX_QUERIES = 12;
+const MAX_QUERIES = 24;
 const TIMEOUT_MS = 8000;
 const CACHE_MS = 24 * 60 * 60 * 1000;
 const QUERY = /^[\p{L}\d][\p{L}\d ,'&-]{1,79}$/u;
@@ -76,7 +76,12 @@ module.exports = async function handler(req, res) {
   const terms = queries.map((q) => q.toLowerCase().trim());
   const lists = new Map();
   await Promise.all([...new Set(terms)].map(async (term) => {
-    try { lists.set(term, await search(term, key)); }
+    try {
+      let list = await search(term, key);
+      const words = term.split(' ');
+      if (!list.length && words.length > 2) list = await search(words.slice(-2).join(' '), key); // termo específico demais
+      lists.set(term, list);
+    }
     catch (err) { console.error('[photos] falha na busca:', err && (err.name === 'Error' ? err.message : err.name)); lists.set(term, []); }
   }));
   const used = new Set();

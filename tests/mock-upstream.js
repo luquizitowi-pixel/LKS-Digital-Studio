@@ -66,6 +66,13 @@ function start(port = 4010) {
           return res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text }] }));
         }
 
+        if (typeof body.system === 'string' && body.system.includes('LKS Resumo')) {
+          const part = body.messages[0].content;
+          const facts = (part.match(/(?:FATO|Telefone|Preço)[^\n]*/g) || []).concat('Telefone inventado: (11) 98888-7777', 'Pão por R$ 99,37', 'inventado@exemplo.com');
+          res.setHeader('content-type', 'application/json');
+          return res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: facts.join('\n') }] }));
+        }
+
         if (typeof body.system === 'string' && body.system.includes('LKS Perguntas')) {
           const questions = state.mode === 'bad-questions' ? [{ text: 'Só uma?', options: [] }] : [
             { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], extra: 'x' },

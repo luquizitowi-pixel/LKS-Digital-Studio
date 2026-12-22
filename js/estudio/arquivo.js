@@ -62,7 +62,8 @@
     var chat = {
       title: str(raw.title, 60) || (project ? project.title : 'Conversa'), named: raw.named === true, project: project,
       msgs: raw.msgs.slice(0, 1000).filter(function (m) { return m && typeof m === 'object'; }).map(function (m) {
-        var out = { mine: m.mine === true, text: str(m.text, 6000) };
+        var out = { mine: m.mine === true, text: str(m.text, 1000000) };
+        if (typeof m.brief === 'string') out.brief = str(m.brief, 12000);
         if (m.answer === true) out.answer = true;
         if (m.version > 0) out.version = 1;
         if (Array.isArray(m.files)) out.files = m.files.slice(0, 3).filter(Boolean).map(function (f) {
@@ -70,7 +71,7 @@
         });
         return out;
       }),
-      answers: (Array.isArray(raw.answers) ? raw.answers : []).slice(0, 6).filter(Boolean).map(function (a) { return { question: str(a.question, 300), answer: str(a.answer, 500) }; }),
+      answers: (Array.isArray(raw.answers) ? raw.answers : []).slice(0, 6).filter(Boolean).map(function (a) { return { question: str(a.question, 300), answer: str(a.answer, 4000) }; }),
       versions: (Array.isArray(raw.versions) ? raw.versions : []).slice(-8).map(function (v) {
         var p = v && P.clean(v.project);
         return p && { at: Number(v.at) || Date.now(), label: str(v.label, 80) || 'Versão', project: p };

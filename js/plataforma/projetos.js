@@ -3,7 +3,7 @@
   'use strict';
   var LKS = window.LKS, N = LKS.nuvem, box = document.getElementById('pl-projetos');
   if (!N || !box) return;
-  var T = LKS.tela, el = T.el, S = LKS.estudio, all = [], busy = false;
+  var T = LKS.tela, el = T.el, S = LKS.estudio, all = [], busy = false, fetching = null;
 
   var search = el('input'), filter = el('select'), list = el('ul', 'pl-list'), say = el('p', 'pl-say'), tools = el('div', 'pl-tools'), here = el('div');
   var FILTERS = {
@@ -33,7 +33,7 @@
     busy = true;
     say.textContent = waiting;
     box.setAttribute('aria-busy', 'true');
-    try { await work(); say.textContent = done || ''; } catch (e) { say.textContent = e.message; }
+    try { await fetching; await work(); say.textContent = done || ''; } catch (e) { say.textContent = e.message; }
     box.removeAttribute('aria-busy');
     busy = false;
   }
@@ -151,7 +151,13 @@
     var user = (await N.setup()).enabled && await N.me().catch(function () { return null; });
     box.hidden = !user;
     document.getElementById('acc-local').hidden = Boolean(user);
-    if (user) await run('Buscando seus projetos...', load);
+    if (!user || busy) return;
+    /* a busca não bloqueia os botões: quem tocar em um deles espera por ela e segue */
+    say.textContent = 'Buscando seus projetos...';
+    var now = fetching = load().then(function () { return ''; }, function (e) { return e.message; });
+    var text = await now;
+    if (fetching === now) fetching = null;
+    if (!busy) say.textContent = text;
   }
   document.addEventListener('lks:conta', refresh);
   document.addEventListener('lks:view', function (e) { if (e.detail.view === 'conta' && !box.hidden) refresh(); });

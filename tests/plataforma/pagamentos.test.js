@@ -21,7 +21,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
     await t('preços do servidor iguais aos da tela', async () => {
       const window = {}; new Function('window', 'document', require('fs').readFileSync(`${__dirname}/../../js/config.js`, 'utf8'))(window, {});
       const P = window.LKS.precos, S = require('../../api/_lib/planos');
-      assert.deepEqual([S.publicacao.centavos, S.mensalidade.centavos, S.dominio.centavos], [P.publicacao + P.hospedagemMes, P.hospedagemMes, P.dominioAno]);
+      assert.deepEqual([S.publicacao.centavos, S.mensalidade.centavos, S.publicacao_dominio.centavos, S.dominio.centavos], [P.publicacao + P.hospedagemMes, P.hospedagemMes, P.publicacao + P.dominioAno, P.dominioAno]);
     });
     await t('pedido: valor do servidor, sem aceitar valor do cliente', async () => {
       const r = await buy(ana, id, 'mensal', { amount: 1, amount_cents: 1, p_prices: { publicacao: { centavos: 1 } } }); assert.equal(r.status, 200, r.body.toString()); order = r.json.order.id;
@@ -79,8 +79,18 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
     await t('aviso perdido: a volta do cliente e a fila encontram o pagamento', async () => {
       const x = await novo(bia, 'loja-da-bia'), r = await buy(bia, x, 'mensal'); mp.pay(r.json.order.id, 41.9);
       assert.equal((await api(bia, 'POST', 'pagamentos', { acao: 'conferir', id: x })).json.orders[0].status, 'aprovado');
-      const y = await novo(bia, 'loja-dois'), q = await buy(bia, y, 'dominio'); assert.equal(q.json.order.amount_cents, 7990); mp.pay(q.json.order.id, 79.9); await L.queue();
+      const y = await novo(bia, 'loja-dois'), q = await buy(bia, y, 'dominio'); assert.equal(q.json.order.amount_cents, 10980); mp.pay(q.json.order.id, 109.8); await L.queue();
       assert.equal(L.site(y).plan, 'dominio'); assert(days(y) >= 364); assert.equal((await buy(bia, y, 'mensal')).code, 'plan_active');
+    });
+    await t('plano com domínio: pagar publica sozinho; renovar o ano não cobra a publicação de novo', async () => {
+      const x = await novo(bia, 'loja-anual'), first = (await buy(bia, x, 'dominio')).json.order; assert.deepEqual([first.kind, first.amount_cents], ['publicacao_dominio', 10980]);
+      await L.notify(mp.pay(first.id, 79.9)); assert.equal(L.site(x).status, 'aguardando_pagamento', 'o valor sem a publicação não libera');
+      const paid = mp.pay(first.id, 109.8); await L.notify(paid); await L.queue(); assert.equal(L.site(x).status, 'publicado'); assert.equal((await L.visit(L.host('loja-anual'))).status, 200); assert(days(x) >= 364 && days(x) <= 366);
+      const next = (await buy(bia, x, 'dominio')).json.order; assert.deepEqual([next.kind, next.amount_cents], ['dominio', 7990]); await L.notify(mp.pay(next.id, 79.9)); assert(days(x) >= 729);
+      mp.set(paid, { status: 'refunded', transaction_amount_refunded: 109.8 }); await L.notify(paid); assert.equal(L.site(x).setup_paid_at, null); assert.equal(L.site(x).status, 'publicado', 'o ano renovado continua valendo');
+    });
+    await t('quem já publicou no plano mensal troca para o domínio pagando só o ano', async () => {
+      const o = (await buy(ana, id, 'dominio')).json.order; assert.deepEqual([o.kind, o.amount_cents], ['dominio', 7990]);
     });
     await t('trocar de plano cancela o pedido aberto; se o antigo for pago, o dinheiro é reconhecido', async () => {
       const x = await novo(bia, 'troca-plano'), a = (await buy(bia, x, 'mensal')).json.order.id, b = (await buy(bia, x, 'dominio')).json.order.id; assert.notEqual(a, b);

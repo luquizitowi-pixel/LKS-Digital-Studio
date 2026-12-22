@@ -15,6 +15,7 @@
     "test:deploy": "node tests/deploy.test.js",
     "test:e2e": "python3 tests/e2e.py",
     "test:e2e:construtor": "python3 tests/e2e_construtor.py",
+    "test:e2e:botoes": "python3 tests/botoes.py",
     "set-domain": "node scripts/set-domain.js"
   },
   "dependencies": {

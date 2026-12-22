@@ -94,6 +94,7 @@ node tests/e2e-servers.js &         # servidores simulados para os testes de nav
 python3 tests/e2e.py                # site (precisa de: pip install playwright && playwright install chromium)
 python3 tests/e2e_construtor.py     # construtor, preços e Pix
 python3 tests/e2e_estudio.py        # Personalizar, versões, projetos e site exportado
+python3 tests/botoes.py             # toca em todos os botões do site pronto
 node scripts/testar-ia.js           # IA de verdade, com a sua chave: mostra o custo medido
 ```
 
@@ -115,6 +116,8 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 - Preços de publicação, hospedagem e domínio: `PRECOS` em `js/config.js` (textos e Pix usam os mesmos valores).
 - Identidade visual dos sites do Builder: opções, 26 estilos e 60 paletas em `js/site-projeto.js`; instruções para a IA em `api/_lib/design.js`; desenho em `js/site-renderer.js` e `css/site.css`. As cores são livres: o servidor valida e corrige o contraste.
 - Cores por ramo do Builder: `api/_lib/segments.js`. A paleta da IA que não combina com o ramo é trocada, a menos que o cliente tenha pedido a cor.
+- Pedido longo: até 20.000 linhas. `api/_lib/resumo.js` lê tudo em partes e devolve um resumo, que o aparelho guarda. Telefone, preço ou e-mail que não esteja no texto do cliente sai do resumo.
+- Dados da loja (`js/estudio/loja.js`): telefone com DDD e cidade são obrigatórios antes de criar. São eles que fazem funcionar os botões do site, conferidos um a um em `tests/botoes.py`.
 - Fotografias dos sites criados: `api/photos.js` busca no Pexels com `PEXELS_API_KEY`; sem a chave ficam as ilustrações.
 - O deploy só leva o que está liberado no `.vercelignore`; libere ali novos arquivos públicos da raiz.
 - Textos, serviços e soluções: `index.html`.

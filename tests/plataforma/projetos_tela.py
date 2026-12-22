@@ -45,7 +45,11 @@ with Plataforma() as P, sync_playwright() as pw:
     check('a versão do aparelho fica guardada', pg.evaluate("LKS.estudio.versions().some(v => v.project.tagline === 'Mudança no celular')"))
 
     # lista
-    tab(two)
+    tab(two); two.wait_for_selector('.pl-card')
+    two.evaluate("const real = window.realFetch = fetch; window.fetch = (u, o) => /listar/.test(u) ? new Promise(r => setTimeout(r, 1200)).then(() => real(u, o)) : real(u, o); void LKS.projetosDaConta()")
+    until(two, "() => document.querySelector('.pl-say').textContent.includes('Buscando')"); two.locator('.pl-card').first.get_by_text('Abrir').click()
+    until(two, "() => location.hash === '#builder'", limit=12); check('tocar em Abrir durante a atualização da lista funciona', True)
+    two.evaluate('window.fetch = realFetch'); tab(two)
     two.click('.pl-card >> text=Duplicar'); until(two, "() => document.querySelectorAll('#pl-projetos > .pl-list .pl-card').length === 2", limit=15)
     two.locator('.pl-card', has_text='(cópia)').get_by_text('Renomear').click(); two.fill('.pl-name', 'Filial de Marília'); two.press('.pl-name', 'Enter')
     until(two, "() => document.querySelector('#pl-projetos').textContent.includes('Filial de Marília')")

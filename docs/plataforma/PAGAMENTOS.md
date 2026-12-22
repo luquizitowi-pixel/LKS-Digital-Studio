@@ -5,7 +5,9 @@
 | Plano | Primeiro pagamento | Renovação |
 |---|---|---|
 | Hospedagem mensal | R$ 41,90 (publicação de R$ 29,90 e o 1º mês) | R$ 12,00 por mês |
-| Domínio próprio | R$ 79,90 por ano, publicação incluída | R$ 79,90 por ano |
+| Domínio próprio | R$ 109,80 (publicação de R$ 29,90 e o 1º ano) | R$ 79,90 por ano |
+
+A publicação é cobrada uma única vez por site. Quem já publicou e troca para o plano com domínio paga só os R$ 79,90.
 
 Os valores estão em `api/_lib/planos.js` (cobrança) e `js/config.js` (tela). Um teste falha se ficarem diferentes. **Mude os dois juntos.**
 

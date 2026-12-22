@@ -7,7 +7,7 @@ create table if not exists public.lks_orders (
   owner_id uuid not null,
   project_id uuid not null,
   project_title text not null,
-  kind text not null check (kind in ('publicacao', 'mensalidade', 'dominio')),
+  kind text not null check (kind in ('publicacao', 'mensalidade', 'publicacao_dominio', 'dominio')),
   amount_cents integer not null check (amount_cents > 0),
   currency text not null default 'BRL' check (currency = 'BRL'),
   description text not null,
@@ -74,7 +74,9 @@ begin
   if p_plan = 'mensal' and s.plan = 'dominio' and s.paid_until > now() then raise exception 'plan_active'; end if;
   -- não acumula mais de um período adiantado
   if s.plan = p_plan and s.paid_until > now() + (case when p_plan = 'mensal' then interval '1 month' else interval '1 year' end) then raise exception 'already_paid'; end if;
-  k := case when p_plan = 'dominio' then 'dominio' when p_plan <> 'mensal' then null when s.setup_paid_at is null then 'publicacao' else 'mensalidade' end;
+  -- a publicação é cobrada uma única vez por site, em qualquer plano
+  k := case when p_plan = 'dominio' then case when s.setup_paid_at is null then 'publicacao_dominio' else 'dominio' end
+    when p_plan = 'mensal' then case when s.setup_paid_at is null then 'publicacao' else 'mensalidade' end end;
   if k is null then raise exception 'invalid_request'; end if;
   select * into o from public.lks_orders where project_id = p_project and status in ('pendente', 'recusado') for update;
   if o.id is not null then
@@ -109,11 +111,11 @@ begin
     else
       result := 'liberado';
       start := greatest(now(), coalesce(s.paid_until, now()));
-      stop := start + case when o.kind = 'dominio' then interval '1 year' else interval '1 month' end;
+      stop := start + case when o.kind in ('publicacao_dominio', 'dominio') then interval '1 year' else interval '1 month' end;
       update public.lks_orders set status = 'aprovado', payment_id = p_payment, payment_method = p_method, paid_at = now(), period_from = start, period_to = stop where id = o.id;
       if s.project_id is null then result := 'sem_projeto';
       else
-        update public.lks_sites set plan = case when o.kind = 'dominio' then 'dominio' else 'mensal' end, setup_paid_at = coalesce(setup_paid_at, now()), paid_until = stop,
+        update public.lks_sites set plan = case when o.kind in ('publicacao_dominio', 'dominio') then 'dominio' else 'mensal' end, setup_paid_at = coalesce(setup_paid_at, now()), paid_until = stop,
           status = case when status in ('nao_publicado', 'aguardando_pagamento') then 'pago' else status end where project_id = o.project_id returning * into s;
         if s.status = 'suspenso' and s.suspended_reason = 'pagamento' then
           perform public.lks_reactivate(o.project_id, null, 'sistema');
@@ -136,7 +138,7 @@ begin
       if s.project_id is not null then
         -- só o período comprado por este pedido é devolvido
         stop := s.paid_until - (o.period_to - o.period_from);
-        still := exists (select 1 from public.lks_orders where project_id = o.project_id and status = 'aprovado' and kind in ('publicacao', 'dominio'));
+        still := exists (select 1 from public.lks_orders where project_id = o.project_id and status = 'aprovado' and kind in ('publicacao', 'publicacao_dominio'));
         update public.lks_sites set paid_until = stop, setup_paid_at = case when still then setup_paid_at end where project_id = o.project_id returning * into s;
         if s.paid_until <= now() then
           if s.live_release is not null or s.status in ('aguardando_processamento', 'preparando', 'publicando', 'verificando') then

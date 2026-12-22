@@ -3,7 +3,7 @@
 /**
  * POST /api/builder
  *   { step: 'questions', prompt }  -> { questions }  perguntas sobre cores, catálogo e extras
- *   { prompt, answers?, notes? }   -> { project }    estrutura do site, com termos de busca das fotos
+ *   { prompt, answers?, notes?, store? }   -> { project }    estrutura do site, com termos de busca das fotos
  *   { step: 'edit', request, said, project } -> { reply, changes }  mudanças em um site pronto
  * As respostas são dados estruturados e validados, nunca código executável.
  */
@@ -14,7 +14,7 @@ const P = require('../js/site-projeto');
 const { askAI, readJson, failure } = require('./_lib/ia');
 const { detectSegment, suits, plain } = require('./_lib/segments');
 
-const MAX_PROMPT = 3000;
+const MAX_PROMPT = 40000; // pedidos maiores chegam já resumidos por /api/conversa
 const TIMEOUT_MS = 55000; // abaixo do maxDuration (60 s), para responder antes do corte da Vercel
 /* Depoimentos ficam de fora: só o cliente pode escrever o que os clientes dele disseram. */
 const SECTION_TYPES = Object.keys(P.SECTIONS).filter((t) => t !== 'testimonials');
@@ -37,9 +37,9 @@ function isObject(value) {
  * Valida o projeto e devolve uma cópia só com os campos previstos
  * (nada além disso chega ao navegador). Retorna null se for inválido.
  */
-function sanitizeProject(project, seedText, answers, brief, segment) {
+function sanitizeProject(project, seedText, answers, brief, segment, store) {
   if (!isObject(project)) return null;
-  const title = text(project.title, 100);
+  const title = store.name || text(project.title, 100);
   const tagline = text(project.tagline, 200);
   if (!title || !tagline) return null;
   if (!Array.isArray(project.sections) || project.sections.length < 1 || project.sections.length > MAX_SECTIONS) return null;
@@ -58,8 +58,12 @@ function sanitizeProject(project, seedText, answers, brief, segment) {
     looks.push({ type: clean.type, layout: section.layout, tone: section.tone });
   }
   if (!sections.length) return null;
-  const contact = readContact(project.contact, said);
-  if (contact && !sections.some((s) => s.type === 'contact')) {
+  // O que o cliente preencheu nos dados da loja vale mais que o que a IA leu na conversa.
+  const found = readContact(project.contact, said) || {};
+  if (store.contact.phone && found.whatsapp === store.contact.phone) delete found.whatsapp;
+  if (store.contact.whatsapp && found.phone === store.contact.whatsapp) delete found.phone;
+  const contact = { ...found, ...store.contact };
+  if (Object.keys(contact).length && !sections.some((s) => s.type === 'contact')) {
     if (sections.length >= MAX_SECTIONS) { sections.pop(); looks.pop(); }
     sections.push(P.newSection('contact'));
     looks.push({ type: 'contact' });
@@ -165,8 +169,9 @@ function readContact(raw, said) {
   }
   const email = (text(raw.email, 120) || '').toLowerCase();
   if (/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(email) && source.includes(email)) contact.email = email;
+  const profiles = source.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, ' '); // o domínio do e-mail não é o Instagram
   const instagram = (text(raw.instagram, 31) || '').replace(/^@/, '').toLowerCase();
-  if (/^[\w.]{2,30}$/.test(instagram) && source.includes(instagram)) contact.instagram = instagram;
+  if (/^[\w.]{2,30}$/.test(instagram) && profiles.includes(instagram)) contact.instagram = instagram;
   for (const key of ['address', 'hours']) {
     const value = text(raw[key], 160);
     const words = value ? plain(value).match(/[a-z\d]+/g) || [] : [];
@@ -200,12 +205,21 @@ function readAnswers(value) {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > MAX_ANSWERS) return null;
   const answers = value.map((a) => (isObject(a)
-    ? { question: text(a.question, 200), answer: text(a.answer, 500) } : {}));
+    ? { question: text(a.question, 200), answer: text(a.answer, 4000) } : {}));
   return answers.every((a) => a.question && a.answer) ? answers : null;
 }
 
-/* Sempre a última pergunta: é a única fonte dos contatos mostrados no site. */
-const CONTACT_QUESTION = { text: 'Quais contatos devo mostrar no site? Escreva o que tiver: WhatsApp com DDD, endereço, horário e Instagram.', options: [], multiple: false };
+/** Dados da loja, preenchidos na tela antes de criar. Cada campo inválido é ignorado. */
+function readStore(raw) {
+  const s = isObject(raw) ? raw : {}, line = (v, max) => (text(v, max) || '').replace(/\s+/g, ' ');
+  const city = line(s.city, 60), street = line(s.address, 95);
+  const address = street && city && plain(street).includes(plain(city)) ? street : [street, city].filter(Boolean).join(', ');
+  const contact = P.cleanContact({ [s.whatsapp === false ? 'phone' : 'whatsapp']: s.phone, email: s.email, address, instagram: s.instagram, hours: s.hours });
+  return { name: line(s.name, 60), city, contact };
+}
+
+/* Sempre a última pergunta. A tela mostra os campos: nome, telefone com DDD, e-mail, cidade e endereço. */
+const CONTACT_QUESTION = { text: 'Para terminar, preciso dos dados da sua loja. É com eles que os botões do site funcionam: WhatsApp, ligação, e-mail e mapa.', options: [], multiple: false, form: true };
 
 /** Usadas quando a IA não consegue montar as próprias perguntas. As cores seguem o ramo. */
 function defaultQuestions(segment) {
@@ -254,11 +268,12 @@ const EDIT_SYSTEM = [
 
 /** Etapa "edit": mudanças em um site pronto. O navegador aplica e pode desfazer. */
 async function edit(res, body) {
-  const request = text(body.request, 1500);
+  const request = text(body.request, 12000);
   const project = P.clean(body.project);
   if (!request || !project) return S.sendError(res, 400, 'invalid_edit', 'Escreva o que você quer mudar no site.');
   if (!process.env.ANTHROPIC_API_KEY) return S.sendError(res, 503, 'not_configured', 'A edição por IA ainda não está configurada.');
-  const said = `${request}\n${text(body.said, 3000) || ''}`;
+  const wrote = text(body.said, 16000);
+  const said = `${request}\n${wrote || ''}`;
   try {
     const answer = await askAI({
       label: 'edição', model: process.env.LKS_BUILDER_MODEL, maxTokens: 7000, timeoutMs: TIMEOUT_MS, system: EDIT_SYSTEM,
@@ -266,7 +281,7 @@ async function edit(res, body) {
     });
     if (!answer.ok) return S.sendError(res, ...failure(answer, 'mudar o site'));
     const data = readJson(answer.text);
-    const changes = sanitizeChanges(data, project, `${text(body.said, 3000) || request}`);
+    const changes = sanitizeChanges(data, project, wrote || request);
     const reply = data && text(data.reply, 600);
     if (!changes && !reply) return S.sendError(res, 502, 'invalid_generation', 'A IA não conseguiu fazer essa mudança. Tente explicar de outro jeito.');
     return res.status(200).json({ reply: changes ? reply || 'Pronto, fiz a mudança.' : reply, changes });
@@ -338,6 +353,7 @@ module.exports = async function handler(req, res) {
 
   // Notas dos anexos ajudam a escrever o site, mas não valem como contato informado pelo cliente.
   const notes = (Array.isArray(body.notes) ? body.notes : []).slice(0, 8).map((n) => text(n, 500)).filter(Boolean);
+  const store = readStore(body.store);
   const segment = detectSegment(prompt) || detectSegment(notes.join('\n'));
   if (!process.env.ANTHROPIC_API_KEY) {
     return S.sendError(res, 503, 'not_configured', 'A geração de sites por IA ainda não está configurada.');
@@ -350,16 +366,16 @@ module.exports = async function handler(req, res) {
     'Use exatamente esta estrutura:',
     '{"title":"...","tagline":"...","seo":{"title":"...","description":"..."},"design":{...},"sections":[{"type":"hero|about|features|steps|catalog|gallery|prices|faq|form|contact|cta","tone":"...","layout":"...","heading":"...","body":"...","items":["..."],"details":["..."],"photo":"...","photos":["..."],"faq":[{"q":"...","a":"..."}],"offers":[{"name":"...","price":"...","note":"..."}],"fields":["..."]}],"contact":{"whatsapp":"...","phone":"...","email":"...","instagram":"...","address":"...","hours":"..."}}',
     'O projeto deve ter de 5 a 8 seções, escolhidas conforme o negócio, na ordem que melhor convence o público dele.',
-    'Cada seção deve conter type, heading e body. items tem no máximo 6 nomes curtos. Em features, steps e catalog, preencha details com uma descrição concreta por item, de 8 a 18 palavras, na mesma ordem de items.',
+    'Cada seção deve conter type, heading e body. items tem no máximo 6 nomes curtos; em catalog, até 12. Em features, steps e catalog, preencha details com uma descrição concreta por item, de 8 a 18 palavras, na mesma ordem de items.',
     'steps: como o cliente compra ou é atendido, em 3 ou 4 etapas. prices: só quando o cliente informou os preços, copiados em offers. form: formulário de contato ou pedido, com fields de 3 a 5 nomes de campos próprios do negócio (ex.: Nome, Telefone, Data da festa, Mensagem).',
     'Escreva como um bom redator: frases específicas do negócio, com benefício claro para quem lê. Evite clichês como "qualidade e excelência", "soluções inovadoras" e "atendimento diferenciado".',
     'seo: title de até 60 caracteres, com o nome, o que faz e a cidade se informada; description de até 155 caracteres que dê vontade de clicar no Google.',
-    'title é o nome da marca. A primeira seção é sempre hero, com um heading curto e marcante, de até 60 caracteres.',
+    'title é o nome da marca. Se o cliente não informou o nome do negócio, crie um nome bonito, curto, fácil de falar e próprio do ramo, sem copiar marca conhecida. A primeira seção é sempre hero, com um heading curto e marcante, de até 60 caracteres.',
     D.designPrompt(segment),
     'photo: termo de busca em inglês, de 2 a 5 palavras, para a fotografia da seção; descreva uma cena real do negócio (ex.: "fresh bread wooden table"), nunca marcas nem pessoas conhecidas. Use em todas as seções, menos faq. Em catalog e gallery, preencha também photos com um termo por item, na mesma ordem de items.',
     'faq: só na seção faq, com 3 a 5 dúvidas comuns do ramo e respostas gerais. Não prometa prazos, garantias, preços ou regras que o cliente não informou.',
     'contact: copie exatamente como o cliente escreveu. Omita cada campo que ele não informou.',
-    'Se o cliente quiser catálogo, inclua uma seção catalog com os produtos ou serviços que ele citou em items; se ele não citou, use categorias típicas do negócio.',
+    'Se o cliente quiser catálogo, inclua uma seção catalog com os produtos ou serviços que ele citou em items; se ele não citou, use categorias típicas do negócio. Com mais de 12 produtos, faça até 3 seções catalog, uma por categoria. O preço que ele informou entra em details.',
     'Atenda às preferências do cliente que couberem nessa estrutura.',
     'Use português brasileiro, conteúdo original e textos adequados ao negócio descrito.',
     'Não invente endereço, telefone, depoimentos, certificações, preços ou resultados comerciais.',
@@ -370,6 +386,7 @@ module.exports = async function handler(req, res) {
   const content = [
     prompt,
     answers.length ? `Preferências do cliente:\n${answers.map((a) => `- ${a.question} ${a.answer}`).join('\n')}` : '',
+    store.name || store.city ? `Dados da loja:${store.name ? `\n- Nome: ${store.name}` : ''}${store.city ? `\n- Cidade: ${store.city}` : ''}` : '',
     notes.length ? `O que há nos arquivos enviados pelo cliente:\n${notes.map((n) => `- ${n}`).join('\n')}` : '',
   ].filter(Boolean).join('\n\n');
 
@@ -391,12 +408,12 @@ module.exports = async function handler(req, res) {
     }
 
     if (askQuestions) return sendQuestions(res, sanitizeQuestions(readJson(answer.text), segment) || defaultQuestions(segment));
-    let project = sanitizeProject(readJson(answer.text), content, answers, prompt, segment);
+    let project = sanitizeProject(readJson(answer.text), content, answers, prompt, segment, store);
     // Resposta fora do formato: uma única segunda chance, se ainda houver tempo.
     if (!project && answer.stop !== 'refusal' && Date.now() - started < TIMEOUT_MS / 2) {
       console.error('[builder] projeto fora do formato, tentando de novo. Motivo da parada:', answer.stop);
       answer = await ask();
-      project = answer.ok ? sanitizeProject(readJson(answer.text), content, answers, prompt, segment) : null;
+      project = answer.ok ? sanitizeProject(readJson(answer.text), content, answers, prompt, segment, store) : null;
     }
 
     if (!project) {

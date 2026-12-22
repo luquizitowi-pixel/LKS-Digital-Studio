@@ -13,6 +13,7 @@
   var OFFLINE = 'Sem conexão com a IA. Verifique sua internet.';
   var chats = [], chat = null, files = [], chosen = [], running = {}, shown = null;
   var MAX_VERSIONS = 8, MAX_UNDO = 40;
+  var MAX_LINES = 20000, MAX_CHARS = 1000000, LONG = 12000, ANSWER = 4000; /* os limites do servidor */
   var past = new WeakMap(); /* desfazer e refazer de cada conversa, enquanto a página está aberta */
 
   var el = T.el, icon = T.icon, iconButton = T.iconButton;
@@ -164,6 +165,15 @@
       node.append(p);
     });
   }
+  /* Pedido longo: aparece o começo, e o resto abre em uma caixa com rolagem */
+  function folded(node, text) {
+    var more = el('details', 'st-long'), full = el('pre');
+    full.tabIndex = 0;
+    more.append(el('summary', '', 'Ver tudo (' + lines(text).toLocaleString('pt-BR') + ' linhas)'), full);
+    more.addEventListener('toggle', function () { full.textContent = more.open ? text : ''; });
+    node.append(el('p', '', text.slice(0, 400).trim() + '...'), more);
+  }
+  function lines(text) { return text.split('\n').length; }
   function draw(c, m, i) {
     var box = c.project && i >= c.siteAt ? after : log;
     var row = el('div', 'st-msg ' + (m.mine ? 'is-mine' : 'is-ai'));
@@ -176,14 +186,14 @@
       });
       row.append(media);
     }
-    if (m.text) { var body = el('div', 'st-text'); rich(body, m.text); row.append(body); }
+    if (m.text) { var body = el('div', 'st-text'); if (m.mine && m.text.length > 3000) folded(body, m.text); else rich(body, m.text); row.append(body); }
     box.append(row);
     return row;
   }
   function say(c, mine, text, extra) {
     var m = Object.assign({ mine: mine, text: text }, extra);
     c.msgs.push(m);
-    if (mine && !c.title) c.title = (text || m.files[0].name).replace(/\s+/g, ' ').slice(0, 60);
+    if (mine && !c.title) c.title = (text || m.files[0].name).slice(0, 300).replace(/\s+/g, ' ').slice(0, 60);
     save(c);
     if (c !== chat) return null;
     $('st-hello').hidden = true;
@@ -366,7 +376,7 @@
         if (c.offerBack && c.versions.length) chip('Voltar para a versão anterior', function () { restore(c.versions.length - 1); });
       }
     }
-    input.placeholder = q && !c.next ? 'Ou escreva sua resposta' : c.msgs.length ? (c.project ? 'Peça uma mudança ou tire uma dúvida' : 'Escreva sua mensagem') : 'Conte sobre o site que você quer';
+    input.placeholder = q && q.form ? 'Dúvidas? Escreva aqui' : q && !c.next ? 'Ou escreva sua resposta' : c.msgs.length ? (c.project ? 'Peça uma mudança ou tire uma dúvida' : 'Escreva sua mensagem') : 'Conte sobre o site que você quer';
     var look = P.LOOKS.find(function (l) { return l.key === c.look; });
     if (look && !c.project && !running[c.id]) {
       var tag = chip('Estilo: ' + look.name, function () { LKS.estudio.look(null); }, 'is-look');
@@ -377,8 +387,15 @@
     updateSend();
     if (still === true) scroller.scrollTop = top; else bottom();
   }
+  function drawStore(c) {
+    var known = LKS.loja.guess(said(c, false).join('\n')), mine = c.store || {};
+    c.store = mine;
+    Object.keys(known).forEach(function (k) { if (mine[k] === undefined) mine[k] = known[k]; });
+    options.append(LKS.loja.form(mine, function () { save(c); }, function () { answer(c, LKS.loja.summary(mine)); }));
+  }
   function drawQuestion(c, q) {
     var next;
+    if (q.form) return drawStore(c);
     q.options.forEach(function (label) {
       var b = chip(label, function () {
         if (!q.multiple) return answer(c, label);
@@ -434,11 +451,15 @@
   }
   /* O que o cliente escreveu livremente antes (0) ou depois (1) do primeiro site */
   function said(c, later) {
-    return c.msgs.filter(function (m) { return m.mine && !m.answer && m.text && Boolean(m.version) === later; }).map(function (m) { return m.text; });
+    return c.msgs.filter(function (m) { return m.mine && !m.answer && m.text && Boolean(m.version) === later; }).map(words);
   }
+  /* De um pedido longo, o que segue para a IA é o resumo que ela mesma fez ao ler tudo */
+  function words(m) { return m.brief || m.text; }
   function brief(c) {
-    var text = said(c, false).join('\n');
-    return (text.length < 10 ? 'Quero um site para o meu negócio. ' + text : text).slice(0, 3000);
+    var all = said(c, false);
+    while (all.length > 2 && all.join('\n').length > 40000) all.splice(1, 1); /* ficam a primeira e as mais novas */
+    var text = all.join('\n');
+    return (text.length < 10 ? 'Quero um site para o meu negócio. ' + text : text).slice(0, 40000);
   }
 
   async function talk(c) {
@@ -448,11 +469,17 @@
       var last = history.pop();
       while (last && !last.mine) last = history.pop();
       var p = c.project;
+      if (last.text.length > LONG && !last.brief) {
+        busy(c, 'Lendo o seu pedido inteiro. Pode levar um minuto');
+        last.brief = (await request(c, '/api/conversa', { step: 'resumo', message: last.text })).brief;
+        save(c);
+        busy(c, 'Pensando');
+      }
       var data = await request(c, '/api/conversa', {
-        message: last.text,
+        message: words(last),
         attachments: (last.files || []).filter(function (f) { return f.src || f.data; }).map(LKS.anexos.payload),
         history: history.slice(-150).map(function (m) {
-          return { who: m.mine ? 'cliente' : 'ia', text: m.text + (m.files || []).map(function (f) { return '\n[anexo ' + f.name + ': ' + (f.note || 'sem nota') + ']'; }).join('') };
+          return { who: m.mine ? 'cliente' : 'ia', text: words(m) + (m.files || []).map(function (f) { return '\n[anexo ' + f.name + ': ' + (f.note || 'sem nota') + ']'; }).join('') };
         }),
         memory: LKS.memoria.facts(),
         stage: p ? 'criado' : question(c) ? 'perguntas' : c.questions ? 'pronto' : 'inicio',
@@ -478,7 +505,7 @@
       light.logo = light.icon = null;
       light.sections.forEach(function (s) { s.img = s.stock = null; s.imgs = []; s.stocks = []; });
       var mine = c.msgs.filter(function (m) { return m.mine && !m.answer; }).pop();
-      var data = await request(c, '/api/builder', { step: 'edit', request: c.request, said: (mine ? mine.text : '') + '\n' + notes(c).slice(-2).join('\n'), project: light });
+      var data = await request(c, '/api/builder', { step: 'edit', request: c.request, said: (mine ? words(mine) : '') + '\n' + notes(c).slice(-2).join('\n'), project: light });
       /* as mudanças apontam para a posição de cada seção: se ela mudou nesse meio tempo, não aplica */
       if (data.changes && places(c.project) !== places(light)) throw new Error('Você reorganizou as seções enquanto a IA trabalhava, então a mudança dela não foi aplicada. Peça de novo.');
       done(c);
@@ -506,7 +533,7 @@
     var q = question(c);
     if (!q || running[c.id]) return;
     say(c, true, value || 'Pular', { answer: true });
-    if (value) c.answers.push({ question: q.text, answer: value.slice(0, 500) });
+    if (value) c.answers.push({ question: q.text, answer: value.slice(0, ANSWER) });
     c.index += 1;
     if (!question(c)) return create(c);
     say(c, false, question(c).text);
@@ -515,9 +542,9 @@
 
   function create(c) {
     return step(c, 'create', 'Criando seu site: textos, cores e seções. Leva até um minuto', async function () {
-      var changes = said(c, true).reverse().join('\n').slice(0, 480);
+      var changes = said(c, true).reverse().join('\n').slice(0, ANSWER);
       var data = await request(c, '/api/builder', {
-        prompt: brief(c), notes: notes(c),
+        prompt: brief(c), notes: notes(c), store: c.store,
         answers: (changes ? [{ question: 'Mudanças de cores, estilo ou conteúdo, que valem mais que as respostas anteriores:', answer: changes }] : []).concat(c.answers.slice(0, 5))
       });
       var project = P.clean(data.project);
@@ -541,6 +568,9 @@
       if (project.design.concept) say(c, false, project.design.concept);
       var tip = c.msgs.some(function (m) { return m.files && m.files.some(function (f) { return f.src; }); })
         ? ' As fotos que você enviou estão em "Personalizar > Fotos".' : '';
+      if (!old && !(c.store && c.store.name) && said(c, false).join(' ').toLowerCase().indexOf(project.title.toLowerCase()) < 0) {
+        tip = ' O nome "' + project.title + '" é uma sugestão minha: se quiser, peça outras ideias de nome.' + tip;
+      }
       var last = say(c, false, 'Seu site está pronto! Toque em "Personalizar" para mudar estilo, cores, seções e fotos, ou peça uma mudança aqui na conversa. Quando gostar, toque em "Publicar no ar".' + tip);
       past.delete(c);
       put(c, project);
@@ -561,12 +591,16 @@
     var c = chat, text = input.value.trim();
     LKS.voz.stop();
     if (running[c.id] || !(text || files.length || chosen.length)) return;
+    if (lines(text) > MAX_LINES || text.length > MAX_CHARS) {
+      status.textContent = 'Seu texto tem ' + lines(text).toLocaleString('pt-BR') + ' linhas. O máximo é 20.000 linhas, ou 1 milhão de letras.';
+      return;
+    }
     var picked = files, choices = chosen.slice();
     setText('');
     files = [];
     drawTray();
     /* pergunta em andamento: texto é resposta, a não ser que venha com anexo ou seja uma dúvida */
-    if (question(c) && !c.next && !picked.length && !/\?\s*$/.test(text)) return answer(c, choices.concat(text || []).join(', '));
+    if (question(c) && !question(c).form && !c.next && !picked.length && text.length <= ANSWER && !/\?\s*$/.test(text)) return answer(c, choices.concat(text || []).join(', '));
     say(c, true, text, { files: picked.length ? picked : undefined, version: c.version });
     talk(c);
   }
@@ -614,7 +648,13 @@
   });
   input.addEventListener('paste', function (e) {
     var pasted = Array.prototype.filter.call(e.clipboardData.files, function (f) { return /^image\//.test(f.type); });
-    if (pasted.length) { e.preventDefault(); attach(pasted); }
+    if (pasted.length) { e.preventDefault(); attach(pasted); return; }
+    /* o navegador leva minutos para colar milhares de linhas; assim é na hora */
+    var text = e.clipboardData.getData('text/plain');
+    if (text.length < 3000) return;
+    e.preventDefault();
+    input.setRangeText(text.replace(/\r\n?/g, '\n'), input.selectionStart, input.selectionEnd, 'end');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
   /* ---------- Voz ---------- */
@@ -717,6 +757,12 @@
 
   form.addEventListener('submit', function (e) { e.preventDefault(); send(); });
   input.addEventListener('input', updateSend);
+  var counting = false;
+  input.addEventListener('input', function () {
+    var n = input.value.length > 3000 ? lines(input.value) : 0;
+    if (n || counting) status.textContent = n ? n.toLocaleString('pt-BR') + ' de 20.000 linhas' : '';
+    counting = n > 0;
+  });
   input.addEventListener('keydown', function (e) {
     /* no celular, Enter pula linha; quem envia é o botão */
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); }

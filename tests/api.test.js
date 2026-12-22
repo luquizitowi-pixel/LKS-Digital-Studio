@@ -225,8 +225,8 @@ async function t(name, fn) {
     assert.equal((await r.json()).error.code, 'prompt_too_short');
   });
 
-  await t('descrição acima de 3000 caracteres -> 400', async () => {
-    const r = await post('/api/builder', { prompt: 'a'.repeat(3001) });
+  await t('descrição acima de 40 mil caracteres -> 400', async () => {
+    const r = await post('/api/builder', { prompt: 'a'.repeat(40001) });
     assert.equal((await r.json()).error.code, 'prompt_too_long');
   });
 
@@ -251,7 +251,7 @@ async function t(name, fn) {
       assert.equal(r.status, 200); assert.equal(j.questions.length, 4);
       assert.deepEqual(j.questions[0], { text: 'Qual cor combina com a sua marca?', options: ['Azul', 'Verde'], multiple: false });
       assert.equal(j.questions[2].multiple, true);
-      assert(j.questions[3].text.includes('WhatsApp'), 'a última pergunta é sempre a dos contatos');
+      assert(j.questions[3].form === true && j.questions[3].text.includes('dados da sua loja'), 'a última etapa é sempre a dos dados da loja');
     }
     assert.equal((await post('/api/builder', { step: 'questions', prompt: projectPrompt })).status, 429);
     assert.equal((await post('/api/builder', { prompt: projectPrompt })).status, 200);
@@ -289,6 +289,15 @@ async function t(name, fn) {
     assert.equal(project.sections.find((s) => s.type === 'faq').faq.length, 1);
   });
 
+  await t('dados da loja valem mais que os da IA e viram contatos do site', async () => {
+    const make = async (store) => (await (await post('/api/builder', { prompt: 'Quero um site para minha padaria. Whats (14) 99999-0000', store })).json()).project;
+    const p = await make({ name: 'Pão da Vila', phone: '(14) 98888-1234', email: 'Oi@Vila.com.br', city: 'Bauru, SP', address: 'Rua A, 5' });
+    assert.equal(p.title, 'Pão da Vila'); assert.deepEqual(p.contact, { whatsapp: '14988881234', email: 'oi@vila.com.br', address: 'Rua A, 5, Bauru, SP' }); assert.equal(p.sections.at(-1).type, 'contact');
+    assert(up.state.chatCalls.at(-1).body.messages[0].content.includes('- Nome: Pão da Vila\n- Cidade: Bauru, SP'));
+    const fixed = await make({ phone: '1499999-0000', whatsapp: false, city: 'Bauru' }); assert.deepEqual(fixed.contact, { phone: '14999990000', address: 'Bauru' }, 'número sem WhatsApp vira só telefone'); assert.equal(fixed.title, 'Site de teste');
+    security.resetRateLimits(); const junk = await make({ name: { a: 1 }, phone: '123', email: 'x', city: ['a'], address: 'x'.repeat(500) }); assert.deepEqual(junk.contact, { whatsapp: '14999990000' });
+  });
+
   await t('respostas do cliente chegam à IA; catálogo e identidade voltam no projeto', async () => {
     up.state.chatCalls.length = 0;
     const j = await (await post('/api/builder', { prompt: projectPrompt, answers: [{ question: 'Cor?', answer: 'Azul' }] })).json();
@@ -302,7 +311,7 @@ async function t(name, fn) {
   await t('respostas em formato inválido -> 400 sem chamar a IA', async () => {
     up.state.chatCalls.length = 0;
     const ok = { question: 'Cor?', answer: 'Azul' };
-    for (const answers of ['x', [null], [{ question: 'Cor?' }], [{ question: 'Cor?', answer: 'a'.repeat(501) }], Array(7).fill(ok)]) {
+    for (const answers of ['x', [null], [{ question: 'Cor?' }], [{ question: 'Cor?', answer: 'a'.repeat(4001) }], Array(7).fill(ok)]) {
       security.resetRateLimits();
       assert.equal((await (await post('/api/builder', { prompt: projectPrompt, answers })).json()).error.code, 'invalid_answers');
     }
@@ -348,7 +357,9 @@ async function t(name, fn) {
     const key = process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_API_KEY;
     try { assert.equal((await talk({ message: 'oi' })).error.code, 'not_configured'); } finally { process.env.ANTHROPIC_API_KEY = key; }
     assert.equal((await talk({ message: '  ' })).error.code, 'empty_message');
-    assert.equal((await talk({ message: 'a'.repeat(3001) })).error.code, 'message_too_long');
+    assert.equal((await talk({ message: 'a'.repeat(1000001) })).error.code, 'message_too_long');
+    assert.equal((await talk({ message: 'a\n'.repeat(20001) + 'a' })).error.code, 'message_too_long');
+    assert.equal((await talk({ message: 'a'.repeat(12001) })).error.code, 'summary_required');
   });
   await t('responde, pede as perguntas e devolve o que lembrar', async () => {
     const j = await talk({ message: 'Quero um site para minha padaria' });
@@ -366,7 +377,19 @@ async function t(name, fn) {
     const history = Array.from({ length: 100 }, (_, i) => ({ who: 'cliente', text: `fala-${i} ${'x'.repeat(500)}` }));
     await talk({ message: 'fim', history });
     const text = context();
-    assert(text.includes('fala-0 ') && text.includes('fala-99 ') && !text.includes('fala-40 ') && text.length < 14000);
+    assert(text.includes('fala-0 ') && text.includes('fala-99 ') && !text.includes('fala-40 ') && text.length < 26000);
+  });
+  await t('pedido de 20 mil linhas: a IA lê tudo em partes, e o resumo só tem o que o cliente escreveu', async () => {
+    const all = Array.from({ length: 20000 }, (_, i) => `linha ${i} com um detalhe do site`); all[5] = 'FATO do começo'; all[10000] = 'Telefone (14) 99999-0000'; all[19998] = 'Preço do bolo R$ 45,50'; all[19999] = 'FATO do fim';
+    const message = all.join('\n'); up.state.chatCalls.length = 0;
+    const j = await talk({ step: 'resumo', message }); assert.equal(j.status, 200, JSON.stringify(j));
+    const calls = up.state.chatCalls.map((c) => c.body), read = calls.map((b) => b.messages[0].content.replace(/^[^\n]*\n/, '')).join('');
+    assert(calls.length > 1 && calls.every((b) => b.system.includes('LKS Resumo'))); assert.equal(read, message, 'nenhuma linha ficou de fora');
+    for (const part of ['FATO do começo', '(14) 99999-0000', 'R$ 45,50', 'FATO do fim']) assert(j.brief.includes(part), part);
+    assert(!/98888|99,37|inventado@/.test(j.brief), 'telefone, preço e e-mail inventados saem'); assert(j.brief.length <= 12000);
+    assert.equal((await talk({ message: j.brief })).status, 200, 'o resumo serve como mensagem');
+    up.state.mode = 'fail'; const bad = await talk({ step: 'resumo', message }); up.state.mode = 'ok'; assert.equal(bad.status, 502); assert(!bad.brief);
+    security.resetRateLimits(); for (let i = 0; i < 6; i++) await talk({ step: 'resumo', message: 'a'.repeat(12001) }); assert.equal((await talk({ step: 'resumo', message: 'a'.repeat(12001) })).status, 429); security.resetRateLimits();
   });
   await t('a etapa limita a ação: não repete perguntas nem cria antes da hora', async () => {
     const action = async (message, stage) => (await talk({ message, stage })).action;
@@ -548,7 +571,7 @@ async function t(name, fn) {
     assert.equal(r.status, 200); assert.deepEqual((await r.json()).photos, [null]);
   });
   await t('termos inválidos -> 400; origem externa -> 403; excesso -> 429', async () => {
-    for (const queries of [undefined, [], 'x', [5], ['<b>'], ['a'.repeat(81)], Array(13).fill('bread')]) {
+    for (const queries of [undefined, [], 'x', [5], ['<b>'], ['a'.repeat(81)], Array(25).fill('bread')]) {
       security.resetRateLimits();
       assert.equal((await post('/api/photos', { queries })).status, 400);
     }

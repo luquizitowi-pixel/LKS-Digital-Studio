@@ -21,7 +21,7 @@ with Plataforma() as P, sync_playwright() as pw:
     check('endereço guardado', 'padaria-sao-jose.' in pg.inner_text('.pb-url'))
     check('sem rolagem lateral no celular', overflow(pg) <= 0 and pg.evaluate("(() => { const b = document.querySelector('.pb .st-dialog-body'); return b.scrollWidth <= b.clientWidth })()"))
     text = pg.inner_text('.pb'); check('preços e aviso do plano', 'R$ 29,90' in text and 'R$ 12,00 por mês' in text and 'R$ 79,90 por ano' in text and 'Pagar R$ 41,90' in text)
-    pg.check('input[value=dominio]'); check('troca de plano muda o valor', pg.locator('.pb button:has-text("Pagar R$ 79,90")').count() == 1); pg.check('input[value=mensal]')
+    pg.check('input[value=dominio]'); check('troca de plano muda o valor', pg.locator('.pb button:has-text("Pagar R$ 109,80")').count() == 1 and 'R$ 29,90 para publicar, uma única vez, e R$ 79,90 por ano' in pg.inner_text('.pb')); pg.check('input[value=mensal]')
     pg.click('.pb button:has-text("Pagar R$ 41,90")'); pg.wait_for_url('**/pagar/**'); check('vai para a página do provedor', pg.title() == 'Checkout simulado')
     # volta sem pagar
     pg.goto(P.url + '#conta'); tab(pg); until(pg, "() => document.querySelector('.pl-badge.is-aguardando_pagamento')"); check('projeto fica aguardando pagamento', True)

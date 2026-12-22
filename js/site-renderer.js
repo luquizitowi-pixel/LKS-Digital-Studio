@@ -139,11 +139,17 @@
       out.whatsapp = { href: 'https://wa.me/55' + str('whatsapp') };
       add('WhatsApp', phone(str('whatsapp')), out.whatsapp.href);
     }
-    if (/^\d{10,11}$/.test(str('phone')) && str('phone') !== str('whatsapp')) add('Telefone', phone(str('phone')), 'tel:+55' + str('phone'));
+    if (/^\d{10,11}$/.test(str('phone')) && str('phone') !== str('whatsapp')) {
+      out.phone = 'tel:+55' + str('phone');
+      add('Telefone', phone(str('phone')), out.phone);
+    }
     if (str('address')) add('Endereço', str('address'), 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(str('address')));
     if (str('hours')) add('Horário', str('hours'));
     if (/^[\w.]{2,30}$/.test(str('instagram'))) add('Instagram', '@' + str('instagram'), 'https://www.instagram.com/' + str('instagram') + '/');
-    if (/^[^\s@?&]+@[^\s@?&]+$/.test(str('email'))) add('E-mail', str('email'), 'mailto:' + str('email'));
+    if (/^[^\s@?&]+@[^\s@?&]+$/.test(str('email'))) {
+      out.email = 'mailto:' + str('email');
+      add('E-mail', str('email'), out.email);
+    }
     return out;
   }
 
@@ -178,7 +184,7 @@
   /* Busca as fotos que faltam depois de o site já estar na tela; sem elas, ficam os desenhos. */
   async function loadPhotos() {
     var site = current;
-    var wanted = site.slots.filter(function (s) { return s.query && !s.photo; }).slice(0, 12);
+    var wanted = site.slots.filter(function (s) { return s.query && !s.photo; }).slice(0, 24);
     if (!wanted.length) return 0;
     try {
       var response = await fetch('/api/photos', {
@@ -261,7 +267,11 @@
       });
       return button;
     }
-    var visible = thumb ? project.sections.slice(0, 1) : project.sections.filter(function (s) { return !s.off; });
+    var visible = thumb ? project.sections.slice(0, 1) : project.sections.filter(function (s) {
+      /* no site publicado, formulário sem ter para onde enviar não aparece */
+      return !s.off && !(s.type === 'form' && opts && opts.detached && !reach());
+    });
+    function reach() { return contact.whatsapp || contact.email || contact.phone; }
     function has(type) { return visible.some(function (s) { return s.type === type; }); }
 
     /* Botão principal: escolha do cliente ou o melhor contato disponível */
@@ -270,8 +280,20 @@
       if (project.cta.link) return link(project.cta.link, name || 'Saiba mais', 'site-button');
       if (thumb) return el('span', 'site-button', name || 'Entrar em contato');
       if (wa) return link(wa.href, name || 'Chamar no WhatsApp', 'site-button');
-      var to = ['form', 'contact', 'catalog', 'prices'].find(has);
+      if (contact.phone) return link(contact.phone, name || 'Ligar agora', 'site-button');
+      if (contact.email && !has('form')) return link(contact.email, name || 'Enviar e-mail', 'site-button');
+      /* sem contato cadastrado, o site publicado leva só ao que existe */
+      var to = (opts && opts.detached && !reach() ? ['catalog', 'prices'] : ['form', 'contact', 'catalog', 'prices']).find(has);
       return to ? jump(to, name || { form: 'Entrar em contato', contact: 'Entrar em contato', catalog: 'Ver catálogo', prices: 'Ver preços' }[to], 'site-button') : null;
+    }
+    /* "Tenho interesse" de cada produto ou serviço: abre o contato já com o nome dele. */
+    function askFor(name) {
+      var text = encodeURIComponent('Olá! Vim pelo site e tenho interesse em: ' + name);
+      var href = contact.whatsapp ? contact.whatsapp.href + '?text=' + text : contact.email ? contact.email + '?subject=' + encodeURIComponent('Interesse em ' + name) + '&body=' + text : contact.phone;
+      if (!href || !name) return '';
+      var label = contact.whatsapp || contact.email ? 'Tenho interesse' : 'Ligar para pedir', node = link(href, label, 'site-ask');
+      node.setAttribute('aria-label', label + ': ' + name);
+      return node;
     }
     function brand(tag, className) {
       if (!project.logo) return bind(el(tag, className, project.title), ['title']);
@@ -406,7 +428,10 @@
             var tile = el('div', 'site-tile'), text = el('div', 'site-tile-text');
             tile.setAttribute('role', 'listitem');
             tile.appendChild(picture(section, index, i, item || 'Foto ' + (i + 1)));
-            if (item) tile.appendChild(fill(text, section, index, i));
+            if (item) {
+              tile.appendChild(fill(text, section, index, i));
+              if (type === 'catalog') text.append(askFor(item));
+            }
             tiles.appendChild(tile);
           });
           node.appendChild(tiles);
@@ -431,6 +456,7 @@
           var row = el('li'), what = el('div');
           what.append(bind(el('strong', '', o.name), ['sections', index, 'offers', i, 'name']));
           if (o.note) what.append(bind(el('p', '', o.note), ['sections', index, 'offers', i, 'note']));
+          what.append(askFor(o.name));
           row.append(what);
           if (o.price) row.append(bind(el('b', '', o.price), ['sections', index, 'offers', i, 'price']));
           offers.append(row);
@@ -472,8 +498,9 @@
 
     /* Formulário que monta a mensagem e abre o WhatsApp ou o e-mail do dono do site: não depende de servidor. */
     function contactForm(section) {
-      var form = el('form', 'site-form'), email = P.cleanContact(project.contact).email;
-      var target = contact.whatsapp ? contact.whatsapp.href + '?text=' : email ? 'mailto:' + email + '?subject=' + encodeURIComponent('Contato pelo site') + '&body=' : '';
+      if (contact.phone && !contact.whatsapp && !contact.email) return link(contact.phone, 'Ligar agora', 'site-button');
+      var form = el('form', 'site-form');
+      var target = contact.whatsapp ? contact.whatsapp.href + '?text=' : contact.email ? contact.email + '?subject=' + encodeURIComponent('Contato pelo site') + '&body=' : '';
       section.fields.forEach(function (name, i) {
         var label = el('label', '', name), long = /mensagem|descri|observa|pedido/i.test(name);
         var input = el(long ? 'textarea' : 'input');

@@ -148,7 +148,7 @@ with sync_playwright() as p:
     print('\nContato, marca e Google')
     tab(pg, 'contato')
     fill(pg, 'WhatsApp com DDD', '123')
-    check('telefone errado mostra o que corrigir', 'Confira o número' in pg.inner_text('.sp-field:has([type="tel"]) .sp-error') and 'whatsapp' not in project(pg)['contact'])
+    check('telefone errado mostra o que corrigir', 'Confira o número' in pg.inner_text('.sp-field:has([type="tel"]) .sp-error') and project(pg)['contact']['whatsapp'] == '14999990000')
     fill(pg, 'WhatsApp com DDD', '(14) 99999-0000'); fill(pg, 'E-mail', 'loja@exemplo.com'); fill(pg, 'Endereço', 'Rua das Flores, 10')
     pg.get_by_label('Botão de WhatsApp sempre visível').check()
     fill(pg, 'Link (opcional)', 'javascript:alert(1)')

@@ -71,6 +71,15 @@
 .st-foot{padding:6px 12px calc(8px + env(safe-area-inset-bottom))}
 .st-foot .lks-chips{padding:0 4px 12px;max-height:34vh;overflow-y:auto}
 .st-foot .lks-chips:empty{display:none}
+.st-foot .lks-chips:has(.st-store){max-height:58vh}
+.st-store{display:grid;gap:12px;width:100%;padding:16px;border:1px solid var(--line);border-radius:22px;background:#0d0f11}
+.st-store .is-next{min-height:50px;text-align:center}
+.st-store .sp-check{color:var(--ink);font-size:1rem}.st-store .sp-check input{width:22px;min-height:22px;padding:0}
+.st-store-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--ink-2);text-decoration:underline;text-underline-offset:4px}
+.st-store-more .sp-field+.sp-field{margin-top:12px}
+@media (min-width:640px){.st-store{grid-template-columns:1fr 1fr;align-items:start}.st-store .is-next{grid-column:1/-1}}
+.st-long summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.st-long pre{max-height:50vh;margin:6px 0 0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.92rem}
 .st-foot .lks-chips button{border-radius:22px;background:#121417}
 .st-foot .lks-chips button[aria-pressed="true"]{background:#eef1f4;color:#000}
 .st-foot .lks-chips button.is-next{background:var(--silver);color:#000;border-color:transparent;font-weight:500}

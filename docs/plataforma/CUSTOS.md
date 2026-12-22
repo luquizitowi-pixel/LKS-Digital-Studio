@@ -24,6 +24,10 @@ Taxas do Mercado Pago: Pix 0,99%; cartão de 3,98% a 4,99%. Em R$ 12,00: cerca d
 
 O plano com domínio inclui o **registro do domínio**, um custo real que a LKS paga. Confira o preço no Registro.br antes de cada pedido.
 
+## Pedido longo na criação do site
+
+O cliente pode escrever até 20.000 linhas (ou 1 milhão de letras). A IA lê tudo uma única vez, em partes, e guarda um resumo de até 12.000 letras, usado dali em diante. No tamanho máximo, a leitura custa cerca de US$ 0,04 (estimativa pela tabela de preços; não medida com a IA real). O limite é de 6 leituras longas por hora por visitante, e todas contam em `LKS_AI_DAILY_USD`.
+
 ## De onde vem cada número do painel
 
 | Número | Origem |

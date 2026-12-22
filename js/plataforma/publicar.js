@@ -135,9 +135,9 @@
       box.append(T.button('Já paguei, conferir', function () { check(); }, 'btn btn-ghost'));
     }
     if (!s.slug) { box.append(el('p', 'st-small', 'Escolha o endereço primeiro.')); return; }
-    var first = !s.setup_paid_at, values = { mensal: first ? PRICE.publicacao + PRICE.hospedagemMes : PRICE.hospedagemMes, dominio: PRICE.dominioAno };
+    var first = !s.setup_paid_at, values = { mensal: first ? PRICE.publicacao + PRICE.hospedagemMes : PRICE.hospedagemMes, dominio: (first ? PRICE.publicacao : 0) + PRICE.dominioAno };
     var choices = { mensal: ['Hospedagem mensal', first ? money(PRICE.publicacao) + ' para publicar, uma única vez, e ' + money(PRICE.hospedagemMes) + ' por mês.' : money(PRICE.hospedagemMes) + ' por mês.'],
-      dominio: ['Domínio próprio, sem mensalidade', money(PRICE.dominioAno) + ' por ano, com a publicação incluída.'] };
+      dominio: ['Domínio próprio, sem mensalidade', (first ? money(PRICE.publicacao) + ' para publicar, uma única vez, e ' : '') + money(PRICE.dominioAno) + ' por ano.'] };
     if (!config.domains) { plan = 'mensal'; delete choices.dominio; }
     if (s.plan === 'dominio' && s.paid) { plan = 'dominio'; delete choices.mensal; }
     var set = el('fieldset', 'pb-plans'), go = T.button('', function () { pay(plan); }, 'btn ' + (s.paid ? 'btn-ghost' : 'btn-primary'));

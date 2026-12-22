@@ -6,7 +6,7 @@ Todo site ganha `nome.SEU-DOMINIO`. O nome é normalizado (sem acento e sem espa
 
 ## Domínio próprio
 
-Faz parte do plano de R$ 79,90 por ano. O cliente digita o domínio e o sistema:
+Faz parte do plano de R$ 79,90 por ano, mais R$ 29,90 da publicação no primeiro pagamento. O cliente digita o domínio e o sistema:
 
 1. **Normaliza.** `https://Loja.com.br/x` vira `www.loja.com.br`. A raiz não aceita CNAME na maioria dos provedores, então o site fica no `www` e o cliente cria um redirecionamento.
 2. **Consulta.** Diz se já existe registro. "Parece livre" não é garantia: quem confirma é o serviço de registro.
