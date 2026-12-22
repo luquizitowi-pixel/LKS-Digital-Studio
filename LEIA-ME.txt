@@ -1,0 +1,15 @@
+LKS DIGITAL STUDIO - PACOTE 12 PLANOS
+
+SITUAÇÃO: este pacote NÃO contém o código da LKS nem o planejamento oficial.
+Por isso nenhum dos 12 planos foi implementado. Veja planos/STATUS.txt.
+
+COMO INSTALAR NO TERMUX
+1. Extraia este ZIP em /storage/emulated/0/Download/LKS-Digital-Studio
+2. No Termux, rode: bash /storage/emulated/0/Download/LKS-Digital-Studio/INSTALAR-LKS-12-PLANOS.sh
+
+O instalador: verifica dependências, faz backup antes de qualquer cópia,
+não sobrescreve arquivos existentes (guarda a versão nova em .pendentes-*),
+roda testes de estrutura e não faz deploy nem altera contas externas.
+
+PARA DESTRAVAR
+Envie o código-fonte atual e o planejamento oficial das 12 etapas.

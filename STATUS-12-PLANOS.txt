@@ -1,0 +1,20 @@
+STATUS DOS 12 PLANOS - LKS Digital Studio
+
+Situação: o código-fonte do projeto e o planejamento oficial NÃO foram
+fornecidos. Nenhum plano foi implementado. Nada abaixo está concluído.
+
+Plano 01 - Primeira parte estrutural ........ NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 02 - Contas, auth, sessão, senha ...... NÃO IMPLEMENTADO (falta: código atual e configuração Supabase)
+Plano 03 - Terceira parte estrutural ........ NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 04 - Quarta etapa ..................... NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 05 - Quinta etapa ..................... NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 06 - Sexta etapa ...................... NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 07 - Sétima etapa ..................... NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 08 - Oitava etapa ..................... NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 09 - Nona etapa ....................... NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 10 - Décima etapa ..................... NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 11 - Décima primeira etapa ............ NÃO IMPLEMENTADO (falta: planejamento oficial)
+Plano 12 - Décima segunda etapa ............. NÃO IMPLEMENTADO (falta: planejamento oficial)
+
+Para destravar: envie o código-fonte atual (ZIP ou pasta) e o documento
+de planejamento oficial com as 12 etapas.

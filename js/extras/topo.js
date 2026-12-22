@@ -1,0 +1,30 @@
+/* Barra de progresso da leitura e botão "Voltar ao topo". */
+(function () {
+  var bar = document.createElement('div');
+  bar.className = 'lks-progress';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'lks-top';
+  btn.hidden = true;
+  btn.setAttribute('aria-label', 'Voltar ao topo');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14l7-7 7 7"/></svg>';
+  document.body.append(bar, btn);
+  function update() {
+    var max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
+    btn.hidden = scrollY < 400;
+  }
+  btn.addEventListener('click', function () {
+    var calm = document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scrollTo({ top: 0, behavior: calm ? 'instant' : 'smooth' });
+  });
+  var queued = false;
+  addEventListener('scroll', function () {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; update(); });
+  }, { passive: true });
+  addEventListener('resize', update);
+  document.addEventListener('lks:view', update);
+  update();
+})();

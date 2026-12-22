@@ -3,3 +3,12 @@
 !.env.example
 node_modules
 .vercel
+.env*
+
+# execução local
+.backups/
+.logs/
+.lks-backups/
+.pendentes-*/
+planos/
+payload/

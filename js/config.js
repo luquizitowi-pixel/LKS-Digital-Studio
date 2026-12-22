@@ -1,11 +1,12 @@
 /* Configurações públicas do site (nada secreto aqui). */
 window.LKS = (function () {
-  var NUMBER = '5514991047184';
-  var DISPLAY = '+55 14 99104-7184';
-  var DEFAULT_MESSAGE = 'Olá! Conheci a LKS Digital Studio pelo site e gostaria de conhecer melhor os serviços e possibilidades de criação.';
-  function waLink(message) {
-    var text = encodeURIComponent(message || DEFAULT_MESSAGE).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
-    return 'https://wa.me/' + NUMBER + '?text=' + text;
+  /* Cole aqui sua CHAVE ALEATÓRIA do Pix (não use o telefone nem o CPF). */
+  var PIX_CHAVE = '7a4d71f7-e607-4eee-b4dc-bd57758e9c89';
+  function contato(message) {
+    var campo = document.getElementById('f-message');
+    if (campo && message) { campo.value = message.slice(0, 3000); campo.dispatchEvent(new Event('input', { bubbles: true })); }
+    location.hash = 'contato';
+    return false;
   }
-  return { number: NUMBER, display: DISPLAY, defaultMessage: DEFAULT_MESSAGE, waLink: waLink };
+  return { pixChave: PIX_CHAVE, contato: contato };
 })();
