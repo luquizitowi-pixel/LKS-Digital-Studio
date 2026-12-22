@@ -8,13 +8,12 @@
  */
 
 const S = require('./_lib/security');
+const D = require('./_lib/design');
 
 const MAX_PROMPT = 3000;
 const TIMEOUT_MS = 28000; // abaixo do maxDuration (30 s), para responder antes do corte da Vercel
-const THEMES = ['dark', 'light', 'minimal'];
 const SECTION_TYPES = ['hero', 'about', 'features', 'catalog', 'gallery', 'contact', 'cta'];
 const MAX_ANSWERS = 6;
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 /** Texto limpo dentro do limite, ou null. */
 function text(value, max) {
@@ -31,11 +30,11 @@ function isObject(value) {
  * Valida o projeto e devolve uma cópia só com os campos previstos
  * (nada além disso chega ao navegador). Retorna null se for inválido.
  */
-function sanitizeProject(project) {
+function sanitizeProject(project, seedText, answers) {
   if (!isObject(project)) return null;
   const title = text(project.title, 100);
   const tagline = text(project.tagline, 200);
-  if (!title || !tagline || !THEMES.includes(project.theme)) return null;
+  if (!title || !tagline) return null;
   if (!Array.isArray(project.sections) || project.sections.length < 1 || project.sections.length > 6) return null;
 
   const sections = [];
@@ -53,9 +52,12 @@ function sanitizeProject(project) {
     }
     sections.push(clean);
   }
-  const out = { title, tagline, theme: project.theme, sections };
-  if (typeof project.accent === 'string' && HEX_COLOR.test(project.accent)) out.accent = project.accent.toLowerCase();
-  return out;
+  // Identidade ausente ou inválida não derruba o projeto: o servidor completa o que faltar.
+  const seed = `${seedText}|${title}`;
+  const concept = isObject(project.design) ? text(project.design.concept, 220) : null;
+  const design = D.sanitizeDesign(project.design, { seedText: seed, answers, concept });
+  D.arrangeSections(project.sections, seed, design.hero).forEach((look, i) => Object.assign(sections[i], look));
+  return { title, tagline, design, sections };
 }
 
 /** Perguntas da IA: de 2 a 4, cada uma com 2 a 6 opções curtas. Retorna null se inválidas. */
@@ -87,7 +89,8 @@ const QUESTIONS_SYSTEM = [
   'Leia a descrição do site e faça perguntas curtas para descobrir o que o cliente quer a mais.',
   'Retorne SOMENTE JSON válido, sem Markdown e sem explicações, nesta estrutura:',
   '{"questions":[{"text":"...","options":["...","..."],"multiple":false}]}',
-  'Faça 3 perguntas, nesta ordem: (1) se deseja alguma cor específica; (2) se deseja adicionar um catálogo de produtos ou serviços; (3) o que mais deseja adicionar ao site, com multiple true.',
+  'Faça 4 perguntas, nesta ordem: (1) se deseja alguma cor específica; (2) que sensação ou estilo o site deve transmitir ao público; (3) se deseja adicionar um catálogo de produtos ou serviços; (4) o que mais deseja adicionar ao site, com multiple true.',
+  'Na pergunta de cor, ofereça combinações variadas e pouco óbvias que combinem com o negócio, de famílias de cores bem diferentes entre si, e a opção "Pode escolher por mim".',
   'Adapte o texto e as opções ao negócio descrito. Se a descrição já responder a uma delas, troque por outra dúvida útil sobre o conteúdo do site.',
   'Cada pergunta tem de 2 a 6 opções com até 60 caracteres. O texto da pergunta tem até 200 caracteres.',
   'Ofereça apenas conteúdo de página: textos, seções, listas, catálogo, contato. Não ofereça loja com pagamento, login, aplicativo ou integrações.',
@@ -180,10 +183,11 @@ module.exports = async function handler(req, res) {
     'Crie um projeto de site com base na descrição do visitante.',
     'Retorne SOMENTE JSON válido, sem Markdown e sem explicações.',
     'Use exatamente esta estrutura:',
-    '{"title":"...","tagline":"...","theme":"dark|light|minimal","accent":"#rrggbb","sections":[{"type":"hero|about|features|catalog|gallery|contact|cta","heading":"...","body":"...","items":["..."]}]}',
+    '{"title":"...","tagline":"...","design":{...},"sections":[{"type":"hero|about|features|catalog|gallery|contact|cta","tone":"...","layout":"...","heading":"...","body":"...","items":["..."]}]}',
     'O projeto deve ter de 1 a 6 seções.',
     'Cada seção deve conter type, heading e body. items é opcional e deve ter no máximo 6 textos curtos.',
-    'accent é a cor de destaque em hexadecimal: use a cor pedida pelo cliente ou uma que combine com o negócio.',
+    'title é o nome da marca. A primeira seção é sempre hero, com um heading curto e marcante, de até 60 caracteres.',
+    D.designPrompt(),
     'Se o cliente quiser catálogo, inclua uma seção catalog com os produtos ou serviços que ele citou em items; se ele não citou, use categorias típicas do negócio.',
     'Atenda às preferências do cliente que couberem nessa estrutura.',
     'Use português brasileiro, conteúdo original e textos adequados ao negócio descrito.',
@@ -229,7 +233,7 @@ module.exports = async function handler(req, res) {
       if (!questions) return S.sendError(res, 502, 'invalid_generation', 'A IA não conseguiu montar as perguntas.');
       return res.status(200).json({ questions });
     }
-    const project = sanitizeProject(parseProject(data));
+    const project = sanitizeProject(parseProject(data), content, answers);
 
     if (!project) {
       return S.sendError(res, 502, 'invalid_generation', 'A IA retornou um projeto em formato inválido. Tente novamente.');

@@ -1,5 +1,5 @@
 """Construtor, prévia, preços e Pix no navegador. Uso: node tests/e2e-servers.js & python3 tests/e2e_construtor.py"""
-import os, re, sys, urllib.request
+import json, os, re, subprocess, sys, urllib.request
 from playwright.sync_api import sync_playwright
 
 OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
@@ -88,7 +88,13 @@ with sync_playwright() as p:
     got = [a['answer'] for a in sent[-1]['answers']]
     check('respostas digitadas, por botão e múltiplas vão para a IA', got == ['Azul bem escuro', 'Sim', 'Sobre nós, Galeria'], got)
     check('gera e mostra a prévia', pg.inner_text('.preview-title') == 'Site de teste' and pg.locator('.preview-section').count() == 2)
-    check('cor e catálogo aparecem no site', pg.evaluate("getComputedStyle(document.getElementById('builder-preview')).borderTopColor") == 'rgb(30, 136, 229)' and pg.locator('.preview-catalog li').count() == 2)
+    check('identidade e catálogo aparecem no site', pg.evaluate("getComputedStyle(document.getElementById('builder-preview')).backgroundColor") == 'rgb(251, 245, 234)' and pg.locator('.preview-catalog .site-tile').count() == 2)
+    check('a IA explica a identidade escolhida', 'pão saindo do forno' in pg.inner_text('#bchat-log'))
+    pg.wait_for_timeout(900)
+    before = pg.evaluate("document.querySelector('.preview-catalog').getBoundingClientRect().top")
+    pg.click('.site-nav button:has-text("Catálogo")'); pg.wait_for_timeout(900)
+    after = pg.evaluate("document.querySelector('.preview-catalog').getBoundingClientRect().top")
+    check('menu do site criado leva à seção', after < before and pg.url.endswith('#builder'), (before, after))
     shot(pg, '3-site')
     pg.go_back()
     check('voltar do celular fecha a conversa sem sair da página', not pg.is_visible('#builder-chat') and pg.url.endswith('#builder'))
@@ -119,6 +125,7 @@ with sync_playwright() as p:
     message = pg.input_value('#f-message')
     check('ir ao formulário fecha a tela cheia', not pg.is_visible('#builder-chat') and pg.is_visible('#view-contato h1'))
     check('"Já paguei" leva pedido e valor ao formulário', 'Mensalidade (R$ 12,00)' in message and 'Padaria Nova' in message, message)
+    check('a equipe recebe a identidade visual para publicar igual', 'Identidade: Nature & Organic; cores #4b2e20' in message, message)
 
     pg.evaluate("localStorage.setItem('lksEdicoes', '5')")
     pg.goto(B + '#builder'); pg.reload()
@@ -134,10 +141,11 @@ with sync_playwright() as p:
     pg.goto(B + '#builder'); pg.click('#intro-skip')
     pg.fill('#builder-prompt', IDEA); pg.click('#builder-start')
     question(pg, 'Deseja alguma cor')
-    check('sem perguntas da IA, usa as perguntas padrão', pg.locator('#bchat-options button:has-text("Azul")').count() == 1)
+    colors = pg.locator('#bchat-options button').all_inner_texts()
+    check('sem perguntas da IA, usa as perguntas padrão com cores sorteadas', 'Pode escolher por mim' in colors and len(colors) >= 6, colors)
     urllib.request.urlopen(MODE + 'fail').read()
-    pg.click('#bchat-options button:has-text("Azul")')
-    for text in ['catálogo', 'mais alguma coisa']:
+    pg.locator('#bchat-options button').first.click()
+    for text in ['sensação', 'catálogo', 'mais alguma coisa']:
         question(pg, text); pg.click('#bchat-options button:has-text("Pular")')
     pg.wait_for_selector('#bchat-options button:has-text("Tentar de novo")')
     check('falha ao criar mostra aviso', 'Não foi possível gerar' in pg.inner_text('#bchat-log'))
@@ -145,6 +153,27 @@ with sync_playwright() as p:
     pg.click('#bchat-options button:has-text("Tentar de novo")')
     pg.wait_for_selector('#builder-preview .preview-title')
     check('"Tentar de novo" cria o site sem repetir as perguntas', pg.locator('.preview-section').count() == 2)
+    print('\nIdentidades visuais')
+    projects = json.loads(subprocess.check_output(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures-design.js')]))
+    pg.close(); problems = []; looks = set()
+    for width in (360, 1180):
+        page = br.new_context(viewport={'width': width, 'height': 800}, reduced_motion='reduce').new_page()
+        page.on('console', lambda m: problems.append(m.text) if m.type in ('error', 'warning') else None)
+        page.on('pageerror', lambda e: problems.append(str(e)))
+        page.goto(B)
+        for project in projects:
+            found = page.evaluate("""async p => {
+                const site = document.getElementById('builder-preview');
+                site.hidden = false; site.style.margin = 0; document.body.replaceChildren(site);
+                LKS.site.render(site, p); await document.fonts.ready;
+                const wide = [...site.querySelectorAll('h2,h3,p,li,button')].filter(e => !e.closest('.layout-carousel .site-tiles, .site-nav') &&
+                    (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => e.textContent.slice(0, 40));
+                return { ok: LKS.site.valid(p.design), scroll: document.documentElement.scrollWidth > innerWidth, wide, look: site.className };
+            }""", project)
+            looks.add(found['look'])
+            if not found['ok'] or found['scroll'] or found['wide']: problems.append((width, project['title'], found))
+    check(f'{len(projects)} identidades sorteadas cabem no celular e no computador, sem erros', not problems, problems[:3])
+    check('as identidades são diferentes entre si', len(looks) >= len(projects) * 0.95, len(looks))
     br.close()
 
 print(f'\n{sum(results)} passaram, {len(results) - sum(results)} falharam')

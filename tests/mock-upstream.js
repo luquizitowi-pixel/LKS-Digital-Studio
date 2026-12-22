@@ -68,8 +68,11 @@ function start(port = 4010) {
           const generated = {
             title: 'Site de teste',
             tagline: 'Um projeto criado para testes.',
-            theme: 'dark',
-            accent: state.mode === 'extra-fields' ? 'red;}' : '#1E88E5',
+            design: {
+              concept: 'Tons quentes para lembrar pão saindo do forno.',
+              style: 'organic', type: 'fraunces', hero: 'overlap', header: 'left', buttons: 'pill', cards: 'flat', corners: 'round', motif: 'leaves', angle: 160,
+              palette: { primary: '#4B2E20', secondary: '#805339', accent: '#D08C45', background: '#fbf5ea', surface: '#f0e2cb' }
+            },
             sections: [
               {
                 type: 'hero',
@@ -84,6 +87,7 @@ function start(port = 4010) {
           if (state.mode === 'extra-fields') {
             generated.title = '  Site de\u0000 teste ';
             generated.script = 'alert(1)';
+            generated.design = { style: 'constructor', hero: 'x} body{display:none', motif: ['leaves'], angle: '1deg;', palette: { primary: 'red;}', secondary: 'url(//mal)' }, css: '*{}' };
             generated.sections[0].html = '<script>alert(1)</script>';
           }
 

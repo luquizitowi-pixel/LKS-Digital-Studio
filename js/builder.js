@@ -17,7 +17,6 @@
 
   if (!prompt || !button || !status || !preview || !dialog || !dialog.showModal) return;
 
-  var allowedThemes = ['dark', 'light', 'minimal'];
   var allowedSections = ['hero', 'about', 'features', 'catalog', 'gallery', 'contact', 'cta'];
 
   function element(tag, className, value) {
@@ -31,7 +30,7 @@
     if (!project || typeof project !== 'object') return false;
     if (typeof project.title !== 'string' || !project.title.trim()) return false;
     if (typeof project.tagline !== 'string') return false;
-    if (!allowedThemes.includes(project.theme)) return false;
+    if (!window.LKS.site.valid(project.design)) return false;
     if (!Array.isArray(project.sections) || project.sections.length < 1 || project.sections.length > 6) return false;
 
     return project.sections.every(function (section) {
@@ -50,37 +49,8 @@
   }
 
   function renderProject(project) {
-    preview.replaceChildren();
-    preview.className = 'builder-preview builder-theme-' + project.theme;
-    if (/^#[0-9a-f]{6}$/i.test(project.accent || '')) {
-      preview.style.setProperty('--accent', project.accent);
-      preview.classList.add('has-accent');
-    }
-
-    var header = element('header', 'preview-header');
-    header.appendChild(element('p', 'preview-brand', 'LKS DIGITAL STUDIO · PRÉVIA'));
-    header.appendChild(element('h2', 'preview-title', project.title));
-    header.appendChild(element('p', 'preview-tagline', project.tagline));
-    preview.appendChild(header);
-
-    project.sections.forEach(function (section) {
-      var article = element('article', 'preview-section preview-' + section.type);
-      article.appendChild(element('h3', 'preview-heading', section.heading));
-      article.appendChild(element('p', 'preview-body', section.body));
-
-      if (Array.isArray(section.items) && section.items.length) {
-        var list = element('ul', 'preview-list');
-
-        section.items.forEach(function (item) {
-          list.appendChild(element('li', '', item));
-        });
-
-        article.appendChild(list);
-      }
-
-      preview.appendChild(article);
-    });
-
+    window.LKS.site.render(preview, project);
+    window.LKS.identidade = window.LKS.site.summary(project);
     preview.hidden = false;
   }
 
@@ -95,10 +65,22 @@
   /* ---------- Conversa em tela cheia ---------- */
   /* Usadas quando a IA não consegue montar as próprias perguntas. */
   var DEFAULT_QUESTIONS = [
-    { text: 'Deseja alguma cor específica no site?', options: ['Preto e prata', 'Azul', 'Verde', 'Vermelho', 'Rosa', 'Pode escolher por mim'] },
+    { text: 'Deseja alguma cor específica no site?', options: [] },
+    { text: 'Que sensação o site deve transmitir?', options: ['Luxo e exclusividade', 'Moderno e tecnológico', 'Alegre e vibrante', 'Natural e acolhedor', 'Limpo e minimalista', 'Pode escolher por mim'] },
     { text: 'Deseja adicionar um catálogo de produtos ou serviços?', options: ['Sim, de produtos', 'Sim, de serviços', 'Não preciso'] },
     { text: 'Deseja adicionar mais alguma coisa?', options: ['Sobre nós', 'Galeria', 'Destaques', 'Contato'], multiple: true }
   ];
+  /* As combinações são sorteadas: nenhuma cor aparece sempre em primeiro. */
+  var COLOR_IDEAS = ['Azul-marinho e dourado', 'Azul elétrico e grafite', 'Turquesa e coral', 'Verde-esmeralda e champagne', 'Verde-oliva e bege',
+    'Verde-sálvia e branco', 'Vinho e dourado', 'Vermelho e preto', 'Laranja queimado e creme', 'Laranja e azul-petróleo', 'Amarelo e grafite',
+    'Violeta e menta', 'Lavanda e branco', 'Rosa e vinho', 'Terracota e areia', 'Marrom e creme', 'Prata e preto', 'Branco e cinza metálico'];
+  function defaultQuestions() {
+    var pool = COLOR_IDEAS.slice(), ideas = [];
+    while (ideas.length < 5) ideas.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return DEFAULT_QUESTIONS.map(function (q, i) {
+      return i ? q : { text: q.text, options: ideas.concat('Pode escolher por mim') };
+    });
+  }
   var chat = null; /* conversa atual: { description, questions, index, answers } */
 
   function scrollDown() { scroller.scrollTop = scroller.scrollHeight; }
@@ -187,7 +169,7 @@
       if (error.status !== 502 && error.status !== 504) {
         return fail(current, error.status ? error.message : 'Sem conexão com a IA. Verifique sua internet.', loadQuestions);
       }
-      current.questions = DEFAULT_QUESTIONS;
+      current.questions = defaultQuestions();
     }
     if (current !== chat) return;
     typing();
@@ -246,6 +228,7 @@
       if (current !== chat) return;
       if (!validProject(data.project)) throw new Error('A resposta da IA veio em um formato inesperado.');
       typing();
+      if (data.project.design.concept) bubble(false, data.project.design.concept);
       bubble(false, 'Seu site está pronto! Veja a prévia abaixo. Você pode editar os textos e, quando gostar, tocar em "Publicar no ar".');
       var last = log.lastElementChild;
       renderProject(data.project);

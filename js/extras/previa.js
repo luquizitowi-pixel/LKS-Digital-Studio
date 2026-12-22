@@ -1308,6 +1308,8 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
 
   function nodes() { return preview.querySelectorAll('h2,h3,p:not(.preview-brand),li'); }
   function text() { return Array.prototype.map.call(nodes(), function (n) { return n.textContent; }).join('\n'); }
+  /* a equipe recebe cores, fontes e composição para publicar o site igual à prévia */
+  function identidade() { return window.LKS.identidade ? '\n' + window.LKS.identidade : ''; }
   function label() {
     edit.textContent = editing ? 'Salvar edição' : 'Editar (' + Math.max(LIMITE - used, 0) + ' restantes)';
   }
@@ -1363,7 +1365,7 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
   pix.children[3].onclick = function () {
     navigator.clipboard.writeText(pix.children[2].value).then(function () { pix.lastChild.textContent = 'Código copiado. Cole no app do seu banco.'; });
   };
-  pix.children[4].onclick = function () { wa('Fiz o Pix: ' + pedido + '.\nNome de quem pagou: \nSite: ' + text().slice(0, 1000)); };
+  pix.children[4].onclick = function () { wa('Fiz o Pix: ' + pedido + '.\nNome de quem pagou: \nSite: ' + text().slice(0, 1000) + identidade()); };
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function source() {
     var body = Array.prototype.map.call(preview.querySelectorAll('h2,h3,p:not(.preview-brand),li'), function (n) {
@@ -1418,7 +1420,7 @@ return {Code:req('index'),level:req('QRErrorCorrectLevel')};})();
       navigator.clipboard.writeText(text()).then(function () { msg.textContent = 'Texto copiado.'; },
         function () { msg.textContent = 'Não foi possível copiar.'; });
     },
-    enviar: function () { wa('Criei esta prévia no site da LKS:\n' + text().slice(0, 1200)); }
+    enviar: function () { wa('Criei esta prévia no site da LKS:\n' + text().slice(0, 1200) + identidade()); }
   };
   box.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]');

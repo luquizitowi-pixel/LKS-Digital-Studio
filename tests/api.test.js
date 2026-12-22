@@ -191,7 +191,8 @@ async function t(name, fn) {
 
     assert.equal(r.status, 200);
     assert.equal(j.project.title, 'Site de teste');
-    assert.equal(j.project.theme, 'dark');
+    assert.equal(j.project.design.style, 'organic');
+    assert.equal(j.project.design.concept, 'Tons quentes para lembrar pão saindo do forno.');
     assert.equal(j.project.sections[0].type, 'hero');
 
     const call = up.state.chatCalls[0];
@@ -262,12 +263,13 @@ async function t(name, fn) {
     assert.equal(r.status, 502); assert.equal((await r.json()).error.code, 'invalid_generation');
   });
 
-  await t('respostas do cliente chegam à IA; catálogo e cor voltam no projeto', async () => {
+  await t('respostas do cliente chegam à IA; catálogo e identidade voltam no projeto', async () => {
     up.state.chatCalls.length = 0;
     const j = await (await post('/api/builder', { prompt: projectPrompt, answers: [{ question: 'Cor?', answer: 'Azul' }] })).json();
     const { content, role } = up.state.chatCalls[0].body.messages[0];
     assert.equal(role, 'user'); assert(content.startsWith(projectPrompt) && content.includes('- Cor? Azul'));
-    assert.equal(j.project.accent, '#1e88e5');
+    assert.equal(j.project.design.colors.primary, '#4b2e20');
+    assert(up.state.chatCalls[0].body.system.includes('IDENTIDADE VISUAL'));
     assert(j.project.sections.some((s) => s.type === 'catalog'));
   });
 
@@ -285,8 +287,10 @@ async function t(name, fn) {
     up.state.mode = 'extra-fields';
     const j = await (await post('/api/builder', { prompt: projectPrompt })).json();
     up.state.mode = 'ok';
-    assert.deepEqual(Object.keys(j.project), ['title', 'tagline', 'theme', 'sections']);
-    assert.deepEqual(Object.keys(j.project.sections[0]), ['type', 'heading', 'body', 'items']);
+    assert.deepEqual(Object.keys(j.project), ['title', 'tagline', 'design', 'sections']);
+    assert.deepEqual(Object.keys(j.project.sections[0]), ['type', 'heading', 'body', 'items', 'layout', 'tone']);
+    assert(!/red|url|display|css|constructor/.test(JSON.stringify(j.project.design)), 'nada do texto da IA vira estilo');
+    assert(Object.values(j.project.design.colors).every((c) => /^#[0-9a-f]{6}$/.test(c)));
     assert.equal(j.project.title, 'Site de teste');
   });
 
