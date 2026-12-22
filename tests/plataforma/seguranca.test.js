@@ -45,6 +45,11 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       assert.equal(audit().result, 'negado'); assert.equal((await db.rest(ana.token, 'POST', 'lks_admins', { user_id: ana.id })).status, 403); assert.equal((await db.rest(ana.token, 'GET', 'lks_admins')).status, 403); assert.equal(L.site(id).status, 'nao_publicado');
     });
     db.sql(`insert into public.lks_admins (user_id) values ('${equipe.id}')`);
+    await t('painel: estar na equipe não basta, sem o código do celular nada abre', async () => {
+      for (const a of GET) assert.equal((await api(equipe, 'GET', 'admin', { acao: a, id })).code, 'panel_locked', a);
+      for (const a of POST) assert.equal((await adm(a)).code, 'panel_locked', a);
+      assert.equal(L.site(id).status, 'nao_publicado'); await L.panel(equipe);
+    });
     await t('painel: a equipe consulta tudo, e nada sigiloso aparece', async () => {
       for (const a of GET) { const r = await api(equipe, 'GET', 'admin', { acao: a, id }); assert.equal(r.status, 200, a + r.body); assert.doesNotMatch(r.body.toString(), /storage_key|"lease"|"token"|project_data|encrypted_password/, a); }
       const found = async (busca) => (await api(equipe, 'GET', 'admin', { acao: 'projetos', busca })).json.total; assert.equal(await found('ANA@teste'), 1); assert.equal(await found(id), 1); assert.equal(await found("' or 1=1 --"), 0); assert.equal(await found('%'), 0);

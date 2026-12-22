@@ -43,6 +43,7 @@ async function call(path, { method = 'GET', body, key, token, timeout = 10000 })
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (_) { /* resposta sem JSON */ }
   if (response.ok) return data;
+  if (path.startsWith('/auth/v1/') && path !== '/auth/v1/user') throw new AppError('auth_refused', { status: response.status, code: String((data && (data.error_code || data.code)) || '') });
   if (response.status === 401) throw new AppError('login_required');
   /* As funções do banco avisam com um código conhecido; o resto é falha nossa e não vai para a tela. */
   const code = data && data.code === 'P0001' && /^[a-z_]+$/.test(data.message) ? data.message : null;
@@ -63,7 +64,9 @@ async function currentUser(req) {
   if (!match) throw new AppError('login_required');
   const data = await call('/auth/v1/user', { key: config().anon, token: match[1] }).catch((e) => { throw e.detail === 'banco' ? e : new AppError('login_required'); });
   if (!data || !data.id) throw new AppError('login_required');
-  return { id: data.id, email: data.email || '', token: match[1] };
+  /* o login acabou de confirmar a assinatura deste token, então o que está dentro dele pode ser lido */
+  const claims = JSON.parse(Buffer.from(match[1].split('.')[1], 'base64url').toString());
+  return { id: data.id, email: data.email || '', token: match[1], session: isId(claims.session_id) ? claims.session_id : null };
 }
 async function limit(key, max, seconds) {
   if (!(await rpc('lks_hit', { p_key: key, p_max: max, p_seconds: seconds }))) throw new AppError('rate_limited');
@@ -115,4 +118,4 @@ function route(actions, { maxBody = 400 * 1024, messages = {}, open = [], perMin
 const isId = (v) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const needId = (v) => { if (!isId(v)) throw new AppError('not_found'); return v; };
 
-module.exports = { AppError, env, config, configured, rpc, select, del, currentUser, limit, sameSecret, route, isId, needId };
+module.exports = { AppError, env, config, configured, call, rpc, select, del, currentUser, limit, sameSecret, route, isId, needId };

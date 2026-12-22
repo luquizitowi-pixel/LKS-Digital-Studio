@@ -1,18 +1,20 @@
 'use strict';
-/** Painel da equipe. Toda ação exige estar em lks_admins e fica na auditoria, inclusive quando é recusada. */
+/** Painel da equipe. Toda ação exige estar em lks_admins, com o acesso aberto pelo código do celular, e fica na auditoria, inclusive quando é recusada. */
 const D = require('./_lib/plataforma');
 const M = require('./_lib/publicacao');
 const MP = require('./_lib/mercadopago');
 const costs = require('./_lib/custos');
 const Mail = require('./_lib/avisos');
 const { diagnose } = require('./_lib/diagnostico');
+const Panel = require('./_lib/painel');
 
 /* O que cada função pode. O proprietário pode tudo; a tela só mostra o que a pessoa pode, mas quem decide é esta lista. */
-const SUPPORT = ['eu', 'projetos', 'clientes', 'projeto', 'publicacoes', 'dominios', 'tentar_de_novo', 'conferir_pagamento'];
-const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar'];
-const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar'];
+const SUPPORT = ['eu', 'codigo_novo', 'codigo', 'acessos', 'acesso_encerrar', 'projetos', 'clientes', 'projeto', 'publicacoes', 'dominios', 'tentar_de_novo', 'conferir_pagamento'];
+const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar', 'ia', 'ia_liberar'];
+const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar', 'equipe_celular', 'ia_mudar'];
 const CAN = { proprietario: OWNER, equipe: TEAM, suporte: SUPPORT };
 
+const AI_RULES = ['enabled', 'month_usd', 'day_usd', 'visitor_percent', 'user_month_usd', 'project_month_usd', 'visitor_day_usd'];
 const text = (v, max) => String(v || '').trim().slice(0, max);
 const page = (v) => (/^\d{1,4}$/.test(v) ? Number(v) * 25 : 0);
 const PER = 25;
@@ -37,7 +39,10 @@ function act(name, work) {
 
 module.exports = D.route({
   GET: {
-    eu: async (_, user) => ({ papel: user.role, pode: CAN[user.role] }),
+    /* Antes do código, só diz o próximo passo: nada do que a pessoa pode fazer. */
+    eu: async (_, user) => (user.panel.passo === 'aberto' ? { passo: 'aberto', papel: user.role, pode: CAN[user.role] } : { passo: user.panel.passo }),
+    acessos: async (_, user) => ({ acessos: await D.rpc('lks_panel_list', { p_user: user.id, p_session: user.session }) }),
+    ia: async () => D.rpc('lks_ai_report'),
     /* Testa cada serviço de verdade. A IA responde uma frase curta, que custa menos de um centavo. */
     pronto: async (_, user) => { await D.limit(`pronto:${user.id}`, 30, 3600); return diagnose(user.id); },
     equipe: async () => ({ equipe: await D.rpc('lks_team') }),
@@ -61,6 +66,19 @@ module.exports = D.route({
     eventos: async ({ pagina }) => ({ por_pagina: PER, eventos: await D.select(`lks_audit?select=id,at,actor_id,actor_kind,project_id,action,result,detail&order=id.desc&limit=${PER}&offset=${page(pagina)}`) }),
   },
   POST: {
+    codigo_novo: async (_, user) => Panel.enroll(user),
+    codigo: async ({ codigo, fator }, user, req) => ({ passo: 'aberto', papel: user.role, pode: CAN[user.role], sessao: await Panel.confirm(user, codigo, fator, req) }),
+    acesso_encerrar: async ({ id }, user) => {
+      await D.rpc('lks_panel_end', { p_actor: user.id, p_session: D.needId(id) });
+      return { acessos: await D.rpc('lks_panel_list', { p_user: user.id, p_session: user.session }) };
+    },
+    equipe_celular: async ({ email }, user) => { await D.limit(`equipe:${user.id}`, 30, 3600); await Panel.reset(user, email); return { equipe: await D.rpc('lks_team') }; },
+    ia_mudar: async ({ regras }, user) => {
+      if (!regras || typeof regras !== 'object') throw new D.AppError('invalid_request');
+      await D.rpc('lks_ai_set', { p_actor: user.id, p: Object.fromEntries(AI_RULES.filter((k) => regras[k] !== undefined).map((k) => [k, regras[k]])) });
+      return D.rpc('lks_ai_report');
+    },
+    ia_liberar: async ({ quem }, user) => { await D.rpc('lks_ai_unban', { p_actor: user.id, p_who: text(quem, 80) }); return D.rpc('lks_ai_report'); },
     equipe_mudar: async ({ email, papel }, user) => {
       await D.limit(`equipe:${user.id}`, 30, 3600);
       await D.rpc('lks_set_team', { p_actor: user.id, p_email: text(email, 200), p_role: papel === null ? null : text(papel, 20) || 'invalido' });
@@ -104,12 +122,16 @@ module.exports = D.route({
       throw new D.AppError('forbidden');
     }
     user.role = row.role;
+    const state = await D.rpc('lks_panel_state', { p_user: user.id, p_session: user.session });
+    if (!state) throw new D.AppError('forbidden');
+    await Panel.check(user, name, state);
     if (!CAN[row.role].includes(name)) {
       await D.rpc('lks_log', { p_actor: user.id, p_kind: 'equipe', p_project: null, p_action: name, p_result: 'negado', p_detail: { funcao: row.role } });
       throw new D.AppError('role_denied');
     }
   },
   messages: {
+    ...Panel.MESSAGES,
     role_denied: [403, 'A sua função no painel não permite isto. Peça ao proprietário.'],
     person_not_found: [404, 'Não há conta confirmada com este e-mail. A pessoa precisa criar a conta no site da LKS e confirmar o e-mail primeiro.'],
     last_owner: [409, 'A LKS precisa de pelo menos um proprietário. Escolha outro antes.'],

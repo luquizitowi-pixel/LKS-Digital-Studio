@@ -5,7 +5,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const zlib = require('zlib');
-const { start: startDb, freePort } = require('./ambiente');
+const { start: startDb, freePort, totp } = require('./ambiente');
 const mercado = require('./mercadopago-simulado');
 const rede = require('./rede-simulada');
 const ROOT = path.join(__dirname, '../..');
@@ -69,6 +69,14 @@ async function start({ env = {} } = {}) {
   });
   return {
     db, api, visit, fault, mp, dns, cf, mail, port, hosting, DOMAIN, CRON, mf,
+    /* Abre o painel como a pessoa faria: cadastra o celular na primeira vez e digita o código. */
+    async panel(who) {
+      if (!who.secret) { const made = await api(who, 'POST', 'admin', { acao: 'codigo_novo' }); if (made.status !== 200) throw new Error(made.body.toString()); Object.assign(who, { secret: made.json.chave, factor: made.json.fator }); }
+      db.sql("delete from public.lks_rate where key like 'codigo:%'"); /* o mesmo código serviria duas vezes em 30 segundos; quem testa isso é painel.test.js */
+      const r = await api(who, 'POST', 'admin', { acao: 'codigo', codigo: totp(who.secret), fator: who.factor });
+      if (r.status !== 200) throw new Error(r.body.toString());
+      return Object.assign(who, { token: r.json.sessao.access_token, refresh: r.json.sessao.refresh_token });
+    },
     host: (slug) => `${slug}.${DOMAIN}`,
     queue: async (secret = CRON) => { const r = await fetch(`http://localhost:${port}/api/processar`, { method: 'POST', headers: { Authorization: `Bearer ${secret}` } }); return { status: r.status, json: await r.json() }; },
     notify: async (id, options = {}) => {

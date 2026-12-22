@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..'), PY = process.env.LKS_PYTHON || 'python3
 /* [nome, comando, servidores próprios, sozinha: não divide a máquina com ninguém] */
 const SUITES = [
   ['api', 'node tests/api.test.js'], ['auth', 'node tests/plano-02-auth.test.js'], ['design', 'node tests/design.test.js'], ['deploy', 'node tests/deploy.test.js'], ['estrutura', 'bash scripts/testar.sh .'],
-  ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'dominios', 'equipe', 'seguranca', 'backup', 'nuvem'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
+  ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'dominios', 'equipe', 'seguranca', 'painel', 'backup', 'nuvem'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
   ['hospedagem', 'node tests/plataforma/hospedagem.test.mjs'], ['montar', `${PY} tests/plataforma/montar.test.py`],
   ['construtor', `${PY} tests/e2e_construtor.py`, 100], ['estudio', `${PY} tests/e2e_estudio.py`, 200], ['e2e', `${PY} tests/e2e.py`, 300],
   ...['projetos_tela', 'admin_tela', 'publicar_tela'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),

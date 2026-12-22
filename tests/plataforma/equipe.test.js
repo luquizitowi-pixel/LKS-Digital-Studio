@@ -23,6 +23,7 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
     await t('ninguém entra antes do proprietário; o e-mail dele abre a porta uma única vez', async () => {
       assert.equal((await see(ana, 'eu')).status, 403);
       db.sql(`update auth.users set email_confirmed_at=null where id='${dona.id}'`); assert.equal((await see(dona, 'eu')).status, 403, 'e-mail não confirmado não entra'); db.sql(`update auth.users set email_confirmed_at=now() where id='${dona.id}'`);
+      assert.deepEqual((await see(dona, 'eu')).json, { passo: 'cadastrar' }, 'sem o código, só o próximo passo'); await L.panel(dona);
       const r = await see(dona, 'eu'); assert.equal(r.json.papel, 'proprietario', r.body.toString()); assert(r.json.pode.includes('equipe_mudar'));
       process.env.LKS_OWNER_EMAIL = 'ana@teste.dev'; assert.equal((await see(ana, 'eu')).status, 403, 'já existe proprietário'); process.env.LKS_OWNER_EMAIL = 'Dona@teste.dev';
     });
@@ -30,16 +31,16 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
       assert.equal((await team(dona, 'ninguem@teste.dev', 'equipe')).code, 'person_not_found'); assert.equal((await team(dona, 'beto@teste.dev', 'chefe')).status, 400); assert.equal((await team(dona, 'beto@teste.dev')).status, 400);
       assert.equal((await team(dona, ' Beto@teste.dev ', 'equipe')).json.equipe.length, 2); await team(dona, 'caio@teste.dev', 'suporte');
       assert.equal((await team(dona, 'dona@teste.dev', 'suporte')).code, 'last_owner'); assert.equal((await team(dona, 'dona@teste.dev', null)).code, 'last_owner');
-      await team(dona, 'ana@teste.dev', 'suporte'); assert.equal((await see(ana, 'eu')).json.papel, 'suporte'); await team(dona, 'ana@teste.dev', null); assert.equal((await see(ana, 'eu')).status, 403);
+      await team(dona, 'ana@teste.dev', 'suporte'); await L.panel(ana); assert.equal((await see(ana, 'eu')).json.papel, 'suporte'); await team(dona, 'ana@teste.dev', null); assert.equal((await see(ana, 'eu')).status, 403);
       assert(Number(db.sql("select count(*) from public.lks_audit where action='equipe_mudou'")) >= 5);
     });
     await t('cada função só faz o que é dela, e a recusa fica na auditoria', async () => {
-      const id = await novo('permissoes'), GET = ['resumo', 'projetos', 'clientes', 'pagamentos', 'publicacoes', 'dominios', 'eventos', 'equipe', 'pronto'], POST = ['suspender', 'reativar', 'despublicar', 'email_teste', 'equipe_mudar'];
+      const id = await novo('permissoes'), GET = ['resumo', 'projetos', 'clientes', 'pagamentos', 'publicacoes', 'dominios', 'eventos', 'ia', 'equipe', 'pronto'], POST = ['suspender', 'reativar', 'despublicar', 'ia_liberar', 'email_teste', 'equipe_mudar', 'equipe_celular', 'ia_mudar']; await L.panel(caio); await L.panel(beto);
       const denied = async (who) => { const out = []; for (const a of GET) if ((await see(who, a)).code === 'role_denied') out.push(a); for (const a of POST) if ((await act(who, a, { id, motivo: 'teste', email: 'ana@teste.dev', papel: 'proprietario' })).code === 'role_denied') out.push(a); return out; };
-      assert.deepEqual(await denied(caio), ['resumo', 'pagamentos', 'eventos', 'equipe', 'pronto', 'suspender', 'reativar', 'despublicar', 'email_teste', 'equipe_mudar']);
-      assert.equal(L.site(id).status, 'nao_publicado', 'o suporte não suspendeu'); assert.deepEqual(await denied(beto), ['equipe', 'pronto', 'email_teste', 'equipe_mudar']);
+      assert.deepEqual(await denied(caio), ['resumo', 'pagamentos', 'eventos', 'ia', 'equipe', 'pronto', 'suspender', 'reativar', 'despublicar', 'ia_liberar', 'email_teste', 'equipe_mudar', 'equipe_celular', 'ia_mudar']);
+      assert.equal(L.site(id).status, 'nao_publicado', 'o suporte não suspendeu'); assert.deepEqual(await denied(beto), ['equipe', 'pronto', 'email_teste', 'equipe_mudar', 'equipe_celular', 'ia_mudar']);
       assert.equal((await see(caio, 'projeto', { id })).status, 200); assert.equal((await see(caio, 'clientes')).json.clientes[0].pago_centavos, undefined); assert.notEqual((await see(beto, 'clientes')).json.clientes[0].pago_centavos, undefined);
-      assert.equal(db.sql(`select count(*) from public.lks_audit where actor_id='${caio.id}' and result='negado'`), '10'); assert.equal((await see(ana, 'eu')).status, 403);
+      assert.equal(db.sql(`select count(*) from public.lks_audit where actor_id='${caio.id}' and result='negado'`), '14'); assert.equal((await see(ana, 'eu')).status, 403);
     });
     await t('nem com o token do cliente direto no banco alguém entra na equipe ou lê os avisos', async () => {
       for (const [fn, args] of [['lks_first_owner', { p_user: ana.id }], ['lks_set_team', { p_actor: dona.id, p_email: 'ana@teste.dev', p_role: 'proprietario' }], ['lks_team', {}], ['lks_notices_next', {}]]) assert((await db.rest(ana.token, 'POST', `rpc/${fn}`, args)).status >= 401, fn);
@@ -49,7 +50,7 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
     /* ---------- Avisos ---------- */
     let id;
     await t('o cliente paga, o site vai ao ar e os dois são avisados, uma vez só', async () => {
-      db.sql('delete from public.lks_notices'); id = await novo('com-aviso'); await buy(id, 'mensal', 41.9); await L.queue(); await L.queue(); await L.queue();
+      db.sql('delete from public.lks_notices'); mail.state.sent.length = 0; /* tira os avisos de celular cadastrado */ id = await novo('com-aviso'); await buy(id, 'mensal', 41.9); await L.queue(); await L.queue(); await L.queue();
       assert.equal(L.site(id).status, 'publicado'); assert.equal(inbox('ana@teste.dev').length, 1); const m = last('ana@teste.dev');
       assert.match(m.subject, /está no ar/); assert(m.text.includes(`com-aviso.${L.DOMAIN}`)); assert.equal(m.from, 'LKS Digital Studio <avisos@lks.teste>'); assert.equal(m.reply_to, 'Dona@teste.dev');
       assert.equal(inbox('dona@teste.dev').length, 1); assert.match(last('dona@teste.dev').subject, /Venda: R\$ 41,90/); assert.equal(inbox('beto@teste.dev').length, 0, 'só o proprietário recebe vendas');

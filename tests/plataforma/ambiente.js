@@ -93,9 +93,23 @@ async function start() {
       const text = await r.text();
       return { status: r.status, data: text ? JSON.parse(text) : null };
     },
+    async signIn(email, password = 'senha-de-teste-1') {
+      const r = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) }), d = await r.json();
+      if (!d.access_token) throw new Error(JSON.stringify(d));
+      return { id: d.user.id, email, token: d.access_token, refresh: d.refresh_token };
+    },
     log: (name) => fs.readFileSync(`${dir}/${name}.log`, 'utf8').slice(-3000),
     async stop() { gate.closeAllConnections(); gate.close(); for (const s of stops.reverse()) await s(); fs.rmSync(dir, { recursive: true, force: true }); },
   };
+}
+
+/** O código de 6 números que o aplicativo do celular mostraria agora (RFC 6238); next: 1 é o próximo. */
+function totp(secret, next = 0) {
+  const bits = [...secret.replace(/=+$/, '')].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2))), time = Buffer.alloc(8);
+  time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + next));
+  const h = crypto.createHmac('sha1', key).update(time).digest(), at = h[19] & 15;
+  return String((h.readUInt32BE(at) & 0x7fffffff) % 1e6).padStart(6, '0');
 }
 
 /** Executor simples: guarda o resultado de cada teste e continua depois de uma falha. */
@@ -108,4 +122,4 @@ function runner() {
   r.end = () => { console.log(`${r.passed} passaram, ${r.failed} falharam`); process.exitCode = r.failed ? 1 : 0; };
   return r;
 }
-module.exports = { start, runner, freePort, sleep, ready };
+module.exports = { start, runner, totp, freePort, sleep, ready };
