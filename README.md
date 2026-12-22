@@ -14,9 +14,17 @@ LKS-Digital-Studio/
 │   ├── boot.js             decide se a abertura aparece (1x por sessão)
 │   ├── config.js           número e mensagem do WhatsApp (públicos)
 │   ├── app.js              navegação, abertura, soluções, formulário
-│   └── chat.js             interface das IAs
+│   ├── chat.js             interface das IAs
+│   ├── site-projeto.js     formato do site criado: opções, estilos, paletas e conferência (navegador e servidor)
+│   ├── site-renderer.js    desenha o site criado
+│   ├── builder.js          LKS Estúdio: conversa, versões, desfazer
+│   ├── estudio/            painel Personalizar, arquivos e exportação, anexos, voz, memória
+│   └── extras/previa.js    barra da prévia, publicação e Pix
 ├── api/                    funções serverless (rodam só no servidor)
 │   ├── chat.js             POST /api/chat → IAs
+│   ├── builder.js          POST /api/builder → perguntas, criação e mudança do site
+│   ├── photos.js           POST /api/photos → fotos do Pexels
+│   ├── auth.js             GET /api/auth → confere a sessão do Supabase
 │   ├── conversa.js         POST /api/conversa → conversa do LKS Estúdio (criar site)
 │   ├── contact.js          POST /api/contact → Formspree
 │   └── _lib/               personalidades das IAs e utilitários de segurança
@@ -28,7 +36,9 @@ LKS-Digital-Studio/
 └── robots.txt, site.webmanifest, 404.html
 ```
 
-Não há bibliotecas externas no navegador: HTML, CSS e JavaScript puros, e fonte Inter hospedada no próprio site.
+HTML, CSS e JavaScript puros, com as fontes hospedadas no próprio site. A biblioteca do Supabase só é carregada quando o login está configurado.
+
+Outros documentos: [guia de configuração e publicação](docs/GUIA.md) e [relatório das auditorias, testes e custos](docs/RELATORIO-AUDITORIA.md).
 
 ## Publicar na Vercel (recomendado)
 
@@ -44,6 +54,9 @@ A Vercel hospeda os arquivos estáticos e executa a pasta `api/` como funções 
    | `FORMSPREE_FORM_ID` | sim, para o formulário | Crie um formulário em formspree.io e copie só o código final de `https://formspree.io/f/CODIGO`. |
    | `ALLOWED_ORIGINS` | recomendada | Seu domínio, ex.: `https://www.seudominio.com.br` (bloqueia o uso da API por outros sites). |
    | `CHAT_SIGNING_SECRET` | não | Assina o histórico do chat. Sem ele, a assinatura deriva da `ANTHROPIC_API_KEY`. |
+   | `PEXELS_API_KEY` | não | Fotografias dos sites criados. Sem ela, entram ilustrações. |
+   | `LKS_AI_DAILY_USD` | não | Limite de gasto com IA por dia, em dólares. Padrão: 1. |
+   | `LKS_AI_LOG` | não | `0` desliga o registro de tokens e custo. |
    | `LKS_AI_MODEL` | não | Modelo das IAs. Padrão: `claude-haiku-5-5`. |
 
 4. Faça o deploy (**Redeploy** depois de cadastrar variáveis).
@@ -67,12 +80,12 @@ Para testar as IAs de verdade localmente, exporte as variáveis antes (`ANTHROPI
 ## Testes
 
 ```
-node tests/api.test.js                      # 29 testes da API (provedor de IA simulado)
-node tests/e2e-servers.js &                 # sobe o site + provedores simulados
 npm test                            # API, autenticação e conteúdo do deploy
 node tests/e2e-servers.js &         # servidores simulados para os testes de navegador
 python3 tests/e2e.py                # site (precisa de: pip install playwright && playwright install chromium)
 python3 tests/e2e_construtor.py     # construtor, preços e Pix
+python3 tests/e2e_estudio.py        # Personalizar, versões, projetos e site exportado
+node scripts/testar-ia.js           # IA de verdade, com a sua chave: mostra o custo medido
 ```
 
 Os testes usam um provedor de IA **simulado**. A conversa com a IA real só funciona depois que você cadastra a sua chave.
@@ -91,7 +104,7 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 ## Editar conteúdo
 
 - Preços de publicação, hospedagem e domínio: `PRECOS` em `js/config.js` (textos e Pix usam os mesmos valores).
-- Identidade visual dos sites do Builder: estilos, composições e paletas de inspiração em `api/_lib/design.js`; desenho em `js/site-renderer.js` e `css/site.css`. As cores são livres: o servidor valida e corrige o contraste.
+- Identidade visual dos sites do Builder: opções, 26 estilos e 60 paletas em `js/site-projeto.js`; instruções para a IA em `api/_lib/design.js`; desenho em `js/site-renderer.js` e `css/site.css`. As cores são livres: o servidor valida e corrige o contraste.
 - Cores por ramo do Builder: `api/_lib/segments.js`. A paleta da IA que não combina com o ramo é trocada, a menos que o cliente tenha pedido a cor.
 - Fotografias dos sites criados: `api/photos.js` busca no Pexels com `PEXELS_API_KEY`; sem a chave ficam as ilustrações.
 - O deploy só leva o que está liberado no `.vercelignore`; libere ali novos arquivos públicos da raiz.

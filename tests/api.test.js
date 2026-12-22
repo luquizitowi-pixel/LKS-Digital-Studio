@@ -137,7 +137,7 @@ async function t(name, fn) {
       up.state.chatCalls.length = 0;
       const handler = require('..' + route + '.js');
       const res = { setHeader() {}, status(c) { this.code = c; return this; }, json() {} };
-      await handler({ method: 'POST', headers: { 'content-type': 'application/json', 'content-length': route === '/api/conversa' ? '4200000' : '70000' }, body }, res);
+      await handler({ method: 'POST', headers: { 'content-type': 'application/json', 'content-length': ({ '/api/conversa': '4200000', '/api/builder': '170000' })[route] || '70000' }, body }, res);
       assert.equal(res.code, 413); assert.equal(up.state.chatCalls.length, 0);
     });
     await t(`${route}: trocar X-Forwarded-For não burla o limite`, async () => {
@@ -576,6 +576,10 @@ async function t(name, fn) {
     await post('/api/contact', { ...form, project: 'LKS1:' + 'QUJD'.repeat(20) });
     await post('/api/contact', { ...form, project: '<script>alert(1)</script>' });
     assert.equal(up.state.formCalls[0].body.project, 'LKS1:' + 'QUJD'.repeat(20)); assert.equal(up.state.formCalls[1].body.project, undefined);
+  });
+  await t('contato acima do limite de tamanho -> 413 sem encaminhar', async () => {
+    up.state.formCalls.length = 0;
+    assert.equal((await post('/api/contact', { ...form, project: 'LKS1:' + 'A'.repeat(70000) })).status, 413); assert.equal(up.state.formCalls.length, 0);
   });
   await t('limite de envios -> 429', async () => { let l; for (let i = 0; i < 6; i++) l = await post('/api/contact', form); assert.equal(l.status, 429); });
 

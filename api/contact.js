@@ -25,6 +25,7 @@ module.exports = async function handler(req, res) {
   if (!S.isJson(req)) {
     return S.sendError(res, 415, 'unsupported_media_type', 'Envie os dados em JSON.');
   }
+  if (S.bodyTooLarge(req)) return S.sendError(res, 413, 'payload_too_large', 'Mensagem grande demais.');
 
   const ip = S.clientIp(req);
   const rl = S.rateLimit(`contact:${ip}`, { max: 5, windowMs: 60 * 60 * 1000 });

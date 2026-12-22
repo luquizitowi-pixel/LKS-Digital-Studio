@@ -292,7 +292,8 @@ module.exports = async function handler(req, res) {
   if (!S.isJson(req)) {
     return S.sendError(res, 415, 'unsupported_media_type', 'Envie os dados em JSON.');
   }
-  if (S.bodyTooLarge(req)) {
+  // Na edição vai a ficha do site inteiro, sem fotos.
+  if (S.bodyTooLarge(req, 160 * 1024)) {
     return S.sendError(res, 413, 'payload_too_large', 'Requisição grande demais.');
   }
 

@@ -245,12 +245,12 @@
     if (s.type === 'hero') return box;
     var layouts = {};
     P.LAYOUTS[s.type].forEach(function (k) { layouts[k] = P.LAYOUT_NAMES[k]; });
-    box.append(el('h4', '', 'Formato'), chips('Formato', layouts, s.layout, function (v) { change(function (q) { q.sections[i].layout = v; }); }),
-      el('h4', '', 'Cor de fundo'), chips('Cor de fundo', P.TONE_NAMES, s.tone, function (v) { change(function (q) { q.sections[i].tone = v; }); }));
+    box.append(el('h3', '', 'Formato'), chips('Formato', layouts, s.layout, function (v) { change(function (q) { q.sections[i].layout = v; }); }),
+      el('h3', '', 'Cor de fundo'), chips('Cor de fundo', P.TONE_NAMES, s.tone, function (v) { change(function (q) { q.sections[i].tone = v; }); }));
     if (p.pages.length) {
       var pages = {};
       p.pages.forEach(function (name, n) { pages[n] = name; });
-      box.append(el('h4', '', 'Página'), chips('Página', pages, s.page, function (v) { change(function (q) { q.sections[i].page = Number(v); }); }));
+      box.append(el('h3', '', 'Página'), chips('Página', pages, s.page, function (v) { change(function (q) { q.sections[i].page = Number(v); }); }));
     }
     return box;
   }

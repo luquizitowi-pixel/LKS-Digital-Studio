@@ -155,7 +155,7 @@
 .sp-body:focus{outline:none}
 .sp-group{display:grid;gap:12px;min-width:0}
 .sp-group h3{font:500 .98rem/1.4 var(--font-body)}
-.sp-tools h4{margin:14px 0 8px;font:500 .85rem/1.4 var(--font-body);color:var(--ink-2)}
+.sp-tools h3{margin:14px 0 8px;font:500 .85rem/1.4 var(--font-body);color:var(--ink-2)}
 .sp-chips{display:flex;flex-wrap:wrap;gap:8px}
 .sp-chips>button,.sp-pick,.sp-wide{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:#15181c;color:var(--ink);font-size:.9rem;cursor:pointer}
 .sp-chips>button:hover,.sp-pick:hover,.sp-wide:hover{border-color:#cfd4da}
