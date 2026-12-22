@@ -14,11 +14,13 @@ Abra `http://localhost:3000` no navegador. Extrair por cima mantém o seu `.env.
 
 ## 2. Ligar a IA (Claude Haiku 5.5)
 
+**Não compre agora:** a API é a última etapa. Veja [ANTES-DA-API.md](ANTES-DA-API.md).
+
 1. Entre em platform.claude.com, crie a conta e compre crédito (mínimo de US$ 5). O crédito vale 1 ano e não é devolvido.
 2. Em **API keys**, crie uma chave e copie.
 3. No Termux: `nano ~/LKS-Digital-Studio-novo/.env.local` e escreva a chave depois de `ANTHROPIC_API_KEY=`.
 4. Salve com Ctrl + O, Enter e saia com Ctrl + X. Rode `bash COMECAR.sh` de novo.
-5. Para medir o custo real: `node scripts/testar-ia.js`.
+5. Para validar a IA e medir o custo: `node scripts/testar-ia.js`. Para ensaiar de graça: `node scripts/testar-ia.js --ensaio`.
 
 A chave fica só no servidor. Nunca coloque em arquivos da pasta `js/`, em mensagens ou no GitHub. Deixe a recarga automática desligada: assim, o gasto nunca passa do crédito comprado.
 

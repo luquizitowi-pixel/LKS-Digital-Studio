@@ -112,7 +112,11 @@
       window.dispatchEvent(new HashChangeEvent('hashchange'));
       if (problem || !session) return message(auth.explain({ code: problem || 'otp_expired' }), true);
       if (from === 'senha') { renew.hidden = false; $('lks-auth-new-password').focus(); message('Escolha a senha nova.'); }
-      else message('E-mail confirmado. Bem-vindo à sua conta.');
+      else {
+        /* quem criou o site antes da conta precisa achar o caminho de volta */
+        const made = window.LKS.estudio && window.LKS.estudio.chats().some((c) => c.project);
+        message(made ? 'E-mail confirmado. Seu site está em "Projetos": abra-o e toque em "Publicar no ar".' : 'E-mail confirmado. Bem-vindo à sua conta.');
+      }
     } catch (error) { checked = false; message(error.message, true); }
   }
   /* a biblioteca de login só é carregada quando a pessoa abre a conta */

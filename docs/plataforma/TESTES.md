@@ -43,4 +43,6 @@ Os últimos quatro usam `pip install playwright`.
 | `nuvem` | O pacote que iria para a Cloudflare, ligado no motor dela |
 | `hospedagem` | O Worker |
 | `montar` | O HTML do servidor é igual ao da prévia |
-| `*_tela` | O caminho completo pelo navegador |
+| `*_tela` | Cada parte pelo navegador |
+| `jornada` | O caminho inteiro de um cliente novo, em ordem, com o e-mail de confirmação |
+| `ensaio_ia` | O roteiro que vai validar a IA real, com respostas simuladas e sem gastar |

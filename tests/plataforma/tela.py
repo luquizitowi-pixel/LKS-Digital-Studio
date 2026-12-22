@@ -9,8 +9,10 @@ SENHA = 'senha-de-teste-1'
 
 
 class Plataforma:
+    def __init__(self, **env): self.env = {**os.environ, **env}
+
     def __enter__(self):
-        self.proc = subprocess.Popen(['node', os.path.join(HERE, 'servidor.js')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.proc = subprocess.Popen(['node', os.path.join(HERE, 'servidor.js')], env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.info = json.loads(self.proc.stdout.readline())
         self.url = f"http://localhost:{self.info['port']}/"
         return self

@@ -15,7 +15,7 @@ const mock = require('../mock-upstream');
     req.on('data', (c) => { raw += c; }).on('end', async () => {
       try {
         const { cmd, arg } = JSON.parse(raw);
-        const out = await ({ sql: () => L.db.sql(arg), pay: () => L.pay(arg), queue: () => L.queue(), signUp: () => L.db.signUp(arg), signIn: () => L.db.signIn(arg),
+        const out = await ({ sql: () => L.db.sql(arg), pay: () => L.pay(arg), queue: () => L.queue(), mails: () => L.db.mails, signUp: () => L.db.signUp(arg), signIn: () => L.db.signIn(arg),
           /* cadastra o celular de alguém da equipe e devolve a chave do aplicativo de códigos */
           panel: async () => (await L.panel(await L.db.signIn(arg))).secret,
           /* link de "Esqueci a senha": devolve o que o Supabase põe depois do # ao voltar para o site */

@@ -93,7 +93,7 @@ Limitações:
 
 ## H. Banco
 
-Aplicadas no Supabase real: 002 a 006. **Aguardam autorização:**
+Aplicadas no Supabase real: 002 a 009. As três últimas entraram em 22/12/2026, depois deste relatório:
 
 | Migração | O que faz | Sem ela |
 |---|---|---|
@@ -142,7 +142,7 @@ Os R$ 70 são passados perto de 115 clientes, quando entra o Supabase pago (US$ 
 Nesta ordem:
 
 1. Comprar o domínio e colocar o DNS na Cloudflare.
-2. Autorizar as migrações 007, 008 e 009.
+2. Autorizar as migrações 007, 008 e 009. **Feito em 22/12/2026.**
 3. Contratar o Workers pago (US$ 5) e cadastrar as chaves ([CONFIGURAR.md](plataforma/CONFIGURAR.md)).
 4. Ligar as cópias ([BACKUP.md](plataforma/BACKUP.md)). O horário automático só funciona depois que o código estiver na `main`.
 5. Autorizar a publicação em um endereço de teste e fazer uma venda de teste.

@@ -1,5 +1,7 @@
 # Auditoria de prontidão comercial
 
+> **Atualização de 22/12/2026, depois deste relatório:** as migrações 007, 008 e 009 foram aplicadas no Supabase real. A ordem das próximas etapas mudou: os créditos de IA são a **última** compra. Vale o que está em [ANTES-DA-API.md](ANTES-DA-API.md).
+
 22 de dezembro de 2026. Trabalho só na branch `claude/jolly-babbage-cwgk3e`. Nada foi publicado, contratado ou cobrado, e nenhum serviço real foi alterado.
 
 > **Se um cliente entrar hoje na LKS, criar um site, pagar e pedir a publicação, ele sairá com o site publicado na internet?**
@@ -19,7 +21,7 @@
 | `luquizitowi-pixel-lks-digital-studi.vercel.app` | Versão antiga com o construtor. A IA responde "ainda não está configurada". No código dela, os preços são antigos: R$ 24,90 e R$ 69,80 |
 | `lks-digital-studio.vercel.app` | Versão mais antiga ainda, sem construtor. A mensagem de erro do chat mostra um número de WhatsApp |
 | Vercel | Plano grátis, que não permite uso comercial. Dois projetos ligados ao mesmo código |
-| Supabase | Ativo, 0 usuários. Migrações 002 a 006 aplicadas; faltam 007, 008 e 009 |
+| Supabase | Ativo, 0 usuários. Migrações 002 a 006 aplicadas; 007, 008 e 009 entraram depois |
 | Cloudflare | Conta sem nenhum domínio. A hospedagem dos clientes não foi publicada |
 | `lksdigital.com.br` | Não responde |
 | Branch de desenvolvimento | Produto completo, sem nenhuma chave cadastrada |
@@ -178,14 +180,14 @@ O fixo é cerca de R$ 33. **Dá para começar com pouco:** com R$ 70 por mês so
 
 ## 15. Autorizações necessárias
 
-Nenhuma foi dada ainda. Na ordem:
+Só a primeira foi dada. Na ordem:
 
-1. Aplicar 007, 008 e 009 no Supabase real.
-2. Usar a chave da Anthropic para testar os cinco negócios (estimativa: menos de US$ 0,20).
-3. Contratar o Workers pago (US$ 5 por mês).
-4. Criar o armazenamento e publicar a hospedagem na Cloudflare.
-5. Publicar a LKS nova em um endereço de teste e fazer uma venda com cartão de teste.
-6. Ligar as cópias de segurança.
+1. ~~Aplicar 007, 008 e 009 no Supabase real.~~ Autorizado e feito.
+2. Criar o armazenamento e publicar a hospedagem na Cloudflare, no plano grátis.
+3. Publicar a LKS nova em um endereço de teste e fazer uma venda com cartão de teste.
+4. Ligar as cópias de segurança.
+5. Usar a chave da Anthropic para testar os cinco negócios, só quando restar apenas isso.
+6. Contratar o Workers pago (US$ 5 por mês), antes de vender.
 7. Colocar o código na `main` e trocar a versão no ar.
 8. Fazer uma venda real de R$ 41,90 e estornar, como prova final.
 9. Apagar o projeto repetido na Vercel (`lks-digital-studio`) e os 8 arquivos antigos listados em [RELATORIO-ENGENHARIA.md](RELATORIO-ENGENHARIA.md), parte K.

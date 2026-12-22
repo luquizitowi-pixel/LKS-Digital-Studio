@@ -19,3 +19,4 @@ __pycache__/
 
 # gerado por scripts/preparar-cloudflare.js
 nuvem/publico/
+.resultado-ia/

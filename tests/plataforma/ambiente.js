@@ -29,7 +29,31 @@ async function ready(check, what) {
   throw new Error(`${what} não subiu`);
 }
 
-async function start({ vazio = false } = {}) {
+/** Caixa de entrada: recebe por SMTP o que o login envia, como faria o serviço de e-mail. */
+function mailbox() {
+  const mails = [];
+  const server = net.createServer((s) => {
+    let text = '', data = false;
+    s.on('error', () => {}).write('220 teste\r\n');
+    s.on('data', (d) => {
+      text += d.toString('latin1');
+      for (;;) {
+        const end = text.indexOf(data ? '\r\n.\r\n' : '\r\n');
+        if (end < 0) return;
+        const line = text.slice(0, end);
+        text = text.slice(end + (data ? 5 : 2));
+        if (data) { mails.push(line.replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))); data = false; s.write('250 ok\r\n'); continue; }
+        data = /^DATA/i.test(line);
+        s.write(data ? '354 siga\r\n' : '250 ok\r\n');
+        if (/^QUIT/i.test(line)) s.end();
+      }
+    });
+  });
+  return new Promise((r) => server.listen(0, '127.0.0.1', () => r({ mails, port: server.address().port, stop: () => server.close() })));
+}
+
+/* confirma: o cadastro só vale depois do link do e-mail, como está no Supabase real */
+async function start({ vazio = false, confirma = process.env.LKS_TESTE_CONFIRMA === '1' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-amb-')), stops = [];
   /* a mesma versão do Supabase da LKS (17), quando baixada por scripts/baixar-servicos-teste.sh */
   const own = path.join(process.env.LKS_PG17 || '/opt/lks-pg17', 'usr'), pg17 = fs.existsSync(`${own}/lib/postgresql/17/bin/postgres`);
@@ -60,10 +84,13 @@ async function start({ vazio = false } = {}) {
   /* como no Supabase: pela API, update e delete sem where são recusados, e consulta demorada é cortada */
   if (fs.existsSync(`${own}/lib/postgresql/17/lib/safeupdate.so`)) admin("alter role authenticator set session_preload_libraries = 'safeupdate'");
   admin("alter role authenticator set statement_timeout = '8s'; alter role authenticator set lock_timeout = '8s';");
+  const inbox = confirma ? await mailbox() : null;
+  if (inbox) stops.push(async () => inbox.stop());
   run(path.join(BIN, 'auth/auth'), [], { cwd: path.join(BIN, 'auth'), env: {
     PATH: process.env.PATH, GOTRUE_DB_DRIVER: 'postgres', DATABASE_URL: `postgres://supabase_auth_admin@127.0.0.1:${pg}/postgres`, GOTRUE_DB_MIGRATIONS_PATH: path.join(BIN, 'auth/migrations'),
     GOTRUE_API_HOST: '127.0.0.1', PORT: String(auth), API_EXTERNAL_URL: `http://127.0.0.1:${auth}`, GOTRUE_SITE_URL: 'http://localhost', GOTRUE_JWT_SECRET: SECRET, GOTRUE_JWT_EXP: '3600',
-    GOTRUE_JWT_AUD: 'authenticated', GOTRUE_JWT_DEFAULT_GROUP_NAME: 'authenticated', GOTRUE_MAILER_AUTOCONFIRM: 'true', GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true',
+    GOTRUE_JWT_AUD: 'authenticated', GOTRUE_JWT_DEFAULT_GROUP_NAME: 'authenticated', GOTRUE_MAILER_AUTOCONFIRM: String(!confirma), GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true',
+    ...(inbox ? { GOTRUE_SMTP_HOST: '127.0.0.1', GOTRUE_SMTP_PORT: String(inbox.port), GOTRUE_SMTP_ADMIN_EMAIL: 'avisos@lks.teste', GOTRUE_URI_ALLOW_LIST: 'http://localhost:*/**' } : {}),
   } });
   await ready(async () => (await fetch(`http://127.0.0.1:${auth}/health`)).ok, 'login (GoTrue)');
   admin(`grant execute on function auth.uid(), auth.role() to anon, authenticated, service_role, postgres; grant usage on schema auth to postgres;
@@ -91,7 +118,7 @@ async function start({ vazio = false } = {}) {
   const url = `http://127.0.0.1:${gate.address().port}`, anon = jwt({ role: 'anon' }), service = jwt({ role: 'service_role' });
 
   return {
-    dir, url, anon, service, sql, admin, jwt, pg, pgBin, pgEnv, dbUrl: (who = 'postgres') => `postgres://${who}@127.0.0.1:${pg}/postgres?sslmode=disable`,
+    mails: inbox ? inbox.mails : [], dir, url, anon, service, sql, admin, jwt, pg, pgBin, pgEnv, dbUrl: (who = 'postgres') => `postgres://${who}@127.0.0.1:${pg}/postgres?sslmode=disable`,
     one: (text) => JSON.parse(sql(`select row_to_json(t) from (${text}) t`) || 'null'),
     async signUp(email, password = 'senha-de-teste-1') {
       const r = await fetch(`${url}/auth/v1/signup`, { method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' }, body: JSON.stringify({ email, password, data: { display_name: email.split('@')[0] } }) });

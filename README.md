@@ -96,7 +96,8 @@ python3 tests/e2e.py                # site (precisa de: pip install playwright &
 python3 tests/e2e_construtor.py     # construtor, preços e Pix
 python3 tests/e2e_estudio.py        # Personalizar, versões, projetos e site exportado
 python3 tests/botoes.py             # toca em todos os botões do site pronto
-node scripts/testar-ia.js           # IA de verdade, com a sua chave: mostra o custo medido
+node scripts/testar-ia.js --ensaio  # ensaio grátis da validação da IA, com respostas simuladas
+node scripts/testar-ia.js           # IA de verdade, com a sua chave: cinco negócios e o custo medido
 ```
 
 Para rodar tudo de uma vez, com banco e serviços de teste: `node tests/tudo.js` ([TESTES.md](docs/plataforma/TESTES.md)).
