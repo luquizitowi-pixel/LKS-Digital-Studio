@@ -40,6 +40,7 @@
   window.LKS.memoria = {
     all: function () { return run('readonly', function (t) { return t.getAll(); }); },
     put: function (chat) { return run('readwrite', function (t) { return t.put(chat); }); },
+    clear: function () { return run('readwrite', function (t) { return t.clear(); }); },
     remove: function (id) { return run('readwrite', function (t) { return t.delete(id); }); },
     facts: facts,
     learn: function (news) {

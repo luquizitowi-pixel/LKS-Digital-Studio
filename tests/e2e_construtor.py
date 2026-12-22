@@ -1,17 +1,7 @@
 """Construtor, prévia, preços e Pix no navegador. Uso: node tests/e2e-servers.js & python3 tests/e2e_construtor.py"""
-import base64, json, os, re, subprocess, sys, urllib.request
+import json, os, re, subprocess, sys, urllib.request
 from playwright.sync_api import sync_playwright
-
-OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
-B = f'http://localhost:{3200 + OFFSET}/'
-MODE = f'http://localhost:{4211 + OFFSET}/'
-results = []
-
-
-def check(name, cond, detail=''):
-    results.append(bool(cond))
-    print(('  ok   ' if cond else '  FALHA'), name, ('— ' + str(detail)) if (detail and not cond) else '')
-
+from navegador import B, IDEA, MODE, PNG, check, create, question, results, shot, until
 
 def crc(payload):
     c = 0xFFFF
@@ -29,32 +19,6 @@ def pix_fields(code):
         out[code[i:i + 2]] = code[i + 4:i + 4 + size]
         i += 4 + size
     return out
-
-
-# PNG de 1x1 px, no lugar das fotografias
-PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
-IDEA = 'Quero um site para minha padaria em Bauru.'
-SHOTS = os.environ.get('E2E_SHOTS')
-
-
-def shot(pg, name):
-    if SHOTS:
-        pg.wait_for_timeout(500)
-        pg.screenshot(path=f'{SHOTS}/{name}.png')
-
-
-def question(pg, text):
-    pg.wait_for_function("t => { const m = document.querySelectorAll('.st-log .is-ai'); return m.length && m[m.length - 1].textContent.includes(t) && document.querySelector('#bchat-options button') }", arg=text)
-
-
-def create(pg):
-    """Percorre a conversa pulando as perguntas."""
-    pg.fill('#builder-prompt', IDEA)
-    pg.click('#builder-start')
-    for text in ['Qual cor', 'catálogo', 'O que mais', 'Quais contatos']:
-        question(pg, text)
-        pg.click('#bchat-options button:has-text("Pular")')
-    pg.wait_for_selector('#builder-preview .preview-title')
 
 
 with sync_playwright() as p:
@@ -95,7 +59,7 @@ with sync_playwright() as p:
     check('gera e mostra a prévia', pg.inner_text('.preview-title') == 'Site de teste' and pg.locator('.preview-section').count() == 4)
     check('identidade e catálogo aparecem no site', pg.evaluate("getComputedStyle(document.getElementById('builder-preview')).backgroundColor") == 'rgb(251, 245, 234)' and pg.locator('.preview-catalog .site-tile').count() == 2)
     check('a IA explica a identidade escolhida', 'pão saindo do forno' in pg.inner_text('#bchat-log'))
-    pg.wait_for_function("document.querySelectorAll('#builder-preview img.site-photo').length === 3")
+    until(pg, "document.querySelectorAll('#builder-preview img.site-photo').length === 3")
     check('fotografias entram no lugar das ilustrações, com crédito', pg.evaluate("[...document.querySelectorAll('#builder-preview img')].every(i => i.naturalWidth > 0)") and 'Pexels' in pg.inner_text('.site-credit'))
     check('botão do site chama no WhatsApp do cliente', pg.get_attribute('.site-hero .site-button', 'href') == 'https://wa.me/5514999990000')
     contacts = pg.inner_text('.site-contact')
@@ -112,13 +76,14 @@ with sync_playwright() as p:
     pg.go_back()
     check('ao entrar de novo, a conversa e o site continuam', pg.is_visible('.preview-title'))
     pg.click('[data-a="fotos"]')
-    check('lista todos os espaços de foto', pg.locator('.lks-photos li').count() == 3)
-    pg.set_input_files('.lks-photos li:first-child input', {'name': 'minha.png', 'mimeType': 'image/png', 'buffer': PNG})
-    pg.wait_for_selector('.lks-photos [role="status"]:has-text("Foto trocada: Capa")')
+    check('lista todos os espaços de foto', pg.locator('.sp-photos li').count() == 3)
+    pg.set_input_files('.sp-photos li:first-child input', {'name': 'minha.png', 'mimeType': 'image/png', 'buffer': PNG})
+    pg.wait_for_selector('#st-panel-say:has-text("Foto trocada: Capa")')
     check('a foto do cliente entra na capa sem sair do aparelho', pg.get_attribute('.site-hero img', 'src').startswith('data:image/jpeg'))
-    pg.set_input_files('.lks-photos li:first-child input', {'name': 'x.png', 'mimeType': 'image/png', 'buffer': b'nada'})
-    pg.wait_for_selector('.lks-photos [role="status"]:has-text("Não foi possível abrir")')
+    pg.set_input_files('.sp-photos li:first-child input', {'name': 'x.png', 'mimeType': 'image/png', 'buffer': b'nada'})
+    pg.wait_for_selector('#st-panel-say:has-text("Não foi possível abrir")')
     check('arquivo inválido mantém a foto anterior', pg.get_attribute('.site-hero img', 'src').startswith('data:image/jpeg'))
+    pg.click('#st-panel-close')
     pg.click('[data-a="editar"]')
     pg.fill('.preview-title', 'Padaria Nova')
     pg.click('[data-a="editar"]')
@@ -151,27 +116,35 @@ with sync_playwright() as p:
     check('ao recarregar, começa uma conversa nova', pg.is_visible('#st-hello') and not pg.is_visible('#builder-preview'))
     check('menu de conversas fechado não recebe foco', pg.evaluate("document.getElementById('st-side').inert") and not pg.is_visible('.st-chat'))
     pg.click('#st-menu'); pg.wait_for_selector('.st-chat'); pg.wait_for_timeout(300)
-    check('o menu lista a conversa com o nome do site', 'Site de teste' in pg.inner_text('.st-chat') and 'site criado' in pg.inner_text('.st-chat'))
+    check('o menu lista a conversa com o nome do site', 'Padaria Nova' in pg.inner_text('.st-chat') and 'site criado' in pg.inner_text('.st-chat'))
     pg.click('.st-memory summary')
     check('mostra o que a IA lembra do cliente', 'Tem uma padaria em Bauru' in pg.inner_text('#st-facts'))
     shot(pg, '5-conversas')
     pg.click('.st-chat'); pg.wait_for_selector('#builder-preview .preview-title')
     check('reabre a conversa com o site, a edição e a foto trocada', IDEA in pg.inner_text('#bchat-log') and pg.inner_text('.preview-title') == 'Padaria Nova')
-    pg.wait_for_function("(document.querySelector('.site-hero img') || {src: ''}).src.startsWith('data:image/jpeg')")
+    until(pg, "(document.querySelector('.site-hero img') || {src: ''}).src.startsWith('data:image/jpeg')")
 
     chat = []
     pg.on('request', lambda q: chat.append(q.post_data_json) if q.url.endswith('/api/conversa') else None)
     def talk(text):
         pg.fill('#builder-prompt', text); pg.click('#builder-start')
-        pg.wait_for_function("t => { const m = document.querySelectorAll('.st-log .is-ai'); return m.length && m[m.length - 1].textContent.includes(t) && !document.querySelector('.st-busy') }", arg='Entendi: ' + text)
+        until(pg, "t => { const m = document.querySelectorAll('.st-log .is-ai'); return m.length && m[m.length - 1].textContent.includes(t) && !document.querySelector('.st-busy') }", 'Entendi: ' + text)
     talk('Gostei muito')
     check('a conversa continua abaixo do site, com o histórico', 'Entendi: Gostei muito' in pg.inner_text('#bchat-log-after') and any(IDEA == m['text'] for m in chat[-1]['history']) and chat[-1]['stage'] == 'criado')
-    talk('Mude a cor para azul')
+    pg.fill('#builder-prompt', 'Mude a cor para azul'); pg.click('#builder-start')
+    pg.wait_for_selector('#bchat-options button:has-text("Desfazer a mudança")')
+    edit = sent[-1]
+    check('pedido na conversa muda o site pronto, sem criar outro', pg.inner_text('.preview-title') == 'Padaria Azul' and pg.locator('.preview-steps').count() == 1 and 'Deixei o site azul' in pg.inner_text('#bchat-log-after'))
+    check('a IA recebe o pedido completo e nenhuma foto', edit['step'] == 'edit' and edit['request'] == 'Pedido completo: Mude a cor para azul' and 'data:image' not in json.dumps(edit) and 'pexels' not in json.dumps(edit))
+    check('a foto do cliente continua depois da mudança', pg.get_attribute('.site-hero img', 'src').startswith('data:image/jpeg'))
+    pg.click('#bchat-options button:has-text("Desfazer a mudança")')
+    check('desfazer a mudança da IA volta o site e as edições', pg.inner_text('.preview-title') == 'Padaria Nova' and pg.locator('.preview-steps').count() == 0)
+    talk('Quero uma nova versão')
     pg.click('#bchat-options button:has-text("Criar nova versão")')
     pg.wait_for_selector('#bchat-options button:has-text("Voltar para a versão anterior")')
-    check('nova versão leva o pedido de mudança para a IA', 'azul' in sent[-1]['answers'][0]['answer'] and pg.inner_text('.preview-title') == 'Site de teste', sent[-1])
+    check('nova versão leva o pedido de mudança e mantém os contatos', 'nova versão' in sent[-1]['answers'][0]['answer'] and pg.inner_text('.preview-title') == 'Site de teste' and '99999-0000' in pg.inner_text('.site-contact'), sent[-1])
     pg.click('#bchat-options button:has-text("Voltar para a versão anterior")')
-    check('dá para voltar à versão anterior, com as edições', pg.inner_text('.preview-title') == 'Padaria Nova' and pg.locator('.preview-title').count() == 1)
+    check('dá para voltar à versão anterior, com as edições', pg.inner_text('.preview-title') == 'Padaria Nova' and pg.locator('#builder-preview .preview-title').count() == 1)
 
     print('\nAnexos e voz')
     pg.click('.st-head [data-new-chat]')
@@ -184,7 +157,7 @@ with sync_playwright() as p:
     pg.set_input_files('#st-file', {'name': 'cardapio.txt', 'mimeType': 'text/plain', 'buffer': 'Pão R$ 1'.encode()})
     pg.wait_for_selector('#st-tray li:nth-child(2)')
     pg.set_input_files('#st-file', {'name': 'x.docx', 'mimeType': 'application/msword', 'buffer': b'x'})
-    pg.wait_for_function("document.getElementById('builder-status').textContent.includes('Word')")
+    until(pg, "document.getElementById('builder-status').textContent.includes('Word')")
     check('arquivo não aceito explica o que fazer e mantém os outros', pg.locator('#st-tray li').count() == 2)
     talk('Olhe meu logo')
     check('imagem e arquivo vão para a IA', [f['kind'] for f in chat[-1]['attachments']] == ['image', 'text'] and chat[-1]['attachments'][0]['data'].startswith('/9j/') and chat[-1]['memory'] == ['Tem uma padaria em Bauru'], chat[-1])
@@ -192,9 +165,12 @@ with sync_playwright() as p:
     check('depois, só a nota do anexo é reenviada', chat[-1]['attachments'] == [] and 'Nota do anexo 1' in chat[-1]['history'][0]['text'])
     check('Enter não envia mensagem vazia', pg.is_disabled('#builder-start'))
     pg.click('#st-menu'); pg.wait_for_timeout(300)
-    pg.on('dialog', lambda d: d.accept())
-    pg.click('.st-list li:has([aria-current]) .st-icon')
-    pg.wait_for_function("document.querySelectorAll('.st-chat').length === 1")
+    pg.click('.st-list li:has([aria-current]) summary'); pg.click('.st-row-menu[open] button:has-text("Apagar")')
+    pg.click('.st-ask button:has-text("Cancelar")')
+    check('apagar pede confirmação e dá para cancelar', pg.locator('.st-chat').count() == 2)
+    pg.click('.st-list li:has([aria-current]) summary'); pg.click('.st-row-menu[open] button:has-text("Apagar")')
+    pg.click('.st-ask button:has-text("Apagar")')
+    until(pg, "document.querySelectorAll('.st-chat').length === 1")
     pg.keyboard.press('Escape'); pg.wait_for_selector('#st-side', state='hidden')
     check('apagar a conversa e fechar o menu com Esc', pg.is_visible('#st-hello') and not pg.is_visible('.st-chat'))
     voice = ctx.new_page()
@@ -205,7 +181,7 @@ with sync_playwright() as p:
           if (window.starts < 3) setTimeout(() => this.onend(), 60); }
         stop() { this.onend(); } }""")
     voice.goto(B + '#builder'); voice.click('#intro-skip')
-    voice.click('#st-mic'); voice.wait_for_function("() => window.starts === 3")
+    voice.click('#st-mic'); until(voice, "() => window.starts === 3")
     check('a voz vira texto no campo, frase por frase', voice.input_value('#builder-prompt') == 'quero um site para minha loja' and voice.get_attribute('#st-mic', 'aria-pressed') == 'true', voice.input_value('#builder-prompt'))
     voice.click('#st-mic')
     check('tocar de novo para a gravação e mantém o texto', voice.get_attribute('#st-mic', 'aria-pressed') == 'false' and not voice.is_disabled('#builder-start'))
@@ -256,7 +232,7 @@ with sync_playwright() as p:
                 LKS.site.render(site, p); await document.fonts.ready;
                 const wide = [...site.querySelectorAll('h2,h3,p,li,button')].filter(e => !e.closest('.layout-carousel .site-tiles, .site-nav') &&
                     (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => e.textContent.slice(0, 40));
-                return { ok: LKS.site.valid(p.design), scroll: document.documentElement.scrollWidth > innerWidth, wide, look: site.className };
+                return { ok: Boolean(LKS.projeto.clean(p)), scroll: document.documentElement.scrollWidth > innerWidth, wide, look: site.className };
             }""", project)
             looks.add(found['look'])
             if not found['ok'] or found['scroll'] or found['wide']: problems.append((width, project['title'], found))

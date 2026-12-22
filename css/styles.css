@@ -360,6 +360,8 @@ html.intro-active .wa-float{display:none}
 .acc-who strong{display:block;font:300 1.35rem var(--font-display)}
 .acc-who span,.acc-id p{color:var(--ink-3);font-size:.82rem;overflow-wrap:anywhere}
 .acc-id dl,.acc-id .btn,.acc-id p{grid-column:1/-1;margin:0}
+
+:is(.acc-id,.acc-auth) [hidden]{display:none!important}
 .acc-id dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .acc-id dt{color:var(--ink-3);font-size:.75rem}.acc-id dd{margin:0;font-size:.88rem}
 .account-page .btn:disabled{opacity:.45;cursor:not-allowed}

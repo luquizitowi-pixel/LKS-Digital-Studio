@@ -1,117 +1,104 @@
+/* Login da área "Minha conta". Só aparece quando js/auth-config.js está preenchido. */
 (function () {
   'use strict';
-
-  const box = document.getElementById('acc-auth-box');
-  if (!box) return;
-
-  const email = document.getElementById('lks-auth-email');
-  const password = document.getElementById('lks-auth-password');
-  const name = document.getElementById('lks-auth-name');
-  const status = document.getElementById('lks-auth-status');
-  const logout = document.getElementById('lks-auth-logout');
-  const who = document.getElementById('lks-account-name');
-  const detail = document.getElementById('lks-account-detail');
-  const plan = document.getElementById('lks-account-plan');
-  const accountStatus = document.getElementById('lks-account-status');
+  const $ = (id) => document.getElementById(id);
+  const box = $('acc-auth-box'), auth = window.LKSAuth;
+  if (!box || !auth) return;
+  const form = $('lks-auth-form'), renew = $('lks-auth-new'), status = $('lks-auth-status'), logout = $('lks-auth-logout');
+  const email = $('lks-auth-email'), password = $('lks-auth-password'), name = $('lks-auth-name'), nameRow = $('lks-auth-name-row'), register = $('lks-auth-register');
 
   function message(text, error) {
     status.textContent = text;
     status.classList.toggle('auth-error', Boolean(error));
   }
-
-  function showVisitor() {
-    who.textContent = 'Visitante';
-    detail.textContent = 'Nenhuma conta conectada';
-    plan.textContent = 'Não disponível';
-    accountStatus.textContent = 'Acesso em preparação';
-    logout.hidden = true;
+  function show(user) {
+    $('lks-account-name').textContent = user ? user.user_metadata?.display_name || user.email || 'Minha conta' : 'Visitante';
+    $('lks-account-detail').textContent = user ? user.email || 'Conta conectada' : 'Usando sem conta, neste aparelho';
+    $('lks-account-data').hidden = !user;
+    $('lks-account-status').textContent = user && user.email_confirmed_at ? 'Confirmado' : 'Aguardando confirmação';
+    logout.hidden = !user;
+    form.hidden = Boolean(user);
+    $('lks-auth-title').textContent = user ? 'Você está na sua conta' : 'Acesse sua conta LKS';
   }
 
-  function showUser(user) {
-    who.textContent = user.user_metadata?.display_name || user.email || 'Minha conta';
-    detail.textContent = user.email || 'Conta conectada';
-    plan.textContent = 'Conta gratuita';
-    accountStatus.textContent = user.email_confirmed_at
-      ? 'E-mail confirmado'
-      : 'Aguardando confirmação de e-mail';
-    logout.hidden = false;
-  }
+  show(null);
+  if (!auth.isConfigured()) { form.hidden = true; return; }
+  $('lks-auth-off').hidden = true;
 
-  function ready() {
-    if (!window.LKSAuth || !window.LKSAuth.isConfigured()) {
-      message('Autenticação aguardando configuração do Supabase.');
-      return false;
+  /* uma ação por vez, com o botão travado enquanto espera */
+  async function run(button, waiting, work) {
+    if (button.disabled) return;
+    button.disabled = true;
+    message(waiting);
+    try { message(await work()); } catch (error) { message(error.message || 'Não foi possível concluir agora.', true); }
+    button.disabled = false;
+  }
+  const back = (kind) => `${location.origin}/?conta=${kind}`;
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!nameRow.hidden) return register.click(); /* Enter durante o cadastro cria a conta */
+    run($('lks-auth-login'), 'Entrando...', async () => {
+      const { user } = await auth.signIn(email.value, password.value);
+      password.value = '';
+      show(user);
+      return 'Você entrou na sua conta.';
+    });
+  });
+  register.addEventListener('click', () => {
+    if (nameRow.hidden) {
+      nameRow.hidden = false;
+      register.setAttribute('aria-expanded', 'true');
+      password.autocomplete = 'new-password';
+      name.focus();
+      return message('Preencha seus dados e toque em "Criar conta" de novo.');
     }
-    return true;
-  }
+    run(register, 'Criando a conta...', async () => {
+      const result = await auth.signUp(email.value, password.value, { display_name: name.value.trim() }, back('confirmada'));
+      password.value = '';
+      if (!result.session) return 'Enviamos um link para o seu e-mail. Abra-o para confirmar a conta.';
+      show(result.session.user);
+      return 'Conta criada.';
+    });
+  });
+  $('lks-auth-reset').addEventListener('click', (e) => run(e.currentTarget, 'Enviando...', async () => {
+    await auth.requestPasswordReset(email.value, back('senha'));
+    return 'Se o e-mail estiver cadastrado, você recebe um link para criar uma senha nova.';
+  }));
+  renew.addEventListener('submit', (e) => {
+    e.preventDefault();
+    run(renew.querySelector('button'), 'Salvando...', async () => {
+      await auth.updatePassword($('lks-auth-new-password').value);
+      renew.hidden = true;
+      $('lks-auth-new-password').value = '';
+      return 'Senha nova salva.';
+    });
+  });
+  logout.addEventListener('click', () => run(logout, 'Saindo...', async () => {
+    await auth.signOut();
+    show(null);
+    return 'Você saiu da conta neste aparelho.';
+  }));
 
+  /* Volta dos links enviados por e-mail: /?conta=senha ou /?conta=confirmada, com o resultado depois do # */
+  const from = new URLSearchParams(location.search).get('conta');
+  const problem = from && new URLSearchParams(location.hash.slice(1)).get('error_code');
+  let checked = false;
   async function refresh() {
-    if (!ready()) return;
+    if (checked) return;
+    checked = true;
     try {
-      const session = await window.LKSAuth.getSession();
-      if (session?.user) showUser(session.user);
-      else showVisitor();
-    } catch (error) {
-      showVisitor();
-      message(error.message || 'Não foi possível consultar a sessão.', true);
-    }
+      const session = problem ? null : await auth.getSession();
+      show(session && session.user);
+      if (!from) return;
+      history.replaceState(null, '', `${location.pathname}#conta`);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      if (problem || !session) return message(auth.explain({ code: problem || 'otp_expired' }), true);
+      if (from === 'senha') { renew.hidden = false; $('lks-auth-new-password').focus(); message('Escolha a senha nova.'); }
+      else message('E-mail confirmado. Bem-vindo à sua conta.');
+    } catch (error) { checked = false; message(error.message, true); }
   }
-
-  document.getElementById('lks-auth-login').addEventListener('click', async function () {
-    if (!ready()) return;
-    try {
-      message('Entrando...');
-      const result = await window.LKSAuth.signIn(email.value, password.value);
-      showUser(result.user);
-      message('Login realizado com sucesso.');
-    } catch (error) {
-      message(error.message || 'Não foi possível entrar.', true);
-    }
-  });
-
-  document.getElementById('lks-auth-register').addEventListener('click', async function () {
-    if (!ready()) return;
-    try {
-      message('Criando conta...');
-      const result = await window.LKSAuth.signUp(email.value, password.value, {
-        display_name: name.value.trim()
-      });
-      if (result.session?.user) {
-        showUser(result.session.user);
-        message('Conta criada com sucesso.');
-      } else {
-        message('Cadastro recebido. Confira seu e-mail para confirmar a conta.');
-      }
-    } catch (error) {
-      message(error.message || 'Não foi possível criar a conta.', true);
-    }
-  });
-
-  document.getElementById('lks-auth-reset').addEventListener('click', async function () {
-    if (!ready()) return;
-    try {
-      message('Solicitando recuperação de senha...');
-      await window.LKSAuth.requestPasswordReset(
-        email.value,
-        window.location.origin + '/#conta'
-      );
-      message('Se o endereço estiver cadastrado, você receberá as instruções por e-mail.');
-    } catch (error) {
-      message(error.message || 'Não foi possível solicitar a recuperação.', true);
-    }
-  });
-
-  logout.addEventListener('click', async function () {
-    if (!ready()) return;
-    try {
-      await window.LKSAuth.signOut();
-      showVisitor();
-      message('Sessão encerrada neste aparelho.');
-    } catch (error) {
-      message(error.message || 'Não foi possível encerrar a sessão.', true);
-    }
-  });
-
-  showVisitor();
-  refresh();
+  /* a biblioteca de login só é carregada quando a pessoa abre a conta */
+  if (from || document.getElementById('view-conta').classList.contains('is-active')) refresh();
+  document.addEventListener('lks:view', (e) => { if (e.detail.view === 'conta') refresh(); });
 })();

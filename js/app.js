@@ -21,7 +21,7 @@
   /* ---------- Navegação por áreas (hash) ---------- */
   var current = null;
   function routeFromHash() {
-    var h = decodeURIComponent((location.hash || '').replace(/^#\/?/, ''));
+    var h = (location.hash || '').replace(/^#\/?/, '');
     return VIEWS.indexOf(h) >= 0 ? h : 'inicio';
   }
   function showView(name, opts) {
@@ -139,9 +139,18 @@
       return {
         name: fields.name.value.trim(), email: fields.email.value.trim(),
         service: fields.service.value, message: fields.message.value.trim(),
-        website: $('#f-website').value
+        website: $('#f-website').value, project: project
       };
     }
+    /* Projeto do estúdio que vai junto, para a equipe abrir o mesmo site. O cliente vê e pode tirar. */
+    var project, attached = $('#form-project');
+    function attach(p) {
+      project = (p && window.LKS.arquivo && window.LKS.arquivo.code(p)) || undefined;
+      attached.hidden = !project;
+      if (project) attached.querySelector('span').textContent = 'O projeto "' + p.title + '" vai junto com a mensagem, sem as suas fotos.';
+    }
+    document.addEventListener('lks:pedido', function (e) { attach(e.detail.project); });
+    attached.querySelector('button').addEventListener('click', function () { attach(null); fields.message.focus(); });
     function waText(v) {
       var t = 'Olá! Vim pelo site da LKS Digital Studio e gostaria de falar sobre um projeto.';
       if (v.name) t += '\nNome: ' + v.name;
@@ -193,7 +202,7 @@
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
         .then(function (res) {
           if (res.ok) {
-            form.reset(); updateWa();
+            form.reset(); attach(null); updateWa();
             showStatus('ok', 'Mensagem enviada. Recebemos seu contato e responderemos pelo e-mail informado.');
           } else if (res.status === 400 && res.body.error && res.body.error.fields) {
             Object.keys(res.body.error.fields).forEach(function (k) { if (fields[k]) setError(k, res.body.error.fields[k]); });

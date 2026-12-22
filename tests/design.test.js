@@ -78,9 +78,13 @@ t('seções vizinhas nunca repetem o fundo e mantêm o layout válido da IA', ()
   assert.equal(looks[2].layout, 'grid');
 });
 t('toda opção oferecida à IA existe no CSS e no renderizador', () => {
-  const css = read('css/site.css'); const js = read('js/site-renderer.js');
+  const css = read('css/site.css'); const js = read('js/site-renderer.js'); const plain = { images: 'natural', backdrop: 'plain', motion: 'soft', space: 'regular' }; // o próprio desenho básico
   for (const s of Object.keys(D.STYLES)) assert(css.includes(`.style-${s}`), s);
-  for (const k of ['type', 'hero', 'buttons']) for (const o of D.OPTIONS[k]) assert(css.includes(`.${k}-${o}`), `${k}-${o}`);
+  for (const k of ['type', 'hero', 'buttons', 'images', 'backdrop', 'motion', 'space']) for (const o of D.OPTIONS[k]) assert(plain[k] === o || css.includes(`.${k}-${o}`), `${k}-${o}`);
+  for (const o of ['ink', 'tint', 'line', 'gradient', 'glass', 'elevated', 'bordered']) assert(css.includes(`.cards-${o}`), o);
+  for (const o of ['pills', 'floating', 'center', 'bar']) assert(css.includes(`.header-${o}`), o);
+  assert(js.includes("design.header === 'minimal'"));
+  for (const o of ['columns', 'band', 'simple']) assert(css.includes(`.footer-${o}`), o);
   for (const o of D.OPTIONS.motif) assert(js.includes(`    ${o}: function`), o);
   for (const [, preset] of Object.entries(D.STYLES)) {
     for (const k of Object.keys(D.OPTIONS)) for (const o of [].concat(preset[k])) assert(D.OPTIONS[k].includes(o), o);
@@ -127,5 +131,56 @@ t('toda paleta de ramo respeita as regras do próprio ramo', () => {
     }
     assert(s.styles.every((x) => x in D.STYLES), s.key);
   }
+});
+const P = require('../js/site-projeto');
+t('estilos prontos: cores legíveis, opções existentes e todo ramo tem ao menos dois', () => {
+  assert.equal(new Set(P.LOOKS.map((l) => l.key)).size, P.LOOKS.length);
+  for (const l of P.LOOKS) {
+    assert(l.palette && l.design.style in D.STYLES, l.key);
+    for (const k of Object.keys(P.OPTIONS)) assert(P.OPTIONS[k].includes(l.design[k]), `${l.key}: ${k} ${l.design[k]}`);
+    assert(l.tones.every((x) => P.TONES.includes(x)), l.key);
+  }
+  for (const s of G.SEGMENTS) assert(P.LOOKS.filter((l) => l.segments.includes(s.key)).length >= 2, s.key);
+  assert.deepEqual(P.LOOKS.flatMap((l) => l.segments).filter((k) => !G.SEGMENTS.some((s) => s.key === k)), []);
+});
+t('paletas: nomes únicos e cores válidas', () => {
+  assert.equal(new Set(P.PALETTES.map((p) => p[0])).size, P.PALETTES.length);
+  for (const p of P.PALETTES) assert(p.length === 6 && p.slice(1).every((c) => /^#[0-9a-f]{6}$/i.test(c)), p[0]);
+});
+const sample = (extra) => ({ title: 'Loja', design: { colors: { primary: '#123456', secondary: '#234567', accent: '#ffcc00', background: '#ffffff', surface: '#eeeeee' } }, sections: [{ type: 'hero', heading: 'Oi', body: 'Texto' }], ...extra });
+t('projeto de arquivo: só passam campos conhecidos, fotos e links seguros', () => {
+  const p = P.clean(sample({ script: 'x', logo: 'javascript:alert(1)', icon: 'data:image/svg+xml;base64,AAAA', cta: { label: 'Ir', link: 'javascript:alert(1)' },
+    sections: [{ type: 'hero', heading: 'Oi', body: 'x', img: 'https://mal.example/x.png', stock: { src: 'https://mal.example/x.png', link: 'https://www.pexels.com/x' }, html: '<b>' }, { type: 'constructor' }, { type: '__proto__' }, null, { type: 'faq', faq: [null, { q: 'A', a: 'B', c: 1 }] }] }));
+  assert.deepEqual([p.logo, p.icon, p.cta.link, p.sections[0].img, p.sections[0].stock], [null, null, '', null, null]);
+  assert(!('script' in p) && !('html' in p.sections[0]));
+  assert.deepEqual(p.sections.map((s) => s.type), ['hero', 'faq']);
+  assert.deepEqual(p.sections[1].faq, [{ q: 'A', a: 'B' }]);
+  for (const bad of [null, [], 'x', {}, { title: 'a' }, sample({ sections: [] }), sample({ design: { colors: {} } })]) assert.equal(P.clean(bad), null);
+});
+t('trocar estilo muda o visual e preserva textos, fotos e contatos', () => {
+  const photo = 'data:image/jpeg;base64,AAAA';
+  const p = P.clean(sample({ contact: { whatsapp: '(14) 99999-0000' }, sections: [{ type: 'hero', heading: 'Oi', body: 'x', img: photo }, { type: 'features', heading: 'S', body: 'y', items: ['A'] }] }));
+  const colors = { ...p.design.colors };
+  P.applyLook(p, 'brasa', true); assert.deepEqual(p.design.colors, colors, 'mantém as cores quando pedido');
+  P.applyLook(p, 'brasa'); assert.notDeepEqual(p.design.colors, colors);
+  assert.equal(p.design.type, 'bebas'); assert.equal(p.sections[0].img, photo); assert.equal(p.sections[1].items[0], 'A'); assert.equal(p.contact.whatsapp, '14999990000');
+  assert.deepEqual(P.clean(p), p);
+});
+t('mover, tirar e incluir itens mantém foto e descrição no item certo', () => {
+  const s = P.cleanSection({ type: 'catalog', heading: 'C', items: ['A', 'B', 'C'], details: ['a', 'b', 'c'], imgs: ['data:image/png;base64,AAAA', null, 'data:image/png;base64,CCCC'] }, 1);
+  P.reorderItems(s, [2, -1, 0]);
+  assert.deepEqual([s.items, s.details, s.imgs], [['C', '', 'A'], ['c', '', 'a'], ['data:image/png;base64,CCCC', null, 'data:image/png;base64,AAAA']]);
+});
+t('páginas: excluir uma leva as seções dela para a primeira', () => {
+  const p = P.clean(sample({ pages: ['Início', 'Loja', 'Contato'], sections: [{ type: 'hero', heading: 'a' }, { type: 'catalog', heading: 'b', page: 1 }, { type: 'contact', heading: 'c', page: 2 }] }));
+  P.removePage(p, 1); assert.deepEqual([p.pages, p.sections.map((s) => s.page)], [['Início', 'Contato'], [0, 0, 1]]);
+  P.removePage(p, 1); assert.deepEqual([p.pages, p.sections.map((s) => s.page)], [[], [0, 0, 0]]);
+});
+t('a revisão aponta o que impede o site de funcionar e some quando é resolvido', () => {
+  const p = P.clean(sample({ sections: [{ type: 'hero', heading: 'a' }, { type: 'form', heading: 'b' }, { type: 'prices', heading: 'Preços' }] }));
+  const must = () => P.review(p).filter((x) => x.must).map((x) => x.tab);
+  assert.deepEqual(must().sort(), ['contato', 'contato', 'secoes']);
+  p.contact.whatsapp = '14999990000'; p.sections[2].offers = [{ name: 'Pão', price: 'R$ 3', note: '' }];
+  assert.deepEqual(must(), []);
 });
 console.log(`\n${passed} passaram, 0 falharam`);

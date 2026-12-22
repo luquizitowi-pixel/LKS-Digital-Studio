@@ -33,11 +33,11 @@
   <link rel="preload" href="assets/logo-lks.png" as="image">
   <link rel="preload" href="assets/argola-lks.webp" as="image" type="image/webp">
   <script src="js/boot.js"></script>
-  <link rel="stylesheet" href="css/styles.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=6">
   <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
-<link rel="stylesheet" href="css/extras.css?v=6">
-  <link rel="stylesheet" href="css/estudio.css?v=1">
-<link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/extras.css?v=7">
+  <link rel="stylesheet" href="css/estudio.css?v=2">
+<link rel="stylesheet" href="css/site.css?v=6">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -64,6 +64,14 @@
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7V3ZM14 3v4h4M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.500 11v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M12 5.5h.01M12 12h.01M12 18.5h.01" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 7l4.500 4.500L15 16M19 11.500h-9a5 5 0 0 0 0 10h2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-celular" viewBox="0 0 24 24"><path d="M8 3h8v18H8V3ZM11.500 18h1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tablet" viewBox="0 0 24 24"><path d="M5 3h14v18H5V3ZM11.500 18h1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-computador" viewBox="0 0 24 24"><path d="M3 5h18v11H3V5ZM9 20h6M12 16v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-chat" viewBox="0 0 32 32"><path d="M5 7h22v14H15l-6 5v-5H5V7Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 12.5h12M10 16h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-web" viewBox="0 0 32 32"><path d="M4 6h24v20H4V6Zm0 6h24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m13 17-3 3 3 3m6-6 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-pen" viewBox="0 0 32 32"><path d="m16 4 7 10-7 14-7-14 7-10Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 14v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="16" cy="14" r="1.6" fill="currentColor"/></symbol>
@@ -343,7 +351,12 @@
         <p class="st-small" id="st-facts-empty">Nada guardado ainda.</p>
         <button type="button" class="st-link" id="st-forget" hidden>Esquecer tudo</button>
       </details>
-      <p class="st-small" id="st-note">As conversas ficam só neste aparelho.</p>
+      <div class="st-files-box">
+        <label class="st-link">Abrir projeto<input type="file" id="st-open" accept=".json,application/json"></label>
+        <button type="button" class="st-link" id="st-paste">Colar código</button>
+        <button type="button" class="st-link" id="st-backup">Fazer backup</button>
+      </div>
+      <p class="st-small" id="st-note" role="status">As conversas ficam só neste aparelho. Faça um backup para não perder.</p>
     </aside>
 
     <div class="st-main">
@@ -388,6 +401,12 @@
         <p class="st-small st-legal">A IA pode errar. Confira o texto antes de publicar.</p>
       </div>
     </div>
+    <aside class="st-panel" id="st-panel" aria-label="Personalizar o site" hidden>
+      <div class="sp-head"><h2>Personalizar</h2><button type="button" class="st-icon" id="st-panel-close" aria-label="Fechar Personalizar"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="sp-tabs" role="tablist" aria-label="O que personalizar"></div>
+      <p class="sp-say" id="st-panel-say" role="status"></p>
+      <div class="sp-body" id="st-panel-body" role="tabpanel" tabindex="-1"></div>
+    </aside>
   </section>
 
   <!-- CONTATO -->
@@ -437,6 +456,7 @@
             <a id="form-wa" href="#contato" hidden></a>
           </div>
           <div class="form-status" id="form-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
+          <p class="form-project" id="form-project" hidden><span></span> <button type="button" class="lks-link">Não enviar o projeto</button></p>
           <p class="form-note">Ao enviar, você concorda com o uso dos dados para responder ao seu contato, conforme a <a href="#privacidade">Política de Privacidade</a>.</p>
         </form>
       </div>
@@ -453,35 +473,41 @@
       <header class="acc-id">
         <span class="acc-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
         <div class="acc-who"><strong id="lks-account-name">Visitante</strong><span id="lks-account-detail">Nenhuma conta conectada</span></div>
-        <dl><div><dt>Plano</dt><dd id="lks-account-plan">Não disponível</dd></div><div><dt>Status</dt><dd id="lks-account-status">Acesso em preparação</dd></div></dl>
-        <button type="button" class="btn btn-ghost" disabled aria-describedby="acc-edit-note">Editar perfil</button>
-        <p id="acc-edit-note">A edição de perfil será liberada com o login.</p>
+        <dl id="lks-account-data" hidden><div><dt>E-mail</dt><dd id="lks-account-status"></dd></div></dl>
+        <button type="button" class="btn btn-ghost" id="lks-auth-logout" hidden>Sair da conta</button>
       </header>
       <section class="acc-auth" id="acc-auth-box" aria-labelledby="lks-auth-title">
         <h2 id="lks-auth-title">Acesse sua conta LKS</h2>
-        <p>Crie sua conta ou entre para acessar sua área pessoal.</p>
-        <label for="lks-auth-name">Nome</label>
-        <input id="lks-auth-name" type="text" maxlength="80" autocomplete="name" placeholder="Seu nome">
-        <label for="lks-auth-email">E-mail</label>
-        <input id="lks-auth-email" type="email" maxlength="254" autocomplete="email" placeholder="seu@email.com">
-        <label for="lks-auth-password">Senha</label>
-        <input id="lks-auth-password" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="Mínimo de 8 caracteres">
-        <div class="acc-auth-actions">
-          <button type="button" class="btn btn-primary" id="lks-auth-login">Entrar</button>
-          <button type="button" class="btn btn-ghost" id="lks-auth-register">Criar conta</button>
-          <button type="button" class="btn btn-ghost" id="lks-auth-reset">Recuperar senha</button>
-          <button type="button" class="btn btn-ghost" id="lks-auth-logout" hidden>Sair da conta</button>
-        </div>
-        <p id="lks-auth-status" class="acc-auth-status" role="status" aria-live="polite">Autenticação aguardando configuração do Supabase.</p>
+        <p id="lks-auth-off">O login ainda não está aberto. Você já pode usar tudo sem conta: seus sites e conversas ficam guardados neste aparelho, e o backup leva tudo para outro.</p>
+        <form id="lks-auth-form" hidden novalidate>
+          <p>Entre ou crie sua conta com e-mail e senha.</p>
+          <div id="lks-auth-name-row" hidden><label for="lks-auth-name">Nome</label>
+          <input id="lks-auth-name" type="text" maxlength="80" autocomplete="name"></div>
+          <label for="lks-auth-email">E-mail</label>
+          <input id="lks-auth-email" type="email" maxlength="254" autocomplete="email">
+          <label for="lks-auth-password">Senha (mínimo de 8 caracteres)</label>
+          <input id="lks-auth-password" type="password" minlength="8" maxlength="128" autocomplete="current-password">
+          <div class="acc-auth-actions">
+            <button type="submit" class="btn btn-primary" id="lks-auth-login">Entrar</button>
+            <button type="button" class="btn btn-ghost" id="lks-auth-register" aria-expanded="false">Criar conta</button>
+            <button type="button" class="btn btn-ghost" id="lks-auth-reset">Esqueci a senha</button>
+          </div>
+        </form>
+        <form id="lks-auth-new" hidden novalidate>
+          <label for="lks-auth-new-password">Senha nova (mínimo de 8 caracteres)</label>
+          <input id="lks-auth-new-password" type="password" minlength="8" maxlength="128" autocomplete="new-password">
+          <div class="acc-auth-actions"><button type="submit" class="btn btn-primary">Salvar senha nova</button></div>
+        </form>
+        <p id="lks-auth-status" class="acc-auth-status" role="status" aria-live="polite"></p>
       </section>
       <div class="acc-layout">
         <div class="acc-tabs" role="tablist" aria-label="Seções da conta"><button type="button" role="tab" id="acc-tab-geral" aria-controls="acc-geral" aria-selected="true" tabindex="0">Visão geral</button><button type="button" role="tab" id="acc-tab-projetos" aria-controls="acc-projetos" aria-selected="false" tabindex="-1">Projetos</button><button type="button" role="tab" id="acc-tab-atividade" aria-controls="acc-atividade" aria-selected="false" tabindex="-1">Atividade</button><button type="button" role="tab" id="acc-tab-preferencias" aria-controls="acc-preferencias" aria-selected="false" tabindex="-1">Preferências</button><button type="button" role="tab" id="acc-tab-seguranca" aria-controls="acc-seguranca" aria-selected="false" tabindex="-1">Segurança</button></div>
         <div>
-<section class="acc-panel" id="acc-geral" role="tabpanel" aria-labelledby="acc-tab-geral"><h2>Visão geral</h2><ul class="acc-stats"><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Total de projetos</span><strong>Sem dados</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Publicados</span><strong>Sem dados</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Em edição</span><strong>Sem dados</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg><span>Última atividade</span><strong>Sem registro</strong></li></ul><figure class="acc-figure"><svg class="acc-chart" viewBox="0 0 320 110" aria-hidden="true"><path class="grid" d="M0 20H320M0 55H320M0 90H320"/><path class="base" pathLength="1" d="M0 90H320"/></svg><figcaption><strong>Nenhuma atividade para mostrar</strong>O gráfico aparecerá quando houver dados reais da sua conta.</figcaption></figure></section>
-<section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos"><h2>Meus projetos</h2><p>Os sites que você cria ficam guardados neste aparelho. O salvamento na conta ainda não está conectado.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder">Criar novo projeto</a></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div></section>
-<section class="acc-panel" id="acc-atividade" role="tabpanel" aria-labelledby="acc-tab-atividade"><h2>Histórico e atividade</h2><div class="acc-empty"><h3>Nenhuma atividade registrada</h3><p>Alterações e projetos acessados aparecerão aqui quando o histórico for integrado.</p></div></section>
+<section class="acc-panel" id="acc-geral" role="tabpanel" aria-labelledby="acc-tab-geral"><h2>Visão geral</h2><ul class="acc-stats"><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Sites criados</span><strong id="acc-total">0</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4z"/></svg><span>Conversas</span><strong id="acc-chats">0</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Edições de texto grátis</span><strong id="acc-edits">5</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg><span>Última atividade</span><strong id="acc-last">Nenhuma ainda</strong></li></ul><p>Contagem deste aparelho.</p></section>
+<section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos"><h2>Meus projetos</h2><p>Os sites que você cria ficam guardados neste aparelho. Para usar em outro, faça um backup no LKS Estúdio e abra o arquivo lá.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder">Criar novo projeto</a></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div></section>
+<section class="acc-panel" id="acc-atividade" role="tabpanel" aria-labelledby="acc-tab-atividade"><h2>Histórico e atividade</h2><ul class="acc-sec" id="acc-log"></ul><div class="acc-empty" id="acc-log-empty"><h3>Nenhuma atividade ainda</h3><p>Suas conversas e sites aparecem aqui.</p></div></section>
 <section class="acc-panel" id="acc-preferencias" role="tabpanel" aria-labelledby="acc-tab-preferencias"><h2>Preferências</h2><label class="acc-switch"><span><strong>Reduzir animações</strong>Vale para este navegador.</span><input type="checkbox" role="switch" id="pref-motion"></label></section>
-<section class="acc-panel" id="acc-seguranca" role="tabpanel" aria-labelledby="acc-tab-seguranca"><h2>Segurança</h2><ul class="acc-sec"><li><div><h3>Informações de acesso</h3><p>E-mail e forma de entrada na conta.</p></div><span class="acc-tag">Aguarda integração</span></li><li><div><h3>Alterar senha</h3><p>Troca de senha com confirmação.</p></div><span class="acc-tag">Aguarda integração</span></li><li><div><h3>Verificação de e-mail</h3><p>Confirmação de que o endereço é seu.</p></div><span class="acc-tag">Aguarda integração</span></li><li><div><h3>Encerrar sessão</h3><p>Saída da conta neste aparelho.</p></div><span class="acc-tag">Aguarda integração</span></li></ul></section>
+<section class="acc-panel" id="acc-seguranca" role="tabpanel" aria-labelledby="acc-tab-seguranca"><h2>Segurança e privacidade</h2><ul class="acc-sec"><li><div><h3>Onde ficam seus dados</h3><p>Conversas, sites e a memória da IA ficam guardados só neste navegador. A LKS recebe um projeto apenas quando você envia o formulário.</p></div></li><li><div><h3>O que vai para a IA</h3><p>As mensagens e os anexos que você envia, para ela responder. As fotos que você coloca no site não são enviadas.</p></div></li><li><div><h3>Apagar tudo deste aparelho</h3><p>Remove conversas, sites, memória da IA e rascunhos. Não pode ser desfeito.</p></div><button type="button" class="btn btn-ghost" id="acc-erase">Apagar tudo</button></li></ul></section>
         </div>
       </div>
     </div>
@@ -603,27 +629,31 @@
   </div>
 </footer>
 
-<script src="js/config.js?v=3" defer></script>
-<script src="js/app.js" defer></script>
+<script src="js/config.js?v=4" defer></script>
+<script src="js/app.js?v=2" defer></script>
 <script src="js/chat.js?v=2" defer></script>
-<script src="js/site-renderer.js?v=6" defer></script>
-<script src="js/estudio/memoria.js?v=1" defer></script>
+<script src="js/site-projeto.js?v=1" defer></script>
+<script src="js/site-renderer.js?v=7" defer></script>
+<script src="js/estudio/tela.js?v=1" defer></script>
+<script src="js/estudio/memoria.js?v=2" defer></script>
 <script src="js/estudio/anexos.js?v=1" defer></script>
 <script src="js/estudio/voz.js?v=1" defer></script>
-<script src="js/builder.js?v=6" defer></script>
-<script src="js/vendor/supabase.js" defer></script>
-<script src="js/auth-config.js" defer></script>
-<script src="js/auth-client.js" defer></script>
-<script src="js/account.js" defer></script>
-<script src="js/account-auth.js" defer></script>
+<script src="js/estudio/arquivo.js?v=1" defer></script>
+<script src="js/builder.js?v=7" defer></script>
+<script src="js/estudio/painel.js?v=1" defer></script>
+<script src="js/auth-config.js?v=2" defer></script>
+<script src="js/auth-client.js?v=2" defer></script>
+<script src="js/account.js?v=2" defer></script>
+<script src="js/account-auth.js?v=2" defer></script>
 <script src="js/extras/compartilhar.js" defer></script>
-<script src="js/extras/ideias.js?v=2" defer></script>
+<script src="js/extras/ideias.js?v=3" defer></script>
 <script src="js/extras/menu.js" defer></script>
 <script src="js/extras/topo.js" defer></script>
 <script src="js/extras/fundo.js" defer></script>
 <script src="js/extras/barra.js" defer></script>
 <script src="js/extras/orcamento.js" defer></script>
 <script src="js/extras/perguntas.js" defer></script>
-<script src="js/extras/previa.js?v=6" defer></script>
+<script src="js/vendor/qrcode.js?v=1" defer></script>
+<script src="js/extras/previa.js?v=7" defer></script>
 </body>
 </html>

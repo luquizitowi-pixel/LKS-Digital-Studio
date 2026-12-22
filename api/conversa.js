@@ -4,13 +4,13 @@
  * POST /api/conversa — conversa livre do criador de sites.
  *   { message, history?, memory?, stage?, site?, attachments? }
  *   -> { reply, action, notes, memory }
- * action: 'conversar' | 'perguntas' (começar as perguntas) | 'criar' (cliente quer o site pronto)
+ * action: 'conversar' | 'perguntas' (começar as perguntas) | 'criar' (cliente quer o site pronto) | 'editar' (mudar o site pronto; request traz o pedido completo)
  * notes: o que a IA viu em cada anexo. O aparelho guarda a nota e não reenvia o arquivo.
  * memory: fatos sobre o cliente, guardados só no aparelho dele.
  */
 
 const S = require('./_lib/security');
-const { askAI, readJson } = require('./_lib/ia');
+const { askAI, readJson, failure } = require('./_lib/ia');
 const { readAttachments } = require('./_lib/anexos');
 
 const MAX_MESSAGE = 3000;
@@ -33,15 +33,16 @@ const SYSTEM = [
   '',
   'Como o criador funciona:',
   '- O cliente conta sobre o negócio. Depois a tela faz perguntas rápidas (cores, estilo, catálogo, contatos) e o site é criado como prévia.',
-  '- Na prévia ele pode editar os textos, trocar as fotos e tocar em "Publicar no ar".',
+  '- Na prévia ele pode personalizar, editar os textos, trocar as fotos e tocar em "Publicar no ar".',
   `- Criar a prévia é grátis. Preços, os únicos que você pode citar: ${PRICES}.`,
-  '- Você não altera um site já criado. Se ele pedir uma mudança, explique que textos e fotos mudam nos botões abaixo da prévia, e que para mudar cores, estilo ou seções você cria uma nova versão com o pedido dele.',
+  '- Com o site pronto, você muda textos, cores, estilo, contatos e seções quando ele pede. Ele também pode mexer sozinho em "Personalizar" (estilos prontos, cores, letras, seções, fotos, logotipo, páginas, Google) e desfazer qualquer mudança.',
   '- Não há loja com pagamento, login de clientes nem aplicativo. Para isso, indique o formulário de contato.',
   '',
   'Responda SOMENTE com JSON válido, sem Markdown em volta, nesta estrutura:',
-  '{"resposta":"...","acao":"conversar|perguntas|criar","anexos":["..."],"lembrar":["..."]}',
+  '{"resposta":"...","acao":"conversar|perguntas|criar|editar","pedido":"...","anexos":["..."],"lembrar":["..."]}',
   '- acao "perguntas": na etapa inicial, quando já der para saber qual é o negócio ou o assunto do site. Na resposta, comente a ideia em uma frase e não faça perguntas: a tela faz.',
-  '- acao "criar": depois das perguntas, quando o cliente quiser criar o site, criar de novo ou mudar cores, estilo ou seções. A tela mostra o botão; peça para ele tocar.',
+  '- acao "editar": só com o site já criado, quando ele pedir qualquer mudança nele. Em pedido, escreva o que mudar de forma completa, de até 600 caracteres, usando a conversa para esclarecer o que for vago ("mais bonito", "igual falei antes") e sem inventar informações. Na resposta, diga em uma frase curta que vai fazer.',
+  '- acao "criar": depois das perguntas, quando o cliente quiser criar o site, ou quando já houver um site e ele quiser outro totalmente diferente. A tela mostra o botão; peça para ele tocar.',
   '- acao "conversar": em todos os outros casos, como cumprimentos, dúvidas e preços.',
   '- anexos: um texto por anexo da mensagem nova, na mesma ordem, de até 400 caracteres, com o que serve para o site: cores, estilo, nome, produtos e textos que aparecem. Você não verá o anexo de novo, só esta nota. Sem anexos, use [].',
   '- lembrar: até 3 fatos novos e duradouros que o cliente contou, para usar em outras conversas (nome dele, nome e ramo do negócio, cidade, preferências), cada um com até 120 caracteres. Não repita o que já está na memória. Nunca guarde senhas, documentos, dados de pagamento ou de saúde. Se não houver, use [].',
@@ -121,26 +122,23 @@ module.exports = async function handler(req, res) {
 
   try {
     const answer = await askAI({
-      system: SYSTEM, maxTokens: 2500, timeoutMs: 45000, model: process.env.LKS_BUILDER_MODEL,
+      label: 'conversa', system: SYSTEM, maxTokens: 2500, timeoutMs: 45000, model: process.env.LKS_BUILDER_MODEL,
       messages: [{ role: 'user', content: files.blocks.concat({ type: 'text', text: context }) }],
     });
-    if (!answer.ok) {
-      const busy = answer.status === 429 || answer.status === 529;
-      return S.sendError(res, 502, busy ? 'upstream_busy' : 'upstream_error',
-        busy ? 'A IA está com muitos pedidos agora. Tente de novo em instantes.' : 'A IA não conseguiu responder agora. Tente de novo.');
-    }
+    if (!answer.ok) return S.sendError(res, ...failure(answer, 'responder'));
     const data = readJson(answer.text);
     const valid = data && typeof data === 'object';
     // Sem JSON, a resposta em texto ainda serve; um JSON cortado não.
     const reply = line(valid ? data.resposta : /^\s*[{`]/.test(answer.text) ? '' : answer.text, MAX_REPLY);
     if (!reply) return S.sendError(res, 502, 'empty_reply', 'A IA não conseguiu responder essa mensagem. Tente escrever de outro jeito.');
-    let action = valid && ['perguntas', 'criar'].includes(data.acao) ? data.acao : 'conversar';
+    let action = valid && ['perguntas', 'criar', 'editar'].includes(data.acao) ? data.acao : 'conversar';
+    if (action === 'editar' && stage !== 'criado') action = 'conversar';
     if (action === 'perguntas' && stage !== 'inicio') action = stage === 'perguntas' ? 'conversar' : 'criar';
     if (action === 'criar' && stage === 'perguntas') action = 'conversar';
     if (action === 'criar' && stage === 'inicio') action = 'perguntas';
     const seen = Array.isArray(valid && data.anexos) ? data.anexos : [];
     const notes = files.names.map((_, i) => line(seen[i], 400).replace(/\s+/g, ' '));
-    return res.status(200).json({ reply, action, notes, memory: valid ? lines(data.lembrar, 3, 160) : [] });
+    return res.status(200).json({ reply, action, request: action === 'editar' ? line(data.pedido, 800) || message : '', notes, memory: valid ? lines(data.lembrar, 3, 160) : [] });
   } catch (err) {
     console.error('[conversa] falha na chamada à IA:', err && err.name);
     const timeout = err && err.name === 'AbortError';

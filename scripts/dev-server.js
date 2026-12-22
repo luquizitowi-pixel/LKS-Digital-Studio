@@ -13,12 +13,12 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
-  '.woff': 'font/woff', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.otf': 'font/otf', '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8', '.webmanifest': 'application/manifest+json',
 };
 const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const globalHeaders = (vercelCfg.headers.find((h) => h.source === '/(.*)') || { headers: [] }).headers;
-const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js', '/api/builder': '../api/builder.js', '/api/photos': '../api/photos.js', '/api/conversa': '../api/conversa.js' };
+const ROUTES = { '/api/chat': '../api/chat.js', '/api/contact': '../api/contact.js', '/api/builder': '../api/builder.js', '/api/photos': '../api/photos.js', '/api/conversa': '../api/conversa.js', '/api/auth': '../api/auth.js' };
 
 function start(port = 3000) {
   const server = http.createServer(async (req, res) => {

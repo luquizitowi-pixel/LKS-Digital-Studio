@@ -1,0 +1,478 @@
+/**
+ * Regras dos sites criados no LKS Estúdio, usadas pelo navegador e pelo servidor:
+ * opções visuais, paletas, estilos prontos, contraste e validação do projeto.
+ */
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make();
+  else root.LKS.projeto = make();
+})(typeof window === 'undefined' ? this : window, function () {
+  'use strict';
+
+  /* Grupo -> [nome na tela, { opção: nome na tela }]. Cada opção existe em css/site.css. */
+  const GROUPS = {
+    type: ['Letras', { playfair: 'Clássica', cormorant: 'Fina e nobre', fraunces: 'Artesanal', dmserif: 'Revista', lora: 'Livro', grotesk: 'Técnica', sora: 'Digital', syne: 'Autoral', outfit: 'Moderna', archivo: 'Impacto', bebas: 'Cartaz', adventor: 'Geométrica', inter: 'Leve' }],
+    hero: ['Abertura', { centered: 'Centralizada', split: 'Texto e foto', editorial: 'Revista', poster: 'Cartaz colorido', framed: 'Moldura', overlap: 'Cartão sobre foto', full: 'Foto inteira', mosaic: 'Mosaico de fotos' }],
+    header: ['Menu', { left: 'Simples', center: 'Centralizado', bar: 'Barra colorida', floating: 'Flutuante', pills: 'Em cápsulas', minimal: 'Escondido' }],
+    buttons: ['Botões', { pill: 'Arredondado', soft: 'Suave', square: 'Reto', cut: 'Chanfrado', outline: 'Contorno', underline: 'Sublinhado', gradient: 'Degradê', shadow: 'Sombra forte' }],
+    cards: ['Cartões', { flat: 'Lisos', bordered: 'Com borda', elevated: 'Com sombra', glass: 'Vidro', gradient: 'Degradê', line: 'Linha no topo', ink: 'Cor cheia', tint: 'Tom da marca' }],
+    corners: ['Cantos', { sharp: 'Retos', soft: 'Suaves', round: 'Redondos' }],
+    images: ['Fotos', { natural: 'Naturais', framed: 'Com moldura', arch: 'Em arco', mono: 'Preto e branco', tinted: 'Com a cor da marca' }],
+    backdrop: ['Fundo', { plain: 'Liso', glow: 'Luz suave', mesh: 'Degradê', dotted: 'Pontos', striped: 'Linhas' }],
+    motif: ['Desenhos', { orbs: 'Esferas', grid: 'Grade', waves: 'Ondas', rings: 'Anéis', leaves: 'Folhas', diagonals: 'Diagonais', dots: 'Pontos', facets: 'Facetas', blocks: 'Blocos', arcs: 'Arcos', lines: 'Linhas' }],
+    footer: ['Rodapé', { simple: 'Simples', columns: 'Colunas', band: 'Faixa colorida' }],
+    motion: ['Animação', { rise: 'Subir', soft: 'Aparecer', zoom: 'Aproximar', slide: 'Deslizar', still: 'Sem animação' }],
+    space: ['Espaço', { compact: 'Compacto', regular: 'Normal', airy: 'Amplo' }],
+  };
+  const OPTIONS = {};
+  Object.keys(GROUPS).forEach((k) => { OPTIONS[k] = Object.keys(GROUPS[k][1]); });
+  /* Sites criados antes destas opções existirem continuam iguais. */
+  const OLD = { images: 'natural', backdrop: 'plain', footer: 'simple', motion: 'rise', space: 'regular' };
+
+  const TONES = ['base', 'surface', 'primary', 'gradient'];
+  const TONE_NAMES = { base: 'Fundo do site', surface: 'Tom suave', primary: 'Cor principal', gradient: 'Degradê' };
+  const LAYOUTS = {
+    about: ['split', 'centered', 'statement', 'panel'],
+    features: ['grid', 'numbered', 'rows', 'panel'],
+    steps: ['timeline', 'grid', 'rows'],
+    catalog: ['grid', 'showcase', 'rows', 'carousel'],
+    gallery: ['mosaic', 'strip', 'grid'],
+    prices: ['table', 'cards'],
+    testimonials: ['grid', 'large'],
+    faq: ['split', 'grid'],
+    form: ['split', 'card'],
+    contact: ['split', 'card', 'centered'],
+    cta: ['band', 'card', 'split'],
+  };
+  const LAYOUT_NAMES = { split: 'Duas colunas', centered: 'Centralizado', statement: 'Frase grande', panel: 'Com foto ao lado', grid: 'Grade', numbered: 'Numerado', rows: 'Lista', timeline: 'Linha do tempo', showcase: 'Destaque no primeiro', carousel: 'Carrossel', mosaic: 'Mosaico', strip: 'Faixa', table: 'Tabela', cards: 'Cartões', large: 'Um por linha', card: 'Cartão', band: 'Faixa' };
+  /* tipo -> [nome, título inicial, texto inicial] das seções que o cliente pode incluir */
+  const SECTIONS = {
+    hero: ['Abertura'],
+    about: ['Sobre', 'Sobre nós', 'Conte aqui a história do seu negócio.'],
+    features: ['Destaques e serviços', 'Nossos serviços', 'Veja o que fazemos.'],
+    steps: ['Como funciona', 'Como funciona', 'Do primeiro contato à entrega.'],
+    catalog: ['Catálogo', 'Catálogo', 'Conheça nossos produtos.'],
+    gallery: ['Galeria', 'Galeria', 'Veja nosso trabalho em fotos.'],
+    prices: ['Tabela de preços', 'Preços', 'Confira os valores.'],
+    testimonials: ['Depoimentos', 'O que dizem nossos clientes', 'Opiniões de quem já conhece.'],
+    faq: ['Perguntas frequentes', 'Dúvidas frequentes', 'Respostas para o que mais perguntam.'],
+    form: ['Formulário', 'Fale com a gente', 'Preencha e envie. A mensagem chega direto para nós.'],
+    contact: ['Contato', 'Contato', 'Fale com a gente por um destes canais.'],
+    cta: ['Chamada final', 'Vamos conversar?', 'Entre em contato e tire suas dúvidas.'],
+  };
+  const FIELDS = ['Nome', 'Telefone', 'E-mail', 'Data desejada', 'Assunto', 'Mensagem'];
+  const MAX = { sections: 14, items: 12, pages: 6 };
+
+  /* Paletas: principal, secundária, destaque, fundo, superfície. Nenhuma é padrão. */
+  const PALETTES = [
+    ['azul-marinho com dourado', '#14284b', '#27477a', '#c9a24b', '#f8f5ee', '#ece5d6'],
+    ['azul royal com branco', '#1f49c8', '#4f7bf0', '#f2b134', '#ffffff', '#eef3ff'],
+    ['azul elétrico com preto', '#1463ff', '#00c2ff', '#e4ff3a', '#07090f', '#111624'],
+    ['azul-petróleo com cobre', '#0f4c5c', '#1d7a8c', '#c8754a', '#f5f1ec', '#e6ddd3'],
+    ['azul-gelo com grafite', '#3b5568', '#7fa3b8', '#e2725b', '#f3f7f9', '#e0eaef'],
+    ['turquesa com coral', '#0b8a8f', '#36c5bd', '#ff6f59', '#f3fbfa', '#dcf2ef'],
+    ['verde-esmeralda com dourado', '#0b5d47', '#148f6b', '#d4af52', '#071a15', '#0e2a22'],
+    ['verde-oliva natural', '#5b6236', '#8a9152', '#c56b3c', '#f7f4ea', '#eae5d1'],
+    ['verde-musgo com bege', '#3f4a33', '#6f7d58', '#b98b52', '#f4eee2', '#e6dcc8'],
+    ['verde-sálvia com branco', '#4f7a68', '#a3c4b3', '#e08e79', '#fbfdfb', '#eaf3ee'],
+    ['verde-limão com carvão', '#a6e22e', '#4fbf67', '#ffffff', '#12150f', '#1e2319'],
+    ['menta com ameixa', '#5c2a4d', '#8f4c7b', '#7be0bd', '#f4fbf8', '#dff3ea'],
+    ['vinho com dourado', '#5e1224', '#8c2440', '#cfa75a', '#faf5ef', '#efe3d6'],
+    ['vermelho intenso com preto', '#d7182a', '#ff5340', '#ffd166', '#0c0a0a', '#1b1516'],
+    ['vermelho com creme', '#b3261e', '#d95f45', '#1f3a4d', '#fdf6ea', '#f6e7cf'],
+    ['tomate com azul-céu', '#e2492f', '#f58a5b', '#2a9dd6', '#fffaf5', '#fdebdd'],
+    ['laranja queimado com creme', '#b4501e', '#dc8243', '#2f5d50', '#fbf3e4', '#f3e2c6'],
+    ['laranja vibrante com grafite', '#ff6b1a', '#ffa53b', '#3fd0c9', '#17191d', '#24272d'],
+    ['pêssego com terracota', '#a8492f', '#e79a78', '#3d5a6c', '#fff6f0', '#fde4d6'],
+    ['amarelo-sol com preto', '#f5b700', '#ff8a00', '#e63946', '#11100c', '#201e16'],
+    ['mostarda com azul-noite', '#1b2a49', '#3c5488', '#e0a526', '#fbf8ef', '#f1e9d2'],
+    ['roxo violeta com preto', '#7a2ff2', '#c04bff', '#38e1c6', '#0b0713', '#171024'],
+    ['lavanda com branco', '#6a5acd', '#b3a7f0', '#f08aa4', '#ffffff', '#f3f0ff'],
+    ['ameixa com pêssego', '#4a1e4f', '#87407f', '#ffab85', '#fdf6f4', '#f7e3e3'],
+    ['índigo com lima', '#2d2a8c', '#5a55e0', '#c5f042', '#f6f6ff', '#e6e6fb'],
+    ['rosa sofisticado com vinho', '#7b1e3f', '#c9748f', '#b8894a', '#fdf4f5', '#f7e1e5'],
+    ['rosa-choque com azul-noite', '#ff2e7e', '#ff7ab0', '#ffd23f', '#0e1230', '#1a2048'],
+    ['rosé com verde-sálvia', '#b76e79', '#dca6a8', '#5f7f6b', '#fff9f7', '#fbeae7'],
+    ['champagne com dourado', '#8c6a2f', '#c7a765', '#3e3a35', '#fbf7ee', '#f2e8d3'],
+    ['prata com preto', '#c4c9d0', '#8b929b', '#ffffff', '#08090a', '#15171a'],
+    ['preto com dourado', '#d1a954', '#8f6b2a', '#f4e3b8', '#0a0907', '#17140f'],
+    ['tons terrosos com bege', '#7a4a2d', '#a9774f', '#5f6f52', '#f6efe4', '#e9dcc7'],
+    ['café com creme', '#4b2e20', '#805339', '#d08c45', '#fbf5ea', '#f0e2cb'],
+    ['caramelo com azul-petróleo', '#9c5a22', '#d79a55', '#176b78', '#fdf7ee', '#f5e6cf'],
+    ['branco com cinza metálico', '#2c3036', '#7d8792', '#5f7fa3', '#ffffff', '#eff1f4'],
+    ['concreto com amarelo-ácido', '#3a3d40', '#6d7276', '#e6ff3f', '#e9eaea', '#d9dbdb'],
+    ['neon ciano e magenta', '#00d9ff', '#ff2bd6', '#f9f871', '#080a1a', '#12152d'],
+    ['aurora verde e violeta', '#22d3a5', '#7c5cff', '#ffcf5c', '#0a1020', '#141c33'],
+    ['pôr do sol', '#f2545b', '#f79d5c', '#5f2a77', '#fff7f0', '#ffe6d6'],
+    ['oceano profundo', '#0a3d62', '#1289a7', '#ffc857', '#04141f', '#0a2433'],
+    ['floresta com cogumelo', '#24483a', '#4f8268', '#c98a6b', '#efeae3', '#ddd4c8'],
+    ['cereja com rosa-claro', '#9d1238', '#e0476e', '#2c6e63', '#fff5f7', '#ffe0e8'],
+    ['areia com mar', '#25748c', '#66b3c4', '#e39a4f', '#faf6ee', '#efe5d2'],
+    ['tinta com papel', '#1c1c1c', '#4c4742', '#c4402f', '#f7f3ea', '#eae3d4'],
+    ['jade com pérola', '#1c6b57', '#4fa58c', '#d98f5c', '#fbfaf6', '#e9f0ea'],
+    ['noite com prata', '#aab6c8', '#5e6f8c', '#e8edf5', '#0b1020', '#151c30'],
+    ['ametista com ouro', '#4b2a7b', '#7d55b8', '#d2a64a', '#faf7fd', '#ece4f6'],
+    ['rubi com marfim', '#8f1231', '#c23a55', '#b98a3e', '#fdf9f2', '#f4e8dc'],
+    ['safira com gelo', '#123a8c', '#3f74d6', '#e58a3c', '#f7fafe', '#e4edfa'],
+    ['cobre com carvão', '#c9793f', '#8f4f28', '#f1d3b0', '#131110', '#211d1a'],
+    ['lima com azul-noite', '#b8e34a', '#58b98a', '#ffffff', '#0b1526', '#15233b'],
+    ['tangerina com lilás', '#e0641f', '#f6a15c', '#7a63c9', '#fffaf6', '#fbeadd'],
+    ['grafite com rosa', '#2f3239', '#646a76', '#e2557f', '#fafafb', '#ebecef'],
+    ['pinho com vermelho', '#1d4d3a', '#4c8a6d', '#c5372c', '#faf8f2', '#e8ece1'],
+    ['céu com girassol', '#1d6fb8', '#63aee8', '#f3b61f', '#fcfeff', '#e5f2fc'],
+    ['cacau com framboesa', '#5a3324', '#8f5b43', '#d1386a', '#fdf8f3', '#f3e5da'],
+    ['ônix com esmeralda', '#19b27b', '#0c7a58', '#d8f5e8', '#070b0a', '#111a17'],
+    ['nude com ameixa', '#8a5a5f', '#c39a94', '#4d2b4f', '#fdf9f6', '#f3e7e0'],
+    ['aço com laranja', '#2b4257', '#5d7f9b', '#f07d1a', '#f6f8f9', '#e2e9ee'],
+    ['preto e branco', '#111111', '#4a4a4a', '#2b2b2b', '#ffffff', '#f1f1f1'],
+  ];
+
+  /* ---------- Cores ---------- */
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const toHex = (rgb) => `#${rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
+  const mix = (a, b, t) => { const x = toRgb(a), y = toRgb(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
+
+  function luminance(hex) {
+    const [r, g, b] = toRgb(hex).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function contrast(a, b) {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  const pole = (bg) => (contrast('#ffffff', bg) >= contrast('#000000', bg) ? '#ffffff' : '#000000');
+
+  /** Aproxima a cor do branco ou do preto só o necessário para atingir o contraste em todos os fundos. */
+  function readable(color, backgrounds, min) {
+    const ok = (c) => backgrounds.every((bg) => contrast(c, bg) >= min);
+    for (let t = 0; t <= 1.0001; t += 0.05) {
+      const c = mix(color, pole(backgrounds[0]), Math.min(t, 1));
+      if (ok(c)) return c;
+    }
+    return pole(backgrounds[0]);
+  }
+
+  function hslToHex(h, s, l) {
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => { const k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+    return toHex([f(0), f(8), f(4)]);
+  }
+
+  /** Paleta completa em torno de uma cor, com harmonia, saturação e fundo variáveis. */
+  function buildPalette(hue, saturation, random) {
+    const shift = [30, 150, 180, 210, 120, -35][Math.floor(random() * 6)];
+    const dark = random() < 0.4;
+    const s = Math.max(0, Math.min(1, saturation));
+    const l = dark ? 0.52 + random() * 0.1 : 0.28 + random() * 0.14;
+    const paper = (hue + (random() < 0.5 ? 0 : shift) + 360) % 360;
+    return {
+      primary: hslToHex(hue, s, l),
+      secondary: hslToHex((hue + 18) % 360, s * 0.8, l + 0.14),
+      accent: hslToHex((hue + shift + 360) % 360, 0.72, dark ? 0.62 : 0.5),
+      background: dark ? hslToHex(hue, 0.3, 0.05) : hslToHex(paper, 0.45, 0.975),
+      surface: dark ? hslToHex(hue, 0.28, 0.1) : hslToHex(paper, 0.42, 0.925),
+    };
+  }
+
+  const asPalette = ([name, primary, secondary, accent, background, surface]) => ({ name, primary, secondary, accent, background, surface });
+  const PALETTE = ['primary', 'secondary', 'accent', 'background', 'surface'];
+
+  /** Gerador pseudoaleatório com semente: o mesmo projeto se redesenha sempre igual. */
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /** Deriva todas as cores de uso. Todo texto fica com contraste de pelo menos 4,5:1. */
+  function buildColors(p) {
+    const text = readable(p.text || mix(pole(p.background), p.primary, 0.12), [p.background], 7);
+    const surfaceText = readable(text, [p.surface], 7);
+    const onPrimary = readable(pole(p.primary), [p.primary], 4.5);
+
+    // O gradiente se aproxima da cor principal até o texto ficar legível em toda a extensão.
+    let gradientEnd = p.primary;
+    for (let t = 0; t <= 1; t += 0.05) {
+      const end = mix(p.secondary, p.primary, t);
+      if ([0.25, 0.5, 0.75, 1].every((s) => contrast(onPrimary, mix(p.primary, end, s)) >= 4.5)) { gradientEnd = end; break; }
+    }
+    return {
+      primary: p.primary, secondary: p.secondary, accent: p.accent,
+      background: p.background, surface: p.surface, text, surfaceText,
+      muted: readable(mix(text, p.background, 0.3), [p.background], 4.5),
+      surfaceMuted: readable(mix(surfaceText, p.surface, 0.3), [p.surface], 4.5),
+      onPrimary, onAccent: readable(pole(p.accent), [p.accent], 4.5),
+      accentText: readable(p.accent, [p.background], 4.5),
+      surfaceAccent: readable(p.accent, [p.surface], 4.5),
+      gradientEnd,
+    };
+  }
+
+  function hash(value) {
+    let h = 2166136261;
+    for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+
+
+  /* Estilos prontos: mudam cores, letras, formas e composição de uma vez. O texto do cliente fica. */
+  const LOOKS = [
+    /* chave, nome, paleta, estilo, letras, abertura, menu, botões, cartões, cantos, desenho, rodapé, fundo, fotos, animação, espaço, tons, ramos */
+    ['forno', 'Forno a lenha', 'café com creme', 'organic', 'fraunces', 'overlap', 'left', 'pill', 'flat', 'round', 'leaves', 'columns', 'plain', 'natural', 'rise', 'regular', 'base surface primary', 'padaria cafeteria restaurante confeitaria'],
+    ['atelier', 'Ateliê de doces', 'rosé com verde-sálvia', 'boutique', 'cormorant', 'mosaic', 'center', 'outline', 'tint', 'round', 'arcs', 'simple', 'glow', 'arch', 'soft', 'airy', 'base surface', 'confeitaria eventos beleza'],
+    ['bistro', 'Bistrô', 'vinho com dourado', 'editorial', 'playfair', 'full', 'center', 'square', 'line', 'sharp', 'lines', 'columns', 'plain', 'natural', 'soft', 'airy', 'base surface primary', 'restaurante cafeteria'],
+    ['brasa', 'Brasa', 'cobre com carvão', 'cinematic', 'bebas', 'full', 'left', 'square', 'ink', 'sharp', 'diagonals', 'band', 'glow', 'natural', 'zoom', 'regular', 'base surface gradient', 'hamburgueria barbearia restaurante'],
+    ['tropical', 'Tropical', 'tangerina com lilás', 'bold', 'archivo', 'poster', 'pills', 'shadow', 'gradient', 'round', 'waves', 'band', 'plain', 'natural', 'slide', 'regular', 'base gradient surface', 'sorveteria hamburgueria infantil'],
+    ['foco', 'Foco total', 'lima com azul-noite', 'futuristic', 'archivo', 'full', 'floating', 'cut', 'ink', 'soft', 'diagonals', 'band', 'striped', 'mono', 'slide', 'compact', 'base surface primary', 'academia automotivo'],
+    ['ringue', 'Ringue', 'vermelho intenso com preto', 'cinematic', 'bebas', 'poster', 'bar', 'square', 'bordered', 'sharp', 'diagonals', 'columns', 'striped', 'tinted', 'slide', 'compact', 'base surface gradient', 'academia automotivo'],
+    ['navalha', 'Navalha', 'noite com prata', 'classic', 'dmserif', 'split', 'left', 'outline', 'bordered', 'sharp', 'lines', 'columns', 'plain', 'mono', 'soft', 'regular', 'base surface', 'barbearia joalheria automotivo'],
+    ['vitrine', 'Vitrine', 'preto e branco', 'ecommerce', 'outfit', 'mosaic', 'left', 'square', 'flat', 'sharp', 'blocks', 'columns', 'plain', 'natural', 'rise', 'regular', 'base surface', 'moda joalheria tecnologia'],
+    ['passarela', 'Passarela', 'grafite com rosa', 'creative', 'syne', 'editorial', 'minimal', 'underline', 'line', 'sharp', 'arcs', 'simple', 'plain', 'framed', 'zoom', 'airy', 'base surface primary', 'moda beleza'],
+    ['joia', 'Joia', 'preto com dourado', 'luxury', 'cormorant', 'framed', 'center', 'outline', 'line', 'sharp', 'rings', 'simple', 'glow', 'natural', 'soft', 'airy', 'base surface', 'joalheria moda beleza'],
+    ['serenidade', 'Serenidade', 'jade com pérola', 'minimalist', 'outfit', 'split', 'left', 'pill', 'tint', 'round', 'waves', 'columns', 'glow', 'arch', 'soft', 'airy', 'base surface', 'saude beleza'],
+    ['clinica', 'Clínica', 'céu com girassol', 'corporate', 'sora', 'split', 'left', 'soft', 'elevated', 'soft', 'arcs', 'columns', 'plain', 'natural', 'rise', 'regular', 'base surface primary', 'saude pet infantil'],
+    ['tribuna', 'Tribuna', 'azul-marinho com dourado', 'classic', 'lora', 'overlap', 'bar', 'square', 'bordered', 'sharp', 'lines', 'columns', 'plain', 'natural', 'soft', 'regular', 'base surface primary', 'juridico imoveis'],
+    ['alicerce', 'Alicerce', 'aço com laranja', 'corporate', 'grotesk', 'full', 'left', 'square', 'ink', 'sharp', 'grid', 'columns', 'dotted', 'natural', 'rise', 'regular', 'base primary surface', 'imoveis automotivo'],
+    ['galeria', 'Galeria de arte', 'tinta com papel', 'editorial', 'dmserif', 'editorial', 'minimal', 'underline', 'line', 'sharp', 'blocks', 'simple', 'plain', 'framed', 'soft', 'airy', 'base surface', 'imoveis moda eventos'],
+    ['recreio', 'Recreio', 'céu com girassol', 'startup', 'outfit', 'mosaic', 'pills', 'shadow', 'gradient', 'round', 'dots', 'band', 'dotted', 'natural', 'zoom', 'regular', 'base surface gradient', 'infantil pet sorveteria'],
+    ['patinhas', 'Patinhas', 'turquesa com coral', 'bold', 'outfit', 'overlap', 'pills', 'pill', 'tint', 'round', 'dots', 'band', 'plain', 'natural', 'rise', 'regular', 'base surface primary', 'pet infantil'],
+    ['jardim', 'Jardim', 'verde-sálvia com branco', 'organic', 'cormorant', 'split', 'center', 'pill', 'flat', 'round', 'leaves', 'simple', 'mesh', 'arch', 'soft', 'airy', 'base surface', 'eventos agro beleza saude'],
+    ['roca', 'Roça', 'verde-oliva natural', 'organic', 'lora', 'full', 'left', 'soft', 'elevated', 'soft', 'leaves', 'columns', 'plain', 'natural', 'rise', 'regular', 'base surface primary', 'agro turismo padaria'],
+    ['horizonte', 'Horizonte', 'areia com mar', 'cinematic', 'syne', 'full', 'floating', 'pill', 'elevated', 'round', 'waves', 'columns', 'glow', 'natural', 'zoom', 'airy', 'base surface gradient', 'turismo imoveis'],
+    ['orbita', 'Órbita', 'aurora verde e violeta', 'glass', 'sora', 'centered', 'floating', 'gradient', 'glass', 'round', 'orbs', 'simple', 'mesh', 'natural', 'rise', 'regular', 'base surface gradient', 'tecnologia'],
+    ['circuito', 'Circuito', 'azul elétrico com preto', 'futuristic', 'grotesk', 'split', 'floating', 'cut', 'glass', 'soft', 'grid', 'columns', 'dotted', 'tinted', 'slide', 'regular', 'base surface', 'tecnologia automotivo'],
+    ['lancamento', 'Lançamento', 'índigo com lima', 'startup', 'outfit', 'centered', 'pills', 'gradient', 'elevated', 'round', 'dots', 'columns', 'glow', 'natural', 'rise', 'regular', 'base surface primary', 'tecnologia infantil juridico'],
+    ['manifesto', 'Manifesto', 'concreto com amarelo-ácido', 'creative', 'archivo', 'poster', 'minimal', 'shadow', 'bordered', 'sharp', 'blocks', 'band', 'striped', 'mono', 'slide', 'compact', 'base primary surface', 'moda tecnologia'],
+    ['essencial', 'Essencial', 'branco com cinza metálico', 'minimalist', 'inter', 'centered', 'left', 'soft', 'flat', 'soft', 'rings', 'simple', 'plain', 'natural', 'soft', 'airy', 'base surface', 'juridico saude tecnologia'],
+  ].map((l) => {
+    const design = { style: l[3] };
+    ['type', 'hero', 'header', 'buttons', 'cards', 'corners', 'motif', 'footer', 'backdrop', 'images', 'motion', 'space'].forEach((k, i) => { design[k] = l[4 + i]; });
+    return { key: l[0], name: l[1], palette: PALETTES.find((p) => p[0] === l[2]), design, tones: l[16].split(' '), segments: l[17].split(' ') };
+  });
+
+
+  /* ---------- Projeto ---------- */
+  const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+  // eslint-disable-next-line no-control-regex
+  const str = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max) : '');
+  const list = (v, max, read) => (Array.isArray(v) ? v : []).slice(0, max).map(read);
+  const PHOTO = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+  const ownPhoto = (v) => (typeof v === 'string' && v.length < 4e6 && PHOTO.test(v) ? v : null);
+  function stockPhoto(v) {
+    if (!isObject(v) || !/^https:\/\/images\.pexels\.com\/[^\s"'<>]+$/.test(v.src) || !/^https:\/\/www\.pexels\.com\/[^\s"'<>]+$/.test(v.link)) return null;
+    return { src: v.src, link: v.link, alt: str(v.alt, 160), author: str(v.author, 80) || 'Pexels' };
+  }
+  const safeLink = (v) => { const s = str(v, 300); return /^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/.test(s) ? s : ''; };
+  const digits = (v) => { const n = str(v, 30).replace(/\D/g, ''); const local = n.length > 11 ? n.replace(/^55/, '') : n; return /^\d{10,11}$/.test(local) ? local : ''; };
+
+  function cleanContact(raw) {
+    const c = isObject(raw) ? raw : {}, out = {};
+    const put = (k, v) => { if (v) out[k] = v; };
+    put('whatsapp', digits(c.whatsapp));
+    put('phone', digits(c.phone));
+    put('address', str(c.address, 160));
+    put('hours', str(c.hours, 160));
+    const insta = str(c.instagram, 60).replace(/^.*instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '').toLowerCase();
+    put('instagram', /^[\w.]{2,30}$/.test(insta) ? insta : '');
+    const email = str(c.email, 120).toLowerCase();
+    put('email', /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(email) ? email : '');
+    return out;
+  }
+  function cleanSection(raw, pages) {
+    if (!isObject(raw) || !Object.prototype.hasOwnProperty.call(SECTIONS, raw.type)) return null;
+    const type = raw.type, s = { type, heading: str(raw.heading, 160), body: str(raw.body, 1500) };
+    s.items = list(raw.items, MAX.items, (v) => str(v, 160));
+    s.details = s.items.map((_, i) => str((raw.details || [])[i], 300));
+    s.photo = str(raw.photo, 80) || null;
+    s.photos = s.items.map((_, i) => str((raw.photos || [])[i], 80) || null);
+    s.img = ownPhoto(raw.img);
+    s.stock = stockPhoto(raw.stock);
+    s.imgs = s.items.map((_, i) => ownPhoto((raw.imgs || [])[i]));
+    s.stocks = s.items.map((_, i) => stockPhoto((raw.stocks || [])[i]));
+    if (type === 'faq') s.faq = list(raw.faq, MAX.items, (v) => ({ q: str(v && v.q, 200), a: str(v && v.a, 600) })).filter((v) => v.q || v.a);
+    if (type === 'prices') s.offers = list(raw.offers, 20, (v) => ({ name: str(v && v.name, 100), price: str(v && v.price, 40), note: str(v && v.note, 200) })).filter((v) => v.name || v.price);
+    if (type === 'testimonials') s.quotes = list(raw.quotes, MAX.items, (v) => ({ text: str(v && v.text, 500), name: str(v && v.name, 80) })).filter((v) => v.text);
+    if (type === 'form') {
+      s.fields = list(raw.fields, 8, (v) => str(v, 60)).filter(Boolean);
+      if (!s.fields.length) s.fields = ['Nome', 'Telefone', 'Mensagem'];
+    }
+    s.tone = TONES.includes(raw.tone) ? raw.tone : 'base';
+    s.layout = type === 'hero' ? 'split' : LAYOUTS[type].includes(raw.layout) ? raw.layout : LAYOUTS[type][0];
+    s.page = Number.isInteger(raw.page) && raw.page > 0 && raw.page < pages ? raw.page : 0;
+    if (raw.off === true) s.off = true;
+    if (raw.fresh === true) s.fresh = true;
+    return s;
+  }
+  function cleanDesign(raw) {
+    if (!isObject(raw) || !isObject(raw.colors)) return null;
+    const base = {};
+    for (const k of PALETTE) { if (!HEX.test(raw.colors[k])) return null; base[k] = raw.colors[k].toLowerCase(); }
+    if (HEX.test(raw.colors.text)) base.text = raw.colors.text.toLowerCase();
+    const d = { style: /^[a-z]{2,20}$/.test(raw.style) ? raw.style : 'minimalist', label: str(raw.label, 60), concept: str(raw.concept, 220) };
+    d.seed = Number.isFinite(raw.seed) ? raw.seed >>> 0 : 1;
+    d.angle = Number.isFinite(raw.angle) ? Math.round(Math.abs(raw.angle)) % 361 : 135;
+    d.colors = buildColors(base);
+    d.dark = luminance(base.background) < 0.18;
+    for (const k of Object.keys(OPTIONS)) d[k] = OPTIONS[k].includes(raw[k]) ? raw[k] : OLD[k] || OPTIONS[k][0];
+    d.motifAlt = OPTIONS.motif.includes(raw.motifAlt) && raw.motifAlt !== d.motif ? raw.motifAlt : OPTIONS.motif[(OPTIONS.motif.indexOf(d.motif) + 4) % OPTIONS.motif.length];
+    return d;
+  }
+  /**
+   * Cópia do projeto só com campos conhecidos, dentro dos limites. Serve para projetos
+   * antigos, arquivos abertos pelo cliente e respostas do servidor. Null se não for um projeto.
+   */
+  function clean(raw) {
+    if (!isObject(raw)) return null;
+    const design = cleanDesign(raw.design), title = str(raw.title, 100);
+    if (!design || !title || !Array.isArray(raw.sections)) return null;
+    const pages = list(raw.pages, MAX.pages, (v) => str(v, 40) || 'Página');
+    const sections = list(raw.sections, MAX.sections, (s) => cleanSection(s, pages.length)).filter(Boolean);
+    if (!sections.length) return null;
+    const seo = isObject(raw.seo) ? raw.seo : {}, cta = isObject(raw.cta) ? raw.cta : {}, tips = isObject(raw.suggested) ? raw.suggested : {};
+    return {
+      title, tagline: str(raw.tagline, 240), design, sections, pages: pages.length > 1 ? pages : [],
+      contact: cleanContact(raw.contact),
+      seo: { title: str(seo.title, 70), description: str(seo.description, 170) },
+      cta: { label: str(cta.label, 40), link: safeLink(cta.link) },
+      logo: ownPhoto(raw.logo), icon: ownPhoto(raw.icon), float: raw.float === true, note: str(raw.note, 200),
+      suggested: { key: str(tips.key, 20), label: str(tips.label, 60), palettes: list(tips.palettes, 6, (p) => p).filter((p) => Array.isArray(p) && p.length === 6 && p.slice(1).every((c) => HEX.test(c))).map((p) => [str(p[0], 40)].concat(p.slice(1))) },
+    };
+  }
+  /** Copia listas e objetos; textos e fotos são compartilhados, então desfazer não gasta memória com fotos. */
+  function copy(v) {
+    if (Array.isArray(v)) return v.map(copy);
+    if (!isObject(v)) return v;
+    const out = {};
+    Object.keys(v).forEach((k) => { out[k] = copy(v[k]); });
+    return out;
+  }
+  function get(project, path) { return path.reduce((o, k) => (o === undefined || o === null ? o : o[k]), project); }
+  function set(project, path, value) { const last = path[path.length - 1]; get(project, path.slice(0, -1))[last] = value; }
+
+  function applyPalette(project, colors) {
+    const d = project.design;
+    d.colors = buildColors(colors);
+    d.dark = luminance(colors.background) < 0.18;
+    d.concept = '';
+  }
+  function applyLook(project, key, keepColors) {
+    const look = LOOKS.find((l) => l.key === key);
+    if (!look) return;
+    Object.assign(project.design, look.design, { label: look.name });
+    if (project.design.motifAlt === project.design.motif) project.design.motifAlt = OPTIONS.motif[(OPTIONS.motif.indexOf(project.design.motif) + 4) % OPTIONS.motif.length];
+    if (!keepColors) applyPalette(project, asPalette(look.palette));
+    const random = seeded(hash(key));
+    let n = look.design.hero === 'poster' || look.design.hero === 'full' ? 0 : 1;
+    project.sections.forEach((s) => {
+      if (s.type === 'hero') return;
+      s.tone = look.tones[n++ % look.tones.length];
+      s.layout = LAYOUTS[s.type][Math.floor(random() * LAYOUTS[s.type].length)];
+    });
+  }
+  function newSection(type) {
+    const info = SECTIONS[type];
+    return cleanSection({ type, heading: info[1], body: info[2], fresh: true }, 1);
+  }
+  /** Tira, muda ou inclui itens mantendo textos, detalhes e fotos alinhados. order: posições antigas, -1 para item novo. */
+  function reorderItems(section, order) {
+    ['items', 'details', 'photos', 'imgs', 'stocks'].forEach((k) => {
+      const old = section[k] || [];
+      section[k] = order.map((i) => (i < 0 || old[i] === undefined ? (k === 'items' || k === 'details' ? '' : null) : old[i]));
+    });
+  }
+  function removePage(project, n) {
+    project.pages.splice(n, 1);
+    project.sections.forEach((s) => { if (s.page === n) s.page = 0; else if (s.page > n) s.page -= 1; });
+    if (project.pages.length < 2) { project.pages = []; project.sections.forEach((s) => { s.page = 0; }); }
+  }
+
+  /** Aplica o que a IA mudou (já conferido pelo servidor). As posições se referem ao projeto recebido. */
+  function applyChanges(project, changes) {
+    const c = changes, before = project.sections.slice();
+    if (c.title) project.title = c.title;
+    if (c.tagline) project.tagline = c.tagline;
+    if (c.contact) Object.assign(project.contact, c.contact);
+    if (c.palette) applyPalette(project, c.palette);
+    if (c.design) Object.assign(project.design, c.design);
+    (c.sections || []).forEach((change) => {
+      const s = before[change.n];
+      if (!s) return;
+      const patch = Object.assign({}, change);
+      delete patch.n;
+      if (patch.items) {
+        /* item que continua com o mesmo nome mantém a foto e o detalhe */
+        const order = patch.items.map((name, i) => { const same = s.items.indexOf(name); return same >= 0 ? same : patch.items.length === s.items.length ? i : -1; });
+        const old = s.items;
+        reorderItems(s, order);
+        patch.details = patch.details || patch.items.map((name, i) => (old[order[i]] === name ? s.details[i] : ''));
+        if (patch.photos) patch.photos.forEach((p, i) => { if (p && p !== s.photos[i]) s.stocks[i] = null; });
+        else patch.items.forEach((name, i) => { if (old[order[i]] !== name) { s.photos[i] = null; s.stocks[i] = null; } });
+      }
+      if (patch.photo && patch.photo !== s.photo) s.stock = null;
+      Object.assign(s, patch);
+    });
+    let sections = Array.isArray(c.order) ? c.order.map((n) => before[n]).filter(Boolean) : before.slice();
+    before.forEach((s) => { if (!sections.includes(s)) sections.push(s); });
+    (c.add || []).forEach((entry) => {
+      const at = sections.indexOf(before[entry.after]);
+      sections.splice(at < 0 ? sections.length : at + 1, 0, entry.section);
+    });
+    const gone = (c.remove || []).map((n) => before[n]);
+    sections = sections.filter((s) => !gone.includes(s));
+    if (sections.length) project.sections = sections;
+    return clean(project);
+  }
+
+  /** Ficha enxuta para a IA editar: sem fotos e sem dados que ela não precisa ver. */
+  function outline(project) {
+    const d = { palette: {} };
+    PALETTE.forEach((k) => { d.palette[k] = project.design.colors[k]; });
+    Object.keys(OPTIONS).forEach((k) => { d[k] = project.design[k]; });
+    return {
+      title: project.title, tagline: project.tagline, design: d, contact: project.contact,
+      sections: project.sections.map((s, n) => {
+        const o = { n, type: s.type, heading: s.heading, body: s.body.slice(0, 600), layout: s.layout, tone: s.tone };
+        if (s.items.length) o.items = s.items;
+        if (s.details.some(Boolean)) o.details = s.details;
+        ['faq', 'offers', 'fields'].forEach((k) => { if (s[k] && s[k].length) o[k] = s[k]; });
+        return o;
+      }),
+    };
+  }
+
+  const seoTitle = (p) => p.seo.title || (p.tagline && `${p.title} | ${p.tagline}`.length <= 60 ? `${p.title} | ${p.tagline}` : p.title);
+  function seoDescription(p) {
+    if (p.seo.description) return p.seo.description;
+    const text = `${p.tagline ? `${p.tagline.replace(/[.!?]?$/, '.')} ` : ''}${p.sections[0].body}`.replace(/\s+/g, ' ').trim();
+    return text.length <= 155 ? text : `${text.slice(0, 154).replace(/\s+\S*$/, '')}…`;
+  }
+
+  /** O que falta para o site ficar pronto. tab: aba de Personalizar que resolve. must: impede algo de funcionar. */
+  function review(p) {
+    const tips = [], on = p.sections.filter((s) => !s.off), has = (t) => on.some((s) => s.type === t);
+    const tip = (text, tab, must) => tips.push({ text, tab, must: Boolean(must) });
+    if (!p.contact.whatsapp && !p.contact.phone && !p.contact.email) tip('Coloque um WhatsApp, telefone ou e-mail para o cliente conseguir falar com você.', 'contato', true);
+    else if (!p.contact.whatsapp) tip('Com o WhatsApp, o botão principal abre a conversa direto.', 'contato');
+    if (has('form') && !p.contact.whatsapp && !p.contact.email) tip('O formulário precisa de um WhatsApp ou e-mail para enviar as mensagens.', 'contato', true);
+    [['faq', 'faq', 'perguntas'], ['prices', 'offers', 'preços'], ['testimonials', 'quotes', 'depoimentos'], ['catalog', 'items', 'itens'], ['gallery', 'items', 'fotos'], ['features', 'items', 'itens'], ['steps', 'items', 'etapas']].forEach((r) => {
+      on.filter((s) => s.type === r[0] && !(s[r[1]] || []).some((v) => v) && !s.imgs.some(Boolean)).forEach((s) => tip(`A seção "${s.heading || SECTIONS[s.type][0]}" ainda não tem ${r[2]}.`, 'secoes', true));
+    });
+    on.filter((s) => s.fresh && SECTIONS[s.type][2] === s.body && ['about', 'steps'].includes(s.type)).forEach((s) => tip(`Escreva o texto da seção "${s.heading}".`, 'secoes', true));
+    if (!on.some((s) => s.img || s.imgs.some(Boolean))) tip('Fotos reais do seu negócio passam mais confiança que fotos ilustrativas.', 'fotos');
+    if (!p.contact.address && !p.contact.hours) tip('Endereço e horário ajudam quem quer visitar você.', 'contato');
+    if (!has('contact') && ['whatsapp', 'phone', 'email', 'address'].some((k) => p.contact[k])) tip('Inclua a seção Contato para mostrar telefone, endereço e horário no site.', 'secoes');
+    if (!has('faq')) tip('Perguntas frequentes respondem dúvidas antes do contato.', 'secoes');
+    if (on[0].heading.length > 60) tip('O título da abertura está longo. Até 60 letras funciona melhor.', 'secoes');
+    if (!p.logo) tip('Se você tem um logotipo, ele pode aparecer no lugar do nome.', 'contato');
+    return tips;
+  }
+
+  return {
+    GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, PALETTE,
+    contrast, mix, luminance, buildColors, buildPalette, asPalette, seeded, hash,
+    clean, cleanContact, cleanSection, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review,
+  };
+});

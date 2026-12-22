@@ -1,4 +1,4 @@
-/* Botões que preenchem o construtor com um ponto de partida. */
+/* Pontos de partida da tela inicial do estúdio: ramo do negócio e estilo visual. */
 (function () {
   var field = document.getElementById('builder-prompt');
   var place = document.getElementById('st-ideas');
@@ -8,10 +8,14 @@
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'Ideias para começar');
   var ideas = {
-    'Academia': 'Quero um site para minha academia, com apresentação, planos, fotos e formulário de contato.',
-    'Restaurante': 'Quero um site para meu restaurante, com cardápio, fotos, endereço e formulário de contato.',
-    'Loja': 'Quero um site para minha loja, com apresentação, produtos em destaque e formulário de contato.',
-    'Profissional autônomo': 'Quero um site para divulgar meu trabalho, com serviços, sobre mim e formulário de contato.'
+    'Restaurante': 'Quero um site para meu restaurante, com cardápio, fotos, endereço e horário.',
+    'Loja': 'Quero um site para minha loja, com produtos em destaque, sobre a loja e WhatsApp.',
+    'Beleza': 'Quero um site para meu salão de beleza, com serviços, fotos dos trabalhos e agendamento pelo WhatsApp.',
+    'Academia': 'Quero um site para minha academia, com modalidades, planos, fotos e contato.',
+    'Saúde': 'Quero um site para meu consultório, com especialidades, como funciona a consulta e contato.',
+    'Advocacia': 'Quero um site para meu escritório de advocacia, com áreas de atuação, perguntas frequentes e contato.',
+    'Festas': 'Quero um site para meu negócio de festas, com galeria, como funciona e formulário de orçamento.',
+    'Autônomo': 'Quero um site para divulgar meu trabalho, com serviços, sobre mim e formulário de contato.'
   };
   Object.keys(ideas).forEach(function (name) {
     var b = document.createElement('button');
@@ -27,4 +31,7 @@
     box.appendChild(b);
   });
   place.appendChild(box);
+  if (!window.LKS.painel) return;
+  var style = window.LKS.tela.button('Escolher um estilo visual', window.LKS.painel.choose, 'st-choose', 'i-tune');
+  place.appendChild(style);
 })();

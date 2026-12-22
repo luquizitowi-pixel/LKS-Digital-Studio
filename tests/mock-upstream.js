@@ -33,6 +33,8 @@ function start(port = 4010) {
           res.statusCode = 500;
           return res.end('{"error":"x"}');
         }
+        if (state.mode === 'busy-once') { state.mode = 'ok'; res.statusCode = 529; return res.end('{"type":"error","error":{"type":"overloaded_error"}}'); }
+        if (state.mode === 'no-credit') { res.statusCode = 400; return res.end('{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}'); }
 
         if (state.mode === 'slow') {
           return setTimeout(() => {
@@ -52,9 +54,9 @@ function start(port = 4010) {
           const blocks = body.messages[0].content;
           const context = blocks[blocks.length - 1].text;
           const said = context.split('Mensagem nova do cliente:\n')[1];
-          const acao = /quero um site/i.test(said) ? 'perguntas' : /mude|nova versão/i.test(said) ? 'criar' : 'conversar';
+          const acao = /quero um site/i.test(said) ? 'perguntas' : /mude/i.test(said) ? 'editar' : /nova versão/i.test(said) ? 'criar' : 'conversar';
           const answer = {
-            resposta: acao === 'perguntas' ? 'Que ideia boa!' : `Entendi: ${said}`, acao,
+            resposta: acao === 'perguntas' ? 'Que ideia boa!' : `Entendi: ${said}`, acao, pedido: acao === 'editar' ? `Pedido completo: ${said}` : undefined,
             anexos: blocks.slice(0, -1).map((b, i) => `Nota do anexo ${i + 1}`),
             lembrar: /padaria/i.test(said) ? ['Tem uma padaria em Bauru'] : []
           };
@@ -72,6 +74,22 @@ function start(port = 4010) {
           ];
           res.setHeader('content-type', 'application/json');
           return res.end(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ questions }) }] }));
+        }
+
+        if (typeof body.system === 'string' && body.system.includes('LKS Editor')) {
+          const changes = {
+            reply: 'Deixei o site azul, com as etapas da encomenda.', extra: 1, title: 'Padaria Azul',
+            contact: { whatsapp: '(14) 98888-7777', phone: '1133334444' },
+            design: { palette: { primary: '#123a6b', accent: 'red;}' }, hero: 'full', buttons: 'inventado' },
+            sections: [{ n: 1, items: ['Pães', 'Tortas'], details: ['Assados cedo.', 'Por R$ 99,00 cada.'], html: '<b>' }, { n: 40, heading: 'Fora' }, { n: 2, faq: [] }],
+            add: [{ after: 1, section: { type: 'steps', heading: 'Como encomendar', body: 'É simples.', items: ['Escolha', 'Combine', 'Retire'], tone: 'primary' } },
+              { after: 1, section: { type: 'testimonials', heading: 'Elogios', quotes: [{ text: 'Inventado', name: 'Ana' }] } },
+              { after: 1, section: { type: 'prices', heading: 'Preços', body: 'x', offers: [{ name: 'Pão', price: 'R$ 3,00' }] } }],
+            remove: [0]
+          };
+          res.setHeader('content-type', 'application/json');
+          const text = state.mode === 'edit-refuse' ? '{"reply":"Isso não dá para fazer por aqui."}' : state.mode === 'invalid-json' ? 'nada' : JSON.stringify(changes);
+          return res.end(JSON.stringify({ stop_reason: 'end_turn', usage: { input_tokens: 2000, output_tokens: 500 }, content: [{ type: 'text', text }] }));
         }
 
         const isBuilder =

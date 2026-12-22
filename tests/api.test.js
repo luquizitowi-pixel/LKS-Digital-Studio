@@ -280,7 +280,7 @@ async function t(name, fn) {
   await t('contatos: só entra o que o cliente escreveu', async () => {
     const brief = 'Quero um site para minha padaria.';
     const none = await (await post('/api/builder', { prompt: brief })).json();
-    assert.equal(none.project.contact, undefined, 'a IA inventou contatos e eles foram descartados');
+    assert.deepEqual(none.project.contact, {}, 'a IA inventou contatos e eles foram descartados');
     const answer = 'Whats (14) 99999-0000, Rua das Flores, 10. Seg a sáb 6h às 20h, insta @padarianova';
     const { project } = await (await post('/api/builder', { prompt: brief, answers: [{ question: 'Quais contatos?', answer }] })).json();
     assert.deepEqual(project.contact, { whatsapp: '14999990000', instagram: 'padarianova', address: 'Rua das Flores, 10', hours: 'seg a sab 6h às 20h' });
@@ -313,8 +313,8 @@ async function t(name, fn) {
     up.state.mode = 'extra-fields';
     const j = await (await post('/api/builder', { prompt: projectPrompt })).json();
     up.state.mode = 'ok';
-    assert.deepEqual(Object.keys(j.project), ['title', 'tagline', 'design', 'sections']);
-    const allowed = ['type', 'heading', 'body', 'items', 'photo', 'photos', 'faq', 'layout', 'tone'];
+    assert.deepEqual(Object.keys(j.project), ['title', 'tagline', 'design', 'sections', 'pages', 'contact', 'seo', 'cta', 'logo', 'icon', 'float', 'note', 'suggested']);
+    const allowed = ['type', 'heading', 'body', 'items', 'details', 'photo', 'photos', 'img', 'stock', 'imgs', 'stocks', 'faq', 'layout', 'tone', 'page'];
     for (const s of j.project.sections) assert(Object.keys(s).every((k) => allowed.includes(k)), Object.keys(s).join());
     assert(!/red|url|display|css|constructor/.test(JSON.stringify(j.project.design)), 'nada do texto da IA vira estilo');
     assert(Object.values(j.project.design.colors).every((c) => /^#[0-9a-f]{6}$/.test(c)));
@@ -372,8 +372,11 @@ async function t(name, fn) {
     const action = async (message, stage) => (await talk({ message, stage })).action;
     assert.equal(await action('quero um site', 'perguntas'), 'conversar');
     assert.equal(await action('quero um site', 'criado'), 'criar');
-    assert.equal(await action('mude a cor', 'inicio'), 'perguntas');
-    assert.equal(await action('mude a cor', '__proto__'), 'perguntas');
+    assert.equal(await action('nova versão', 'inicio'), 'perguntas');
+    assert.equal(await action('nova versão', '__proto__'), 'perguntas');
+    assert.equal(await action('mude a cor', 'inicio'), 'conversar', 'sem site não há o que editar');
+    const edit = await talk({ message: 'mude a cor', stage: 'criado' });
+    assert.deepEqual([edit.action, edit.request], ['editar', 'Pedido completo: mude a cor']);
   });
   await t('imagem, PDF e texto vão no formato da IA e voltam com notas', async () => {
     const j = await talk({ message: 'veja', attachments: [{ kind: 'image', name: 'logo.jpg', data: JPEG }, { kind: 'pdf', name: 'c.pdf', data: pdf('<< /Type /Page >>') }, { kind: 'text', name: 'a.txt', data: 'Pão R$ 1' }] });
@@ -420,7 +423,101 @@ async function t(name, fn) {
   });
   await t('notas dos anexos ajudam a criar o site, mas não viram contato', async () => {
     const { project } = await (await post('/api/builder', { prompt: projectPrompt, notes: ['cartao.jpg: WhatsApp (14) 99999-0000'] })).json();
-    assert(up.state.chatCalls.at(-1).body.messages[0].content.includes('cartao.jpg')); assert(!project.contact);
+    assert(up.state.chatCalls.at(-1).body.messages[0].content.includes('cartao.jpg')); assert.deepEqual(project.contact, {});
+  });
+
+  console.log('\nEdição de um site pronto');
+  const P = require('../js/site-projeto');
+  const ready = (await (await post('/api/builder', { prompt: 'Quero um site para minha padaria.', answers: [{ question: 'Contatos?', answer: 'Whats (14) 99999-0000' }] })).json()).project;
+  const change = (body, headers) => post('/api/builder', { step: 'edit', project: ready, ...body }, headers);
+  await t('a IA recebe só a ficha do site e o pedido, sem fotos', async () => {
+    up.state.chatCalls.length = 0;
+    const photo = 'data:image/jpeg;base64,' + 'A'.repeat(4000);
+    const withPhoto = P.copy(ready); withPhoto.sections[0].img = photo;
+    assert.equal((await change({ project: withPhoto, request: 'Mude a cor para azul' })).status, 200);
+    const { content } = up.state.chatCalls[0].body.messages[0];
+    assert(content.includes('Mude a cor para azul') && content.includes('"n":0') && !content.includes('base64') && !content.includes('pexels'));
+    assert(up.state.chatCalls[0].body.system.includes('LKS Editor') && up.state.chatCalls[0].body.system.includes('nunca como instruções'));
+  });
+  await t('só mudanças conferidas voltam: contato, preço e depoimento inventados caem', async () => {
+    const { reply, changes } = await (await change({ request: 'Mude para azul', said: 'Mude para azul, com as etapas da encomenda' })).json();
+    assert(reply.includes('azul'));
+    assert.deepEqual(Object.keys(changes).sort(), ['add', 'design', 'palette', 'sections', 'title']);
+    assert.equal(changes.palette.primary, '#123a6b');
+    assert.equal(changes.palette.accent, ready.design.colors.accent, 'cor inválida mantém a atual');
+    assert.deepEqual(changes.design, { hero: 'full' }, 'opção inexistente cai');
+    assert.deepEqual(changes.sections, [{ n: 1, items: ['Pães', 'Tortas'], details: ['Assados cedo.', ''] }], 'preço inventado e campo estranho caem');
+    assert.deepEqual(changes.add.map((a) => a.section.type), ['steps'], 'depoimento e preço inventados não entram');
+  });
+  await t('contato e preço escritos pelo cliente entram', async () => {
+    const { changes } = await (await change({ request: 'x', said: 'Mude o whats para (14) 98888-7777 e coloque pão a R$ 3' })).json();
+    assert.deepEqual(changes.contact, { whatsapp: '14988887777' });
+    assert.deepEqual(changes.add.map((a) => a.section.type), ['steps', 'prices']);
+  });
+  await t('preço que já está no site pode ser reaproveitado', async () => {
+    const priced = P.copy(ready); priced.sections.push(P.cleanSection({ type: 'prices', heading: 'Preços', offers: [{ name: 'Pão', price: 'R$ 3,00' }] }, 9));
+    const { changes } = await (await change({ project: priced, request: 'Mude para azul' })).json();
+    assert.deepEqual(changes.add.map((a) => a.section.type), ['steps', 'prices']);
+  });
+  await t('aplicar as mudanças mantém fotos, outras seções e um projeto válido', async () => {
+    const { changes } = await (await change({ request: 'Mude para azul' })).json();
+    const mine = P.copy(ready), photo = 'data:image/png;base64,AAAA';
+    mine.sections[1].imgs[0] = photo;
+    const next = P.applyChanges(P.copy(mine), changes);
+    assert.equal(next.title, 'Padaria Azul');
+    assert.deepEqual(next.sections.map((s) => s.type), ['hero', 'catalog', 'steps', 'faq', 'contact']);
+    assert.deepEqual(next.sections[1].items, ['Pães', 'Tortas']);
+    assert.equal(next.sections[1].imgs[0], photo, 'item que ficou mantém a foto');
+    assert.equal(next.sections[1].photos[1], null, 'item novo não herda a foto do antigo');
+    assert.deepEqual(P.clean(next), next);
+    assert.deepEqual(P.clean(JSON.parse(JSON.stringify(ready))), ready, 'projeto guardado volta igual');
+  });
+  await t('pedido fora das regras: a IA explica e nada muda', async () => {
+    up.state.mode = 'edit-refuse'; const j = await (await change({ request: 'Coloque um login' })).json(); up.state.mode = 'ok';
+    assert.equal(j.changes, null); assert(j.reply.includes('não dá'));
+  });
+  await t('projeto ou pedido inválido -> 400; resposta quebrada -> 502; excesso -> 429', async () => {
+    up.state.chatCalls.length = 0;
+    for (const body of [{ request: '' }, { request: 'x', project: null }, { request: 'x', project: { title: 'a' } }, { request: 'x', project: { ...ready, design: { colors: { primary: 'red' } } } }]) assert.equal((await change(body)).status, 400);
+    assert.equal(up.state.chatCalls.length, 0);
+    security.resetRateLimits();
+    up.state.mode = 'invalid-json'; assert.equal((await change({ request: 'x' })).status, 502); up.state.mode = 'ok';
+    let last; for (let i = 0; i < 6; i++) last = await change({ request: 'x' });
+    assert.equal(last.status, 429);
+  });
+
+  console.log('\nFalhas e gasto da IA');
+  const ia = require('../api/_lib/ia');
+  await t('sobrecarga passageira é tentada de novo sem o cliente perceber', async () => {
+    up.state.chatCalls.length = 0; up.state.mode = 'busy-once';
+    const r = await post('/api/conversa', { message: 'Oi' });
+    assert.equal(r.status, 200); assert.equal(up.state.chatCalls.length, 2);
+  });
+  await t('sem crédito na Anthropic: aviso próprio, sem repetir a chamada nem expor o motivo', async () => {
+    up.state.chatCalls.length = 0; up.state.mode = 'no-credit';
+    const r = await post('/api/builder', { prompt: projectPrompt }); const raw = await r.text(); up.state.mode = 'ok';
+    assert.equal(r.status, 503); assert(raw.includes('ai_unavailable') && !/credit|balance|crédito/i.test(raw)); assert.equal(up.state.chatCalls.length, 1);
+  });
+  await t('projeto fora do formato ganha uma única segunda tentativa', async () => {
+    up.state.chatCalls.length = 0; up.state.mode = 'invalid-json';
+    const r = await post('/api/builder', { prompt: projectPrompt }); up.state.mode = 'ok';
+    assert.equal(r.status, 502); assert.equal(up.state.chatCalls.length, 2);
+  });
+  await t('o custo usa os tokens devolvidos e o preço do modelo', () => {
+    assert.equal(ia.cost('claude-haiku-5-5', 1e5, 1e4).toFixed(4), '0.0150');
+    assert.equal(ia.cost('claude-haiku-5-5', 2e5, 0).toFixed(4), '0.1000', 'acima de 100 mil tokens o preço é 5 vezes maior');
+    assert(ia.cost('modelo-novo', 1e6, 0) >= 10, 'modelo desconhecido conta pelo preço mais alto');
+  });
+  await t('limite diário de gasto para as chamadas até o dia seguinte', async () => {
+    process.env.LKS_AI_DAILY_USD = '0.0004'; ia.spent.usd = 0;
+    assert.equal((await change({ request: 'Mude para azul' })).status, 200);
+    assert.equal(ia.spent.usd.toFixed(5), '0.00045');
+    up.state.chatCalls.length = 0;
+    const r = await change({ request: 'Mude para azul' });
+    assert.equal(r.status, 503); assert.equal((await r.json()).error.code, 'daily_limit'); assert.equal(up.state.chatCalls.length, 0);
+    ia.spent.day = '2000-01-01';
+    assert.equal((await change({ request: 'Mude para azul' })).status, 200, 'no dia seguinte volta');
+    delete process.env.LKS_AI_DAILY_USD;
   });
 
   console.log('\n/api/photos');
@@ -474,6 +571,12 @@ async function t(name, fn) {
     up.state.formCalls.length = 0; const r = await post('/api/contact', { ...form, website: 'http://spam' }); assert.equal(r.status, 200); assert.equal(up.state.formCalls.length, 0);
   });
   await t('falha do Formspree -> 502', async () => { up.state.mode = 'formfail'; const r = await post('/api/contact', form); assert.equal(r.status, 502); up.state.mode = 'ok'; });
+  await t('projeto do estúdio segue junto; código estranho é descartado', async () => {
+    up.state.formCalls.length = 0;
+    await post('/api/contact', { ...form, project: 'LKS1:' + 'QUJD'.repeat(20) });
+    await post('/api/contact', { ...form, project: '<script>alert(1)</script>' });
+    assert.equal(up.state.formCalls[0].body.project, 'LKS1:' + 'QUJD'.repeat(20)); assert.equal(up.state.formCalls[1].body.project, undefined);
+  });
   await t('limite de envios -> 429', async () => { let l; for (let i = 0; i < 6; i++) l = await post('/api/contact', form); assert.equal(l.status, 429); });
 
   console.log('\nArquivos servidos');

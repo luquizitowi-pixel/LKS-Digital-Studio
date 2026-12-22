@@ -12,3 +12,4 @@ node_modules
 .pendentes-*/
 planos/
 payload/
+__pycache__/

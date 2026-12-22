@@ -1,0 +1,46 @@
+"""Funções comuns dos testes do construtor no navegador."""
+import base64, os, time
+
+OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
+B = f'http://localhost:{3200 + OFFSET}/'
+MODE = f'http://localhost:{4211 + OFFSET}/'
+results = []
+
+
+def check(name, cond, detail=''):
+    results.append(bool(cond))
+    print(('  ok   ' if cond else '  FALHA'), name, ('— ' + str(detail)) if (detail and not cond) else '')
+
+
+# PNG de 1x1 px, no lugar das fotografias
+PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
+IDEA = 'Quero um site para minha padaria em Bauru.'
+SHOTS = os.environ.get('E2E_SHOTS')
+
+
+def shot(pg, name):
+    if SHOTS:
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=f'{SHOTS}/{name}.png')
+
+
+def until(pg, js, arg=None, limit=10):
+    """Espera a condição ficar verdadeira. O wait_for_function do Playwright às vezes esbarra na CSP do site."""
+    end = time.time() + limit
+    while not pg.evaluate(js, arg):
+        if time.time() > end: raise AssertionError('não aconteceu: ' + js[:160])
+        time.sleep(0.05)
+
+
+def question(pg, text):
+    until(pg, "t => { const m = document.querySelectorAll('.st-log .is-ai'); return m.length && m[m.length - 1].textContent.includes(t) && document.querySelector('#bchat-options button') }", text)
+
+
+def create(pg):
+    """Percorre a conversa pulando as perguntas."""
+    pg.fill('#builder-prompt', IDEA)
+    pg.click('#builder-start')
+    for text in ['Qual cor', 'catálogo', 'O que mais', 'Quais contatos']:
+        question(pg, text)
+        pg.click('#bchat-options button:has-text("Pular")')
+    pg.wait_for_selector('#builder-preview .preview-title')

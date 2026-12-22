@@ -1,22 +1,14 @@
-/* Desenha os sites criados no LKS Builder a partir do projeto validado pelo servidor.
+/* Desenha os sites criados no LKS Estúdio a partir do projeto validado (js/site-projeto.js).
    Só usa textContent, nomes de listas fixas e cores hexadecimais: nada da IA vira HTML ou CSS. */
 (function () {
   'use strict';
 
   var SVG = 'http://www.w3.org/2000/svg';
-  var HEX = /^#[0-9a-f]{6}$/;
+  var P = window.LKS.projeto;
   var COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'surfaceText', 'muted',
     'surfaceMuted', 'onPrimary', 'onAccent', 'accentText', 'surfaceAccent', 'gradientEnd'];
-  var CHOICES = ['style', 'type', 'hero', 'header', 'buttons', 'cards', 'corners', 'motif', 'motifAlt'];
-  var NAV = { about: 'Sobre', features: 'Destaques', catalog: 'Catálogo', gallery: 'Galeria', faq: 'Dúvidas', contact: 'Contato' };
-  var NAME = /^[a-z]{2,20}$/;
-
-  function valid(design) {
-    return Boolean(design) && typeof design === 'object' && Boolean(design.colors) &&
-      COLORS.every(function (k) { return HEX.test(design.colors[k]); }) &&
-      CHOICES.every(function (k) { return NAME.test(design[k]); }) &&
-      Number.isFinite(design.seed) && Number.isFinite(design.angle);
-  }
+  var CHOICES = ['style'].concat(Object.keys(P.OPTIONS));
+  var NAV = { about: 'Sobre', features: 'Serviços', steps: 'Como funciona', catalog: 'Catálogo', gallery: 'Galeria', prices: 'Preços', testimonials: 'Depoimentos', faq: 'Dúvidas', form: 'Fale conosco', contact: 'Contato' };
 
   function el(tag, className, value) {
     var node = document.createElement(tag);
@@ -26,15 +18,7 @@
   }
 
   /* ---------- Arte gerada: cada site tem desenhos próprios, sempre iguais para o mesmo projeto ---------- */
-  function seeded(seed) {
-    var a = seed >>> 0;
-    return function () {
-      a = (a + 0x6d2b79f5) >>> 0;
-      var t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+  var seeded = P.seeded;
   function range(n) { return Array.from({ length: n }, function (_, i) { return i; }); }
 
   var MOTIFS = {
@@ -161,203 +145,391 @@
   }
 
   /* ---------- Fotografias ---------- */
-  var current = { slots: [], credit: null }; /* espaços de imagem do site em tela */
+  var current = { slots: [], credit: null, project: null }; /* site em tela */
 
-  /* Troca o desenho pela foto só depois de ela carregar: nunca aparece imagem quebrada. */
+  /* Troca o desenho pela foto só depois de ela carregar: nunca aparece imagem quebrada.
+     A foto fica no projeto: a do cliente em img/imgs, a do Pexels em stock/stocks. */
   function place(slot, photo) {
     return new Promise(function (resolve) {
-      var img = el('img', 'site-art site-photo');
+      var site = slot.site, img = el('img', 'site-art site-photo');
       img.alt = photo.alt || '';
       img.onerror = function () { resolve(false); };
       img.onload = function () {
         slot.node.replaceWith(img);
         slot.node = img;
         slot.photo = photo;
-        credits();
+        var field = photo.link ? 'stock' : 'img', value = photo.link ? photo : photo.src;
+        if (slot.item === null) slot.section[field] = value; else slot.section[field + 's'][slot.item] = value;
+        credits(site);
         resolve(true);
       };
       img.src = photo.src;
     });
   }
-  function credits() {
-    var stock = current.slots.map(function (s) { return s.photo; }).filter(function (p) { return p && p.link; });
-    current.credit.hidden = !stock.length;
-    current.credit.replaceChildren('Fotos ilustrativas do ', link('https://www.pexels.com', 'Pexels'), ': ');
-    stock.forEach(function (p, i) { current.credit.append(i ? ', ' : '', link(p.link, p.author)); });
+  function credits(site) {
+    var stock = site.slots.map(function (s) { return s.photo; }).filter(function (p) { return p && p.link; });
+    site.credit.hidden = !stock.length;
+    site.credit.replaceChildren('Fotos ilustrativas do ', link('https://www.pexels.com', 'Pexels'), ': ');
+    stock.forEach(function (p, i) { site.credit.append(i ? ', ' : '', link(p.link, p.author)); });
   }
-  /* Busca as fotos depois de o site já estar na tela; sem elas, ficam os desenhos. */
-  var found = {}; /* reabrir um site não repete a busca */
+  /* Busca as fotos que faltam depois de o site já estar na tela; sem elas, ficam os desenhos. */
   async function loadPhotos() {
     var site = current;
-    var wanted = site.slots.filter(function (s) { return s.query; }).slice(0, 12);
+    var wanted = site.slots.filter(function (s) { return s.query && !s.photo; }).slice(0, 12);
     if (!wanted.length) return 0;
     try {
-      var queries = JSON.stringify({ queries: wanted.map(function (s) { return s.query; }) });
-      var data = found[queries];
-      if (!data) {
-        var response = await fetch('/api/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: queries });
-        if (!response.ok) return 0;
-        data = await response.json();
-        found[queries] = data;
-      }
+      var response = await fetch('/api/photos', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ queries: wanted.map(function (s) { return s.query; }) })
+      });
+      if (!response.ok) return 0;
+      var data = await response.json();
       if (site !== current) return 0;
+      var used = site.slots.map(function (s) { return s.photo && s.photo.link; });
       var placed = await Promise.all(wanted.map(function (slot, i) {
         var p = data.photos[i];
-        return p && !slot.photo && /^https:\/\/images\.pexels\.com\//.test(p.src) && /^https:\/\/www\.pexels\.com\//.test(p.link) ? place(slot, p) : false;
+        return p && !slot.photo && used.indexOf(p.link) < 0 && /^https:\/\/images\.pexels\.com\//.test(p.src) && /^https:\/\/www\.pexels\.com\//.test(p.link) ? place(slot, p) : false;
       }));
       return placed.filter(Boolean).length;
     } catch (e) { return 0; }
   }
 
   /* ---------- Site ---------- */
-  function render(root, project) {
-    var design = project.design, random = seeded(design.seed), targets = {};
-    var contact = readContact(project.contact);
-    var slots = [];
-    var second = design.motifAlt; /* as artes alternam entre dois desenhos do mesmo tema */
-
-    /* Desenho que dá lugar a uma fotografia quando ela existir. */
-    function picture(motif, className, query, label) {
-      var node = art(motif, random, className);
-      slots.push({ node: node, query: query || null, label: label });
-      return node;
-    }
-    root.replaceChildren();
+  function look(root, design) {
     root.className = ['builder-preview', 'site', design.dark ? 'is-dark' : 'is-light'].concat(
       CHOICES.map(function (k) { return k + '-' + design[k]; })).join(' ');
     COLORS.forEach(function (k) { root.style.setProperty('--s-' + k, design.colors[k]); });
     root.style.setProperty('--s-angle', design.angle + 'deg');
+  }
 
-    function jump(name, label, className) {
-      var button = el('button', className, label);
-      button.type = 'button';
-      button.addEventListener('click', function () {
-        var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        targets[name].scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-      });
-      return button;
-    }
-    function has(type) { return project.sections.some(function (s) { return s.type === type; }); }
-    var action = contact.whatsapp ? ['whatsapp', 'Chamar no WhatsApp'] : has('contact') ? ['contact', 'Entrar em contato'] : has('catalog') ? ['catalog', 'Ver catálogo'] : null;
+  /* opts.thumb: miniatura só com menu e abertura. opts.detached: site inteiro para exportar.
+     Nenhum dos dois vira o site em tela. opts.page: página aberta. opts.calm: sem repetir as entradas. */
+  function render(root, project, opts) {
+    var thumb = Boolean(opts && opts.thumb);
+    var design = project.design, contact = readContact(project.contact);
+    var pages = project.pages, targets = {}, nodes = [], tabs = [];
+    var site = { slots: [], credit: el('small', 'site-credit'), project: project, page: 0 };
+    root.replaceChildren();
+    look(root, design);
+    root.classList.toggle('is-calm', Boolean(opts && opts.calm));
 
-    function callToAction() {
-      return action[0] === 'whatsapp' ? link(contact.whatsapp.href, action[1], 'site-button') : jump(action[0], action[1], 'site-button');
-    }
+    /* Liga o elemento ao campo do projeto: é por aqui que a edição de texto salva. */
+    function bind(node, path) { node.lksPath = path; return node; }
 
-    var header = el('header', 'site-top');
-    header.appendChild(el('h2', 'preview-title', project.title));
-    var links = project.sections.filter(function (s, i, all) {
-      return NAV[s.type] && all.findIndex(function (o) { return o.type === s.type; }) === i;
-    }).slice(0, 5);
-    if (links.length) {
-      var nav = el('nav', 'site-nav');
-      nav.setAttribute('aria-label', 'Seções do site');
-      links.forEach(function (s) { nav.appendChild(jump(s.type, NAV[s.type])); });
-      header.appendChild(nav);
-    }
-    root.appendChild(header);
-
-    var first = project.sections[0].type === 'hero' ? project.sections[0] : null;
-    root.appendChild(hero(first));
-    project.sections.slice(first ? 1 : 0).forEach(function (section, i) {
-      var node = build(section, i);
-      if (!targets[section.type]) targets[section.type] = node;
-      root.appendChild(node);
-    });
-
-    var credit = el('small', 'site-credit');
-    credit.hidden = true;
-    root.appendChild(credit);
-    current = { slots: slots, credit: credit };
-
-    function heading(value) {
-      return el('h3', 'preview-heading' + (value.length > 34 ? ' is-long' : ''), value);
-    }
-    function list(items, className) {
-      var ul = el('ul', className);
-      items.forEach(function (item) { ul.appendChild(el('li', '', item)); });
-      return ul;
-    }
-
-    function hero(section) {
-      var node = el('article', 'site-hero' + (section ? ' preview-section preview-hero' : ''));
-      var copy = el('div', 'site-copy');
-      copy.appendChild(el('p', 'preview-tagline', project.tagline));
-      if (section) {
-        copy.appendChild(heading(section.heading));
-        copy.appendChild(el('p', 'preview-body', section.body));
-        if (section.items && section.items.length) copy.appendChild(list(section.items, 'site-badges'));
-      }
-      if (action) copy.appendChild(callToAction());
-      var visual = el('div', 'site-visual');
-      visual.appendChild(picture(design.motif, '', section && section.photo, 'Capa'));
-      node.appendChild(visual);
-      node.appendChild(copy);
+    /* Foto do cliente, foto já escolhida do Pexels ou desenho, nesta ordem. O desenho de cada espaço é sempre o mesmo. */
+    function picture(section, index, item, label, className) {
+      var own = item === null ? section.img : section.imgs[item];
+      var photo = own ? { src: own, alt: label } : item === null ? section.stock : section.stocks[item];
+      var number = (item === null ? 0 : item + 1) + index * 17;
+      var motif = number % 2 ? design.motifAlt : design.motif, node;
+      function draw() { return art(motif, seeded(design.seed + number * 7919), className); }
+      var slot = { site: site, section: section, item: item, label: label, photo: photo || null,
+        query: (item === null ? section.photo : section.photos[item]) || null };
+      if (photo) {
+        node = el('img', 'site-art site-photo');
+        node.alt = photo.alt || '';
+        node.onerror = function () { var d = draw(); node.replaceWith(d); slot.node = d; slot.photo = null; credits(site); };
+        node.src = photo.src;
+      } else node = draw();
+      slot.node = node;
+      site.slots.push(slot);
       return node;
     }
 
+    function showPage(n) {
+      site.page = n;
+      nodes.forEach(function (node) { node.hidden = pages.length > 1 && Number(node.dataset.page) !== n; });
+      tabs.forEach(function (t, i) { if (i === n) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+    }
+    function scrollTo(node) {
+      var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      node.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    }
+    /* Botão que leva a uma seção; na exportação vira um link comum (data-go). */
+    function jump(name, label, className) {
+      var button = el('button', className, label);
+      button.type = 'button';
+      button.dataset.go = name;
+      button.addEventListener('click', function () {
+        var target = targets[name];
+        if (!target) return;
+        if (pages.length > 1) showPage(Number(target.dataset.page));
+        scrollTo(target);
+      });
+      return button;
+    }
+    var visible = thumb ? project.sections.slice(0, 1) : project.sections.filter(function (s) { return !s.off; });
+    function has(type) { return visible.some(function (s) { return s.type === type; }); }
+
+    /* Botão principal: escolha do cliente ou o melhor contato disponível */
+    function callToAction() {
+      var name = project.cta.label, wa = contact.whatsapp;
+      if (project.cta.link) return link(project.cta.link, name || 'Saiba mais', 'site-button');
+      if (thumb) return el('span', 'site-button', name || 'Entrar em contato');
+      if (wa) return link(wa.href, name || 'Chamar no WhatsApp', 'site-button');
+      var to = ['form', 'contact', 'catalog', 'prices'].find(has);
+      return to ? jump(to, name || { form: 'Entrar em contato', contact: 'Entrar em contato', catalog: 'Ver catálogo', prices: 'Ver preços' }[to], 'site-button') : null;
+    }
+    function brand(tag, className) {
+      if (!project.logo) return bind(el(tag, className, project.title), ['title']);
+      var node = el(tag, className + ' has-logo'), img = el('img', 'site-logo');
+      img.src = project.logo;
+      img.alt = project.title;
+      node.append(img);
+      return node;
+    }
+
+    var header = el('header', 'site-top');
+    header.appendChild(brand('h2', 'preview-title'));
+    var nav = el('nav', 'site-nav');
+    nav.setAttribute('aria-label', pages.length > 1 ? 'Páginas do site' : 'Seções do site');
+    if (pages.length > 1) {
+      pages.forEach(function (name, i) {
+        var b = el('button', '', name);
+        b.type = 'button';
+        b.dataset.pageLink = i;
+        b.addEventListener('click', function () { showPage(i); scrollTo(root); });
+        tabs.push(b);
+        nav.append(b);
+      });
+    } else {
+      visible.filter(function (s, i) { return NAV[s.type] && visible.findIndex(function (o) { return o.type === s.type; }) === i; })
+        .slice(0, 6).forEach(function (s) { nav.append(jump(s.type, NAV[s.type])); });
+      if (thumb) ['Sobre', 'Contato'].forEach(function (t) { nav.append(el('span', '', t)); });
+    }
+    if (nav.childElementCount) {
+      if (design.header === 'minimal') {
+        var menu = el('details', 'site-menu');
+        menu.append(el('summary', '', 'Menu'), nav);
+        nav.addEventListener('click', function () { menu.open = false; });
+        header.append(menu);
+      } else header.append(nav);
+    }
+    root.appendChild(header);
+
+    visible.forEach(function (section, i) {
+      var index = project.sections.indexOf(section);
+      var node = section.type === 'hero' ? hero(section, index) : build(section, index);
+      if (!targets[section.type]) targets[section.type] = node;
+      node.dataset.page = section.page;
+      node.dataset.section = index;
+      node.dataset.type = section.type;
+      nodes.push(node);
+      root.appendChild(node);
+      if (i === 0 && section.type !== 'hero') node.classList.add('is-first');
+    });
+    if (!thumb) {
+      root.append(footer(), site.credit);
+      if (project.float && contact.whatsapp) {
+        var float = link(contact.whatsapp.href, 'WhatsApp', 'site-float');
+        float.setAttribute('aria-label', 'Chamar no WhatsApp');
+        root.append(float);
+      }
+      credits(site);
+      var before = opts && opts.page;
+      showPage(before > 0 && before < pages.length ? before : 0);
+      if (!opts || !opts.detached) { current = site; reveal(root); }
+    }
+
+    function heading(section, index) {
+      return bind(el('h3', 'preview-heading' + (section.heading.length > 34 ? ' is-long' : ''), section.heading), ['sections', index, 'heading']);
+    }
+    /* Item simples, ou nome com descrição quando houver detalhe */
+    function fill(node, section, index, i) {
+      if (!section.details[i]) {
+        node.append(bind(el('span', 'site-item', section.items[i]), ['sections', index, 'items', i]));
+        return node;
+      }
+      node.classList.add('has-detail');
+      node.append(bind(el('strong', 'site-item', section.items[i]), ['sections', index, 'items', i]),
+        bind(el('p', 'site-detail', section.details[i]), ['sections', index, 'details', i]));
+      return node;
+    }
+    function list(section, index, className, tag) {
+      var ul = el(tag || 'ul', className);
+      section.items.forEach(function (item, i) { if (item) ul.appendChild(fill(el('li'), section, index, i)); });
+      return ul;
+    }
+
+    function hero(section, index) {
+      var node = el('article', 'site-hero preview-section preview-hero');
+      var copy = el('div', 'site-copy');
+      if (project.tagline) copy.appendChild(bind(el('p', 'preview-tagline', project.tagline), ['tagline']));
+      copy.appendChild(heading(section, index));
+      if (section.body) copy.appendChild(bind(el('p', 'preview-body', section.body), ['sections', index, 'body']));
+      if (section.items.length && !thumb) copy.appendChild(list(section, index, 'site-badges'));
+      var action = callToAction();
+      if (action) copy.appendChild(action);
+      var visual = el('div', 'site-visual');
+      visual.appendChild(picture(section, index, null, 'Capa'));
+      if (design.hero === 'mosaic') {
+        /* mais duas fotos do próprio site; sem elas, desenhos */
+        [1, 2].forEach(function (n) {
+          var other = thumb ? null : extraPhoto(n - 1);
+          var tile;
+          if (other) {
+            tile = el('img', 'site-art site-photo');
+            tile.alt = '';
+            tile.src = other;
+          } else tile = art(n % 2 ? design.motifAlt : design.motif, seeded(design.seed + n * 104729));
+          visual.appendChild(tile);
+        });
+      }
+      node.append(visual, copy);
+      return node;
+    }
+    function extraPhoto(n) {
+      var all = [];
+      visible.forEach(function (s) {
+        s.items.forEach(function (_, i) { var p = s.imgs[i] || (s.stocks[i] && s.stocks[i].src); if (p) all.push(p); });
+      });
+      return all[n];
+    }
+
     function build(section, index) {
-      var tone = NAME.test(section.tone) ? section.tone : 'base';
-      var layout = NAME.test(section.layout) ? section.layout : 'grid';
-      var items = section.items || [];
-      var node = el('article', 'preview-section preview-' + section.type + ' tone-' + tone + ' layout-' + layout);
+      var layout = section.layout, type = section.type, items = section.items;
+      var node = el('article', 'preview-section preview-' + type + ' tone-' + section.tone + ' layout-' + layout);
       var head = el('div', 'site-head');
-      head.appendChild(heading(section.heading));
-      head.appendChild(el('p', 'preview-body', section.body));
+      head.appendChild(heading(section, index));
+      if (section.body) head.appendChild(bind(el('p', 'preview-body', section.body), ['sections', index, 'body']));
       node.appendChild(head);
 
-      if (section.type === 'catalog' || section.type === 'gallery') {
+      if (type === 'catalog' || type === 'gallery') {
         if (items.length) {
           var tiles = el('div', 'site-tiles count-' + items.length);
           tiles.setAttribute('role', 'list');
           if (layout === 'carousel') { tiles.tabIndex = 0; tiles.setAttribute('aria-label', section.heading); }
           items.forEach(function (item, i) {
-            var tile = el('div', 'site-tile');
+            var tile = el('div', 'site-tile'), text = el('div', 'site-tile-text');
             tile.setAttribute('role', 'listitem');
-            tile.appendChild(picture(i % 2 ? second : design.motif, '', section.photos && section.photos[i], item));
-            tile.appendChild(el('p', '', item));
+            tile.appendChild(picture(section, index, i, item || 'Foto ' + (i + 1)));
+            if (item) tile.appendChild(fill(text, section, index, i));
             tiles.appendChild(tile);
           });
           node.appendChild(tiles);
         }
+      } else if (type === 'steps') {
+        if (items.length) node.appendChild(list(section, index, 'site-steps', 'ol'));
       } else if (items.length) {
-        node.appendChild(list(items, 'site-items count-' + items.length));
+        node.appendChild(list(section, index, 'site-items count-' + items.length));
       }
-      if (section.faq) {
+      if (type === 'faq' && section.faq.length) {
         var faq = el('div', 'site-faq');
-        section.faq.forEach(function (entry) {
+        section.faq.forEach(function (entry, i) {
           var pair = el('div');
-          pair.appendChild(el('h4', '', entry.q));
-          pair.appendChild(el('p', '', entry.a));
+          pair.append(bind(el('h4', '', entry.q), ['sections', index, 'faq', i, 'q']), bind(el('p', '', entry.a), ['sections', index, 'faq', i, 'a']));
           faq.appendChild(pair);
         });
         node.appendChild(faq);
       }
-      if (section.type === 'contact' && contact.rows.length && !targets.contact) {
-        var rows = el('dl', 'site-contact');
-        contact.rows.forEach(function (row) {
-          var pair = el('div'), value = el('dd');
-          value.appendChild(row.href ? link(row.href, row.value) : document.createTextNode(row.value));
-          pair.appendChild(el('dt', '', row.label));
-          pair.appendChild(value);
-          rows.appendChild(pair);
+      if (type === 'prices' && section.offers.length) {
+        var offers = el('ul', 'site-offers');
+        section.offers.forEach(function (o, i) {
+          var row = el('li'), what = el('div');
+          what.append(bind(el('strong', '', o.name), ['sections', index, 'offers', i, 'name']));
+          if (o.note) what.append(bind(el('p', '', o.note), ['sections', index, 'offers', i, 'note']));
+          row.append(what);
+          if (o.price) row.append(bind(el('b', '', o.price), ['sections', index, 'offers', i, 'price']));
+          offers.append(row);
         });
-        node.appendChild(rows);
+        node.appendChild(offers);
       }
-      if (layout === 'panel' || section.type === 'cta') {
+      if (type === 'testimonials' && section.quotes.length) {
+        var quotes = el('div', 'site-quotes');
+        section.quotes.forEach(function (q, i) {
+          var figure = el('figure'), quote = el('blockquote');
+          quote.append(bind(el('p', '', q.text), ['sections', index, 'quotes', i, 'text']));
+          figure.append(quote);
+          if (q.name) figure.append(bind(el('figcaption', '', q.name), ['sections', index, 'quotes', i, 'name']));
+          quotes.append(figure);
+        });
+        node.appendChild(quotes);
+      }
+      if (type === 'form') node.appendChild(contactForm(section));
+      if (type === 'contact' && contact.rows.length) node.appendChild(contactRows());
+      if (layout === 'panel' || type === 'cta') {
         var visual = el('div', 'site-visual');
-        visual.appendChild(picture(index % 2 ? design.motif : second, '', section.photo, section.heading));
+        visual.appendChild(picture(section, index, null, section.heading || P.SECTIONS[type][0]));
         node.insertBefore(visual, head);
       }
-      if (section.type === 'cta' && action) head.appendChild(callToAction());
+      if (type === 'cta') { var action = callToAction(); if (action) head.appendChild(action); }
       return node;
     }
-    reveal(root);
+
+    function contactRows() {
+      var rows = el('dl', 'site-contact');
+      contact.rows.forEach(function (row) {
+        var pair = el('div'), value = el('dd');
+        value.appendChild(row.href ? link(row.href, row.value) : document.createTextNode(row.value));
+        pair.append(el('dt', '', row.label), value);
+        rows.appendChild(pair);
+      });
+      return rows;
+    }
+
+    /* Formulário que monta a mensagem e abre o WhatsApp ou o e-mail do dono do site: não depende de servidor. */
+    function contactForm(section) {
+      var form = el('form', 'site-form'), email = P.cleanContact(project.contact).email;
+      var target = contact.whatsapp ? contact.whatsapp.href + '?text=' : email ? 'mailto:' + email + '?subject=' + encodeURIComponent('Contato pelo site') + '&body=' : '';
+      section.fields.forEach(function (name, i) {
+        var label = el('label', '', name), long = /mensagem|descri|observa|pedido/i.test(name);
+        var input = el(long ? 'textarea' : 'input');
+        if (long) input.rows = 4;
+        else input.type = /e-?mail/i.test(name) ? 'email' : /telefone|whats|celular/i.test(name) ? 'tel' : /\bdata\b/i.test(name) ? 'date' : 'text';
+        input.name = name;
+        input.maxLength = long ? 1000 : 160;
+        input.required = i === 0;
+        if (/^nome/i.test(name)) input.autocomplete = 'name';
+        label.append(input);
+        form.append(label);
+      });
+      var send = el('button', 'site-button', contact.whatsapp ? 'Enviar pelo WhatsApp' : 'Enviar mensagem');
+      send.type = 'submit';
+      send.disabled = !target;
+      form.append(send);
+      if (!target) form.append(el('p', 'site-note', 'Cadastre um WhatsApp ou e-mail para receber as mensagens.'));
+      form.dataset.to = target;
+      form.addEventListener('submit', function (e) { e.preventDefault(); sendForm(form); });
+      return form;
+    }
+
+    function footer() {
+      var node = el('footer', 'site-foot'), top = el('div', 'site-foot-top');
+      top.append(brand('strong', 'site-foot-brand'));
+      if (design.footer !== 'simple') {
+        if (project.tagline) top.append(el('p', '', project.tagline));
+        if (contact.rows.length) {
+          var ul = el('ul');
+          contact.rows.forEach(function (row) {
+            var li = el('li');
+            li.append(row.href ? link(row.href, row.value) : row.value);
+            ul.append(li);
+          });
+          top.append(ul);
+        }
+      }
+      node.append(top, el('small', '', '© ' + new Date().getFullYear() + ' ' + project.title + (project.note ? '. ' + project.note : '')));
+      return node;
+    }
+    return site;
   }
 
-  /* Entrada suave das seções; sem suporte ou com movimento reduzido, tudo já aparece. */
+  function formMessage(form) {
+    var lines = ['Olá! Vim pelo site.'];
+    form.querySelectorAll('[name]').forEach(function (i) {
+      var v = i.type === 'date' ? i.value.split('-').reverse().join('/') : i.value.trim();
+      if (v) lines.push(i.name + ': ' + v);
+    });
+    return lines.join('\n');
+  }
+  function sendForm(form) {
+    if (!form.dataset.to || !form.reportValidity()) return;
+    window.open(form.dataset.to + encodeURIComponent(formMessage(form)), '_blank', 'noopener');
+  }
+
+  /* Entrada das seções; sem suporte ou com movimento reduzido, tudo já aparece. */
   function reveal(root) {
-    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (root.classList.contains('motion-still') || root.classList.contains('is-calm') || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
@@ -374,19 +546,18 @@
   /* Resumo para a equipe da LKS reproduzir a identidade na publicação. */
   function summary(project) {
     var d = project.design, c = d.colors;
-    return 'Identidade: ' + d.label + '; cores ' + [c.primary, c.secondary, c.accent, c.background, c.surface].join(' ') +
-      '; ' + CHOICES.slice(1).map(function (k) { return k + ' ' + d[k]; }).join(', ') + '; ângulo ' + d.angle + '; semente ' + d.seed +
-      '; seções ' + project.sections.map(function (s) { return s.type + ' ' + s.layout + '/' + s.tone; }).join(', ') + '.' +
-      readContact(project.contact).rows.map(function (r) { return '\n' + r.label + ': ' + r.value; }).join('') +
-      photoList();
+    return 'Identidade: ' + d.label + '; cores ' + [c.primary, c.secondary, c.accent, c.background, c.surface].join(' ') + '.' +
+      readContact(project.contact).rows.map(function (r) { return '\n' + r.label + ': ' + r.value; }).join('') + photoList();
   }
-
   function photoList() {
     var stock = current.slots.filter(function (s) { return s.photo && s.photo.link; });
     var own = current.slots.filter(function (s) { return s.photo && !s.photo.link; });
-    return (stock.length ? '\nFotos: ' + stock.map(function (s) { return (/(\d+)\/?$/.exec(s.photo.link) || [0, s.photo.link])[1]; }).join(', ') + ' (Pexels)' : '') +
+    return (stock.length ? '\nFotos: ' + stock.length + ' (Pexels)' : '') +
       (own.length ? '\nFotos próprias do cliente: ' + own.map(function (s) { return s.label; }).join(', ') : '');
   }
 
-  window.LKS.site = { valid: valid, render: render, summary: summary, loadPhotos: loadPhotos, place: place, slots: function () { return current.slots; }, motifs: Object.keys(MOTIFS) };
+  window.LKS.site = {
+    render: render, summary: summary, loadPhotos: loadPhotos, place: place,
+    slots: function () { return current.slots; }, page: function () { return current.page || 0; }, motifs: Object.keys(MOTIFS)
+  };
 })();

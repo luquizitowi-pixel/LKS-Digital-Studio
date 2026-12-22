@@ -105,11 +105,10 @@ module.exports = async function handler(req, res) {
 
   try {
     // Só a resposta final tem até 120 palavras; o restante do limite é folga para o raciocínio.
-    const answer = await askAI({ system: assistant.system, messages, maxTokens: 2000, timeoutMs: UPSTREAM_TIMEOUT_MS });
+    const answer = await askAI({ label: 'atendimento', system: assistant.system, messages, maxTokens: 2000, timeoutMs: UPSTREAM_TIMEOUT_MS });
     if (!answer.ok) {
       // Não repassa detalhes do provedor ao visitante.
-      const code = answer.status === 429 ? 'upstream_busy' : 'upstream_error';
-      return S.sendError(res, 502, code,
+      return S.sendError(res, 502, answer.reason === 'busy' ? 'upstream_busy' : 'upstream_error',
         'A IA não conseguiu responder agora. Tente novamente ou fale com a equipe pelo formulário de contato.');
     }
     const reply = S.clean(S.clean(answer.text).slice(0, MAX_REPLY_CHARS));

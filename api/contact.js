@@ -44,6 +44,8 @@ module.exports = async function handler(req, res) {
   const email = S.clean(body.email || '');
   const service = S.clean(body.service || '');
   const message = S.clean(body.message || '');
+  /* Projeto do estúdio (js/estudio/arquivo.js). A equipe cola este código em "Abrir projeto". */
+  const project = typeof body.project === 'string' && body.project.length <= 40000 && /^LKS1:[A-Za-z0-9+/=]{20,}$/.test(body.project) ? body.project : undefined;
   const fields = {};
   if (name.length < 2 || name.length > 120) fields.name = 'Informe seu nome.';
   if (!EMAIL_RE.test(email) || email.length > 254) fields.email = 'Informe um e-mail válido.';
@@ -65,7 +67,7 @@ module.exports = async function handler(req, res) {
       method: 'POST',
       signal: controller.signal,
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ name, email, service, message, _subject: `Novo contato pelo site — ${service}` }),
+      body: JSON.stringify({ name, email, service, message, project, _subject: `Novo contato pelo site — ${service}` }),
     });
     if (!r.ok) {
       console.error('[contact] Formspree status', r.status);

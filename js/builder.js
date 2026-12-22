@@ -1,7 +1,7 @@
-/* Estúdio de criação: conversa com a IA, perguntas, prévia do site e histórico de conversas. */
+/* Estúdio de criação: conversa com a IA, perguntas, site em tela, versões e histórico de conversas. */
 (function () {
   'use strict';
-  var LKS = window.LKS;
+  var LKS = window.LKS, P = LKS.projeto, T = LKS.tela;
   var $ = function (id) { return document.getElementById(id); };
   var studio = $('view-builder'), input = $('builder-prompt'), sendBtn = $('builder-start'), status = $('builder-status');
   if (!studio || !input || !LKS.memoria) return;
@@ -10,42 +10,47 @@
   var list = $('st-list'), emptyNote = $('st-empty'), note = $('st-note');
   var plus = $('st-plus'), plusMenu = $('st-plus-menu'), mic = $('st-mic'), menuBtn = $('st-menu');
 
-  var SECTIONS = ['hero', 'about', 'features', 'catalog', 'gallery', 'contact', 'cta', 'faq'];
   var OFFLINE = 'Sem conexão com a IA. Verifique sua internet.';
-  var chats = [], chat = null, files = [], chosen = [], running = {}, shown = null, baseline = [];
+  var chats = [], chat = null, files = [], chosen = [], running = {}, shown = null;
+  var MAX_VERSIONS = 8, MAX_UNDO = 40;
+  var past = new WeakMap(); /* desfazer e refazer de cada conversa, enquanto a página está aberta */
 
-  function el(tag, className, value) {
-    var node = document.createElement(tag);
-    if (className) node.className = className;
-    if (value !== undefined) node.textContent = value;
-    return node;
-  }
-  function icon(name) {
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'ico');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'use')).setAttribute('href', '#' + name);
-    return svg;
-  }
-  function iconButton(name, label, onClick) {
-    var b = el('button', 'st-icon');
-    b.type = 'button';
-    b.setAttribute('aria-label', label);
-    b.appendChild(icon(name));
-    b.addEventListener('click', onClick);
-    return b;
-  }
+  var el = T.el, icon = T.icon, iconButton = T.iconButton;
 
   /* ---------- Conversas ---------- */
   function blank() {
     return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title: '', at: 0, msgs: [], questions: null, index: 0,
-      answers: [], next: null, offer: false, project: null, siteAt: 0, version: 0, edits: {}, photos: {}, previous: null };
+      answers: [], next: null, offer: false, project: null, siteAt: 0, version: 0, versions: [], look: null, request: '' };
   }
   function save(c) {
     if (chats.indexOf(c) < 0) chats.push(c);
     c.at = Date.now();
     LKS.memoria.put(c).catch(function () { note.textContent = 'Este navegador não deixou guardar a conversa. Ela some ao fechar a página.'; });
     drawList();
+  }
+  /* Conversas guardadas antes das versões e do painel de edição existirem */
+  function upgrade(c) {
+    if (c.versions) { c.project = c.project && P.clean(c.project); return c; }
+    function old(site) {
+      var project = site && P.clean(site.project);
+      if (!project) return null;
+      var box = el('div'), slots = LKS.site.render(box, project, { still: true }).slots;
+      box.querySelectorAll('h2,h3,h4,p,li .site-item').forEach(function (n, i) {
+        if (site.edits && typeof site.edits[i] === 'string' && n.lksPath) P.set(project, n.lksPath, site.edits[i]);
+      });
+      Object.keys(site.photos || {}).forEach(function (i) {
+        var slot = slots[i];
+        if (!slot) return;
+        if (slot.item === null) slot.section.img = site.photos[i]; else slot.section.imgs[slot.item] = site.photos[i];
+      });
+      return P.clean(project);
+    }
+    var before = old(c.previous);
+    c.project = old(c);
+    c.versions = before ? [{ at: c.at, label: 'Versão anterior', project: before }] : [];
+    c.look = null; c.request = '';
+    delete c.edits; delete c.photos; delete c.previous;
+    return c;
   }
   function day(at) {
     var d = new Date(at), now = new Date();
@@ -60,13 +65,7 @@
       open.append(el('strong', '', c.title), el('span', '', day(c.at) + (c.project ? ' · site criado' : '')));
       if (c === chat) open.setAttribute('aria-current', 'true');
       open.addEventListener('click', function () { show(c); closeSide(); });
-      row.append(open, iconButton('i-trash', 'Apagar a conversa ' + c.title, function () {
-        if (!confirm('Apagar a conversa "' + c.title + '"? O site criado nela também será apagado.')) return;
-        chats.splice(chats.indexOf(c), 1);
-        LKS.memoria.remove(c.id).catch(function () { /* não estava guardada */ });
-        if (c === chat) show(blank()); else drawList();
-        side.querySelector('.st-new').focus(); /* o botão tocado deixou de existir */
-      }));
+      row.append(open, chatMenu(c, open));
       return row;
     }));
     emptyNote.hidden = chats.length > 0;
@@ -81,6 +80,65 @@
       return row;
     }));
     $('acc-sites-empty').hidden = projects.length > 0;
+    $('acc-total').textContent = projects.length;
+    $('acc-chats').textContent = chats.length;
+    if (LKS.edicoes) $('acc-edits').textContent = LKS.edicoes.left();
+    $('acc-last').textContent = chats.length ? day(chats[0].at) : 'Nenhuma ainda';
+    $('acc-log').replaceChildren.apply($('acc-log'), chats.slice(0, 15).map(function (c) {
+      var row = el('li'), text = el('div');
+      text.append(el('h3', '', c.title), el('p', '', (c.project ? 'Site criado, ' + (c.versions.length ? c.versions.length + 1 + ' versões' : '1 versão') : 'Conversa') + '. Última mudança: ' + new Date(c.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })));
+      row.append(text);
+      return row;
+    }));
+    $('acc-log-empty').hidden = chats.length > 0;
+  }
+
+  /* Menu de cada conversa: renomear, duplicar, baixar e apagar */
+  function chatMenu(c, open) {
+    var menu = el('details', 'st-row-menu'), summary = el('summary', 'st-icon'), items = el('div');
+    summary.setAttribute('aria-label', 'Opções de ' + c.title);
+    summary.append(icon('i-dots'));
+    function item(label, work) { items.append(T.button(label, function () { menu.open = false; work(); })); }
+    item('Renomear', function () {
+      var field = el('input', 'st-rename');
+      field.value = c.title;
+      field.maxLength = 60;
+      field.setAttribute('aria-label', 'Novo nome da conversa');
+      open.replaceWith(field);
+      field.focus();
+      field.select();
+      var closed = false;
+      function finish(keep) {
+        if (closed) return;
+        closed = true;
+        if (keep && field.value.trim()) { c.title = field.value.trim(); c.named = true; save(c); } else drawList();
+      }
+      field.addEventListener('blur', function () { finish(true); });
+      field.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+      });
+    });
+    if (c.project) {
+      item('Duplicar', function () {
+        var twin = Object.assign(P.copy(c), { id: blank().id, title: (c.title + ' (cópia)').slice(0, 60), named: true });
+        save(twin);
+        show(twin);
+        closeSide();
+        T.toast('Projeto duplicado. O original não muda.');
+      });
+      item('Baixar cópia', function () { LKS.arquivo.saveProject(c.project); });
+    }
+    item('Apagar', async function () {
+      if (!(await T.ask('Apagar "' + c.title + '"?' + (c.project ? ' O site criado nela também será apagado.' : '') + ' Isso não pode ser desfeito.', 'Apagar'))) return;
+      chats.splice(chats.indexOf(c), 1);
+      stop(c);
+      LKS.memoria.remove(c.id).catch(function () { /* não estava guardada */ });
+      if (c === chat) show(blank()); else drawList();
+      side.querySelector('.st-new').focus(); /* o botão tocado deixou de existir */
+    });
+    menu.append(summary, items);
+    return menu;
   }
   function drawFacts() {
     var facts = LKS.memoria.facts();
@@ -136,53 +194,117 @@
   }
   function bottom() { scroller.scrollTop = scroller.scrollHeight; }
   function busy(c, label) {
-    if (label) running[c.id] = label; else delete running[c.id];
+    if (label) running[c.id] = { label: label, at: Date.now(), control: new AbortController() }; else delete running[c.id];
     if (c === chat) drawFoot();
   }
+  function stop(c) { if (running[c.id]) running[c.id].control.abort(); }
   function drawBusy() {
-    var old = studio.querySelector('.st-busy'), label = running[chat.id];
+    var old = studio.querySelector('.st-busy'), job = running[chat.id];
     if (old) old.remove();
-    if (!label) return;
-    var node = el('div', 'st-busy');
-    node.setAttribute('role', 'status');
-    node.append(el('i'), el('i'), el('i'), el('span', '', label));
+    if (!job) return;
+    var node = el('div', 'st-busy'), clock = el('time');
+    clock.setAttribute('aria-hidden', 'true');
+    var label = el('span', '', job.label);
+    label.setAttribute('role', 'status');
+    node.append(el('i'), el('i'), el('i'), label, clock, T.button('Cancelar', function () { stop(chat); }, 'st-link'));
     (chat.project ? after : log).append(node);
+    tick();
     bottom();
   }
+  function tick() {
+    var clock = studio.querySelector('.st-busy time'), job = running[chat && chat.id];
+    if (!clock || !job) return;
+    var s = Math.floor((Date.now() - job.at) / 1000);
+    clock.textContent = s > 2 ? s + ' s' : '';
+  }
+  setInterval(tick, 1000);
 
   /* ---------- Site ---------- */
-  function editable() { return preview.querySelectorAll('h2,h3,h4,p:not(.preview-brand),li'); }
-  function valid(p) {
-    return Boolean(p) && typeof p.title === 'string' && typeof p.tagline === 'string' && LKS.site.valid(p.design) &&
-      Array.isArray(p.sections) && p.sections.length > 0 && p.sections.length <= 8 && p.sections.every(function (s) {
-        return s && SECTIONS.indexOf(s.type) >= 0 && typeof s.heading === 'string' && typeof s.body === 'string' &&
-          (s.items === undefined || (Array.isArray(s.items) && s.items.every(function (i) { return typeof i === 'string'; })));
-      });
-  }
-  async function drawSite(c) {
+  /* calm: redesenha sem repetir as animações de entrada */
+  function drawSite(c, calm) {
     if (!c.project) {
       shown = null;
       preview.hidden = true;
-      return preview.replaceChildren();
+      preview.replaceChildren();
+      return changed();
     }
-    if (shown === c.project) return;
-    shown = c.project;
-    LKS.site.render(preview, c.project);
-    LKS.identidade = function () { return LKS.site.summary(c.project); };
-    baseline = Array.prototype.map.call(editable(), function (n) { return n.textContent; });
-    editable().forEach(function (n, i) { if (typeof c.edits[i] === 'string') n.textContent = c.edits[i]; });
-    preview.hidden = false;
-    var slots = LKS.site.slots();
-    await Promise.all(Object.keys(c.photos).map(function (i) { return slots[i] && LKS.site.place(slots[i], { src: c.photos[i], alt: slots[i].label }); }));
-    if (shown === c.project) LKS.site.loadPhotos();
+    if (shown !== c.project) {
+      var page = calm ? LKS.site.page() : 0;
+      shown = c.project;
+      LKS.site.render(preview, c.project, { page: page, calm: calm });
+      LKS.identidade = function () { return LKS.site.summary(c.project); };
+      preview.hidden = false;
+      /* a foto escolhida fica no projeto: o site publicado sai igual à prévia */
+      LKS.site.loadPhotos().then(function (n) { if (n && shown === c.project) save(c); });
+    }
+    changed();
   }
-  /* edições e fotos do cliente voltam junto com a conversa */
-  document.addEventListener('lks:site-editado', function () {
-    chat.edits = {};
-    editable().forEach(function (n, i) { if (n.textContent !== baseline[i]) chat.edits[i] = n.textContent; });
-    save(chat);
-  });
-  document.addEventListener('lks:site-foto', function (e) { chat.photos[e.detail.index] = e.detail.src; save(chat); });
+  function changed() { document.dispatchEvent(new CustomEvent('lks:projeto')); }
+
+  /* ---------- Mudanças, desfazer e versões ---------- */
+  function trail(c) {
+    if (!past.has(c)) past.set(c, { undo: [], redo: [] });
+    return past.get(c);
+  }
+  function move(c, from, to) {
+    var project = from.pop();
+    if (!project) return;
+    to.push(c.project);
+    c.project = project;
+    save(c);
+    if (c === chat) { drawSite(c, true); drawFoot(true); }
+  }
+  /* Toda mudança passa por aqui: work altera uma cópia, e a anterior vai para "desfazer". */
+  function change(work, c) {
+    c = c || chat;
+    if (!c.project) return;
+    var next = P.copy(c.project), t = trail(c);
+    next = work(next) || next;
+    t.undo.push(c.project);
+    if (t.undo.length > MAX_UNDO) t.undo.shift();
+    t.redo = [];
+    c.project = next;
+    if (!c.named) c.title = next.title;
+    save(c);
+    if (c === chat) drawSite(c, true);
+  }
+  function keepVersion(c, label) {
+    if (!c.project) return;
+    c.versions.push({ at: Date.now(), label: label, project: c.project });
+    if (c.versions.length > MAX_VERSIONS) c.versions.shift();
+  }
+  function restore(i) {
+    var c = chat, version = c.versions[i];
+    if (!version) return;
+    c.versions.splice(i, 1);
+    keepVersion(c, 'Antes de voltar para outra versão');
+    change(function () { return P.copy(version.project); }, c);
+    drawFoot(true);
+  }
+  LKS.estudio = {
+    project: function () { return chat && chat.project; },
+    versions: function () { return chat.versions; },
+    change: change,
+    undo: function () { var t = trail(chat); move(chat, t.undo, t.redo); },
+    redo: function () { var t = trail(chat); move(chat, t.redo, t.undo); },
+    can: function () { var t = trail(chat); return { undo: t.undo.length > 0, redo: t.redo.length > 0 }; },
+    keep: function (label) { keepVersion(chat, label); save(chat); changed(); },
+    restore: restore,
+    chats: function () { return chats; },
+    /* Abre projetos e conversas de um arquivo */
+    open: function (list) {
+      list.forEach(function (c) { save(Object.assign(blank(), c, { id: blank().id })); });
+      show(chats[0]);
+      closeSide();
+    },
+    /* Estilo escolhido antes de criar */
+    look: function (key) {
+      if (key === undefined) return chat.look;
+      chat.look = key;
+      if (chat.msgs.length) save(chat);
+      drawFoot(true);
+    }
+  };
   LKS.fotosDaConversa = function () {
     return chat.msgs.reduce(function (all, m) { return all.concat((m.files || []).filter(function (f) { return f.src; })); }, []);
   };
@@ -192,6 +314,7 @@
     chat = c;
     files = [];
     chosen = [];
+    if (!c.project) shown = null;
     log.replaceChildren();
     after.replaceChildren();
     c.msgs.forEach(function (m, i) { draw(c, m, i); });
@@ -212,8 +335,9 @@
     options.append(b);
     return b;
   }
-  function drawFoot() {
-    var c = chat, q = question(c);
+  /* still: não rola a conversa, para quem está olhando o site */
+  function drawFoot(still) {
+    var c = chat, q = question(c), top = scroller.scrollTop;
     options.replaceChildren();
     chosen = [];
     drawBusy();
@@ -222,12 +346,20 @@
       else if (q) drawQuestion(c, q);
       else {
         if (c.offer || (c.questions && !c.project)) chip(c.project ? 'Criar nova versão' : 'Criar meu site', function () { create(c); }, 'is-next');
-        if (c.previous) chip('Voltar para a versão anterior', function () { swap(c); });
+        if (c.canUndo && trail(c).undo.length) chip('Desfazer a mudança', function () { c.canUndo = false; LKS.estudio.undo(); });
+        if (c.offerBack && c.versions.length) chip('Voltar para a versão anterior', function () { restore(c.versions.length - 1); });
       }
     }
-    input.placeholder = q && !c.next ? 'Ou escreva sua resposta' : c.msgs.length ? 'Escreva sua mensagem' : 'Conte sobre o site que você quer';
+    input.placeholder = q && !c.next ? 'Ou escreva sua resposta' : c.msgs.length ? (c.project ? 'Peça uma mudança ou tire uma dúvida' : 'Escreva sua mensagem') : 'Conte sobre o site que você quer';
+    var look = P.LOOKS.find(function (l) { return l.key === c.look; });
+    if (look && !c.project && !running[c.id]) {
+      var tag = chip('Estilo: ' + look.name, function () { LKS.estudio.look(null); }, 'is-look');
+      tag.append(icon('i-close'));
+      tag.setAttribute('aria-label', 'Tirar o estilo ' + look.name);
+      if (!q) options.prepend(tag);
+    }
     updateSend();
-    bottom();
+    if (still === true) scroller.scrollTop = top; else bottom();
   }
   function drawQuestion(c, q) {
     var next;
@@ -256,11 +388,11 @@
   function setText(value) { input.value = value; input.dispatchEvent(new Event('input')); }
 
   /* ---------- Falar com o servidor ---------- */
-  async function request(path, payload) {
+  async function request(c, path, payload) {
     var response;
     try {
-      response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    } catch (e) { throw new Error(OFFLINE); }
+      response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: running[c.id].control.signal });
+    } catch (e) { throw new Error(e.name === 'AbortError' ? 'Cancelado. Nada mudou.' : OFFLINE); }
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok) throw new Error((data.error && data.error.message) || 'Não foi possível falar com a IA agora. Tente de novo.');
     return data;
@@ -300,7 +432,7 @@
       var last = history.pop();
       while (last && !last.mine) last = history.pop();
       var p = c.project;
-      var data = await request('/api/conversa', {
+      var data = await request(c, '/api/conversa', {
         message: last.text,
         attachments: (last.files || []).filter(function (f) { return f.src || f.data; }).map(LKS.anexos.payload),
         history: history.slice(-150).map(function (m) {
@@ -313,16 +445,39 @@
       (last.files || []).forEach(function (f, i) { f.note = data.notes[i] || ''; delete f.data; });
       done(c);
       c.offer = data.action === 'criar';
-      go = data.action === 'perguntas' ? ask : null;
+      go = data.action === 'perguntas' ? ask : data.action === 'editar' && data.request ? edit : null;
+      c.request = data.request || '';
+      c.canUndo = false;
       if (data.memory.length) { LKS.memoria.learn(data.memory); drawFacts(); }
       say(c, false, data.reply);
     });
     if (go) go(c);
   }
 
+  function places(p) { return p.sections.map(function (s) { return s.type + '|' + s.heading; }).join('\n'); }
+  /* A IA muda o site pronto. As fotos não são enviadas: só a ficha com textos e estilo. */
+  function edit(c) {
+    return step(c, 'edit', 'Fazendo a mudança no site', async function () {
+      var light = P.copy(c.project);
+      light.logo = light.icon = null;
+      light.sections.forEach(function (s) { s.img = s.stock = null; s.imgs = []; s.stocks = []; });
+      var mine = c.msgs.filter(function (m) { return m.mine && !m.answer; }).pop();
+      var data = await request(c, '/api/builder', { step: 'edit', request: c.request, said: (mine ? mine.text : '') + '\n' + notes(c).slice(-2).join('\n'), project: light });
+      /* as mudanças apontam para a posição de cada seção: se ela mudou nesse meio tempo, não aplica */
+      if (data.changes && places(c.project) !== places(light)) throw new Error('Você reorganizou as seções enquanto a IA trabalhava, então a mudança dela não foi aplicada. Peça de novo.');
+      done(c);
+      if (data.changes) {
+        var before = c.project;
+        change(function (p) { return P.applyChanges(p, data.changes) || before; }, c);
+        c.canUndo = true;
+      }
+      say(c, false, data.reply);
+    });
+  }
+
   function ask(c) {
     return step(c, 'ask', 'Preparando as perguntas', async function () {
-      var data = await request('/api/builder', { step: 'questions', prompt: brief(c), notes: notes(c) });
+      var data = await request(c, '/api/builder', { step: 'questions', prompt: brief(c), notes: notes(c) });
       c.questions = data.questions;
       c.index = 0;
       c.answers = [];
@@ -343,41 +498,48 @@
   }
 
   function create(c) {
-    return step(c, 'create', 'Criando seu site. Leva até um minuto', async function () {
+    return step(c, 'create', 'Criando seu site: textos, cores e seções. Leva até um minuto', async function () {
       var changes = said(c, true).reverse().join('\n').slice(0, 480);
-      var data = await request('/api/builder', {
+      var data = await request(c, '/api/builder', {
         prompt: brief(c), notes: notes(c),
         answers: (changes ? [{ question: 'Mudanças de cores, estilo ou conteúdo, que valem mais que as respostas anteriores:', answer: changes }] : []).concat(c.answers.slice(0, 5))
       });
-      if (!valid(data.project)) throw new Error('A resposta da IA veio em um formato inesperado. Tente de novo.');
+      var project = P.clean(data.project);
+      if (!project) throw new Error('A resposta da IA veio em um formato inesperado. Tente de novo.');
       done(c);
-      if (c.project) c.previous = { project: c.project, edits: c.edits, photos: c.photos };
+      if (c.look) {
+        /* cor pedida na conversa vale mais que a do estilo escolhido */
+        var own = c.answers.some(function (a) { return /\bcor(es)?\b/i.test(a.question) && !/escolher por mim|estilo/i.test(a.answer); });
+        P.applyLook(project, c.look, own);
+        c.look = null;
+      }
+      var old = c.project;
+      if (old) {
+        keepVersion(c, 'Versão ' + c.version);
+        /* o que o cliente cadastrou no painel continua na versão nova */
+        Object.assign(project.contact, old.contact);
+        ['logo', 'icon', 'float', 'note'].forEach(function (k) { project[k] = old[k]; });
+      }
+      c.offerBack = Boolean(old);
       c.project = null; /* as falas abaixo ficam antes do site */
-      if (data.project.design.concept) say(c, false, data.project.design.concept);
+      if (project.design.concept) say(c, false, project.design.concept);
       var tip = c.msgs.some(function (m) { return m.files && m.files.some(function (f) { return f.src; }); })
-        ? ' As fotos que você enviou estão em "Trocar fotos".' : '';
-      var last = say(c, false, 'Seu site está pronto! Você pode editar os textos, trocar as fotos e, quando gostar, tocar em "Publicar no ar".' + tip);
-      put(c, { project: data.project, edits: {}, photos: {} });
+        ? ' As fotos que você enviou estão em "Personalizar > Fotos".' : '';
+      var last = say(c, false, 'Seu site está pronto! Toque em "Personalizar" para mudar estilo, cores, seções e fotos, ou peça uma mudança aqui na conversa. Quando gostar, toque em "Publicar no ar".' + tip);
+      past.delete(c);
+      put(c, project);
       if (last) {
         if (after.childElementCount) { show(c); last = log.lastElementChild; } else drawSite(c);
         requestAnimationFrame(function () { last.scrollIntoView({ block: 'start' }); });
       }
     });
   }
-  function put(c, site) {
-    Object.assign(c, site, { siteAt: c.msgs.length, version: c.version + 1 });
-    c.title = c.project.title;
+  function put(c, project) {
+    Object.assign(c, { project: project, siteAt: c.msgs.length, version: c.version + 1 });
+    if (!c.named) c.title = project.title;
     save(c);
   }
-  function swap(c) {
-    var old = c.previous;
-    c.previous = { project: c.project, edits: c.edits, photos: c.photos };
-    c.project = null;
-    say(c, false, 'Pronto, voltei para a outra versão do site. Você pode alternar entre as duas quando quiser.');
-    put(c, old);
-    show(c);
-  }
-  var STEPS = { talk: talk, ask: ask, create: create };
+  var STEPS = { talk: talk, ask: ask, create: create, edit: edit };
 
   function send() {
     var c = chat, text = input.value.trim();
@@ -430,7 +592,10 @@
     closePlus();
     attach(picked);
   });
-  document.addEventListener('click', function (e) { if (!e.target.closest('.st-plus')) closePlus(); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.st-plus')) closePlus();
+    side.querySelectorAll('.st-row-menu[open]').forEach(function (m) { if (!m.contains(e.target)) m.open = false; });
+  });
   input.addEventListener('paste', function (e) {
     var pasted = Array.prototype.filter.call(e.clipboardData.files, function (f) { return /^image\//.test(f.type); });
     if (pasted.length) { e.preventDefault(); attach(pasted); }
@@ -481,14 +646,58 @@
   shade.addEventListener('click', closeSide);
   wide.addEventListener('change', closeSide);
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     closePlus();
+    side.querySelectorAll('.st-row-menu[open]').forEach(function (m) { m.open = false; });
     if (studio.classList.contains('side-open')) closeSide();
   });
   studio.querySelectorAll('[data-new-chat]').forEach(function (b) {
     b.addEventListener('click', function () { show(blank()); closeSide(); if (wide.matches) input.focus(); });
   });
   $('st-forget').addEventListener('click', function () { LKS.memoria.forget(); drawFacts(); });
+
+  /* ---------- Abrir, colar e guardar projetos ---------- */
+  function openText(text) {
+    var found = LKS.arquivo.read(text);
+    drawFacts();
+    LKS.estudio.open(found);
+    T.toast(found.length === 1 ? 'Projeto aberto.' : found.length + ' conversas recuperadas.');
+  }
+  $('st-open').addEventListener('change', async function (e) {
+    var file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try { openText(await file.text()); } catch (error) { note.textContent = error.message; }
+  });
+  $('st-paste').addEventListener('click', function () {
+    var box = el('dialog', 'st-dialog is-small'), head = el('div', 'st-dialog-head'), body = el('div', 'st-dialog-body'), area = el('textarea'), error = el('p', 'sp-error'), label = el('label', '', 'Código do projeto, que começa com LKS1:');
+    head.append(el('h2', '', 'Colar código do projeto'), T.iconButton('i-close', 'Fechar', function () { box.close(); }));
+    area.id = 'st-code'; label.htmlFor = 'st-code'; area.rows = 6;
+    error.setAttribute('role', 'alert');
+    body.append(label, area, error, T.button('Abrir projeto', function () {
+      try { openText(area.value); box.close(); } catch (e) { error.textContent = e.message; }
+    }, 'btn btn-primary'));
+    box.append(head, body);
+    box.addEventListener('close', function () { box.remove(); });
+    document.body.append(box);
+    box.showModal();
+  });
+  $('st-backup').addEventListener('click', function () {
+    if (!chats.length) { note.textContent = 'Ainda não há conversas para guardar.'; return; }
+    LKS.arquivo.saveAll(chats);
+    note.textContent = 'Backup baixado. Guarde o arquivo em um lugar seguro.';
+  });
+  $('acc-erase').addEventListener('click', async function () {
+    if (!(await T.ask('Apagar todas as conversas, sites e a memória da IA deste aparelho? Isso não pode ser desfeito.', 'Apagar tudo'))) return;
+    chats.forEach(stop);
+    try { await LKS.memoria.clear(); } catch (e) { /* nada guardado */ }
+    chats = [];
+    LKS.memoria.forget();
+    setText('');
+    drawFacts();
+    show(blank());
+    T.toast('Tudo foi apagado deste aparelho.');
+  });
 
   form.addEventListener('submit', function (e) { e.preventDefault(); send(); });
   input.addEventListener('input', updateSend);
@@ -513,7 +722,7 @@
   drawFacts();
   closeSide();
   LKS.memoria.all().then(function (saved) {
-    chats = saved.filter(function (c) { return !chats.some(function (n) { return n.id === c.id; }); }).concat(chats);
+    chats = saved.map(upgrade).filter(function (c) { return !chats.some(function (n) { return n.id === c.id; }); }).concat(chats);
     drawList();
   }).catch(function () { note.textContent = 'Este navegador não permite guardar conversas. Elas somem ao fechar a página.'; });
 })();
