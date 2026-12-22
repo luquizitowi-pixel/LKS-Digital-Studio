@@ -3,10 +3,11 @@
 
 const { DEFAULT_MODEL, NO_EFFORT, OPERATIONS, MAX_INPUT_TOKENS, cost, estimate } = require('./ia-config');
 const C = require('./controle');
+const { unreachable } = require('./rede');
 
 const RETRY = new Set([408, 429, 500, 502, 503, 504, 529]);
 /* A conexão nem abriu: o pedido não chegou à Anthropic e não pode ser cobrado. */
-const UNSENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);
+const UNSENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'EPROTO', 'CERT']);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -42,6 +43,8 @@ async function askAI({ op, kind, model, system, messages, maxTokens, effort = 'l
         },
         body: JSON.stringify(body),
       });
+      const gone = unreachable(res);
+      if (gone) throw Object.assign(new TypeError('sem conexão com a IA'), { cause: { code: gone } });
       if (!res.ok) {
         const detail = await res.json().catch(() => null);
         await settle('recusada', { http: res.status }); /* resposta de erro não é cobrada */

@@ -16,3 +16,6 @@ __pycache__/
 
 .hospedagem-local/
 .wrangler/
+
+# gerado por scripts/preparar-cloudflare.js
+nuvem/publico/

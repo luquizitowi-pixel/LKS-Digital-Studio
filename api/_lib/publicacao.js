@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const D = require('./plataforma');
 const H = require('./hospedagem');
 const { build } = require('./montar');
-const { visit } = require('./visita');
+const { visit } = require('./rede');
 
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const slugHost = (slug) => `${slug}.${D.env('LKS_SITES_DOMAIN')}`;

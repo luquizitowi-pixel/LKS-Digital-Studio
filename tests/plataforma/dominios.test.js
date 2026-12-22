@@ -84,7 +84,7 @@ console.error = (...a) => { if (process.env.VERBOSE) real(...a); };
       db.sql("update public.lks_domains set expires_at=now()-interval '1 day'"); await L.queue(); assert.equal(db.sql('select count(*) from public.lks_domains'), '0');
     });
     await t('verificador nunca abre endereço interno', async () => {
-      const { visit, isPublic } = require('../../api/_lib/visita'), keep = process.env.LKS_SITES_RESOLVE; delete process.env.LKS_SITES_RESOLVE;
+      const { visit, isPublic } = require('../../api/_lib/rede'), keep = process.env.LKS_SITES_RESOLVE; delete process.env.LKS_SITES_RESOLVE;
       for (const ip of ['127.0.0.1', '10.1.1.1', '169.254.169.254', '192.168.0.1', '172.20.0.1', '100.64.0.1', '0.0.0.0', '::1', '::ffff:127.0.0.1', 'fd00::1', 'fe80::1']) assert.equal(isPublic(ip), false, ip); assert(isPublic('8.8.8.8') && isPublic('2606:4700::1'));
       assert.equal((await visit(`http://127.0.0.1:${L.hosting}/`)).error, 'EPRIVATE'); assert.equal((await visit(`http://localhost:${L.hosting}/`)).error, 'EPRIVATE'); assert.equal((await visit(`http://[::1]:${L.hosting}/`)).error, 'EPRIVATE'); process.env.LKS_SITES_RESOLVE = keep;
     });

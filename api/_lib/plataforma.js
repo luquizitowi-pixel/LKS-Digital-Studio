@@ -6,6 +6,7 @@
  */
 const crypto = require('crypto');
 const S = require('./security');
+const { unreachable } = require('./rede');
 
 const MESSAGES = {
   login_required: [401, 'Entre na sua conta para continuar.'],
@@ -39,6 +40,7 @@ async function call(path, { method = 'GET', body, key, token, timeout = 10000 })
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (_) { throw new AppError('unavailable', 'banco'); }
+  if (unreachable(response)) throw new AppError('unavailable', 'banco');
   const text = await response.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (_) { /* resposta sem JSON */ }

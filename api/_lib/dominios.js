@@ -3,11 +3,10 @@
  * Domínio próprio. A posse é provada por um registro TXT exclusivo do pedido, e o endereço precisa apontar para a LKS.
  * O certificado é emitido pela Cloudflare (Cloudflare for SaaS). Nada vai ao ar antes das duas conferências.
  */
-const dns = require('dns').promises;
 const net = require('net');
 const { domainToASCII } = require('url');
 const D = require('./plataforma');
-const { visit } = require('./visita');
+const { visit, resolver } = require('./rede');
 
 const configured = () => Boolean(D.env('LKS_CF_API_TOKEN') && D.env('LKS_CF_ZONE_ID') && D.env('LKS_SITES_DOMAIN'));
 const target = () => D.env('LKS_DOMAIN_TARGET') || `dominios.${D.env('LKS_SITES_DOMAIN')}`;
@@ -29,11 +28,6 @@ function normalize(raw) {
   return parts.length === suffix + 1 ? { host: `www.${host}`, root: host, www: true } : { host, root: parts.slice(-(suffix + 1)).join('.'), www: false };
 }
 
-function resolver() {
-  const r = new dns.Resolver({ timeout: 4000, tries: 2 });
-  if (D.env('LKS_DNS_SERVER')) r.setServers([D.env('LKS_DNS_SERVER')]);
-  return r;
-}
 /* "não existe" é resposta; falha de rede não é */
 const lookup = (work) => work.catch((e) => { if (e.code === 'ENODATA' || e.code === 'ENOTFOUND') return []; throw new D.AppError('dns_down'); });
 const readTxt = async (host) => (await lookup(resolver().resolveTxt(txtName(host)))).map((v) => v.join('').trim());

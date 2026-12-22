@@ -1,0 +1,54 @@
+# A LKS inteira na Cloudflare: páginas e /api. Passo a passo em docs/plataforma/CLOUDFLARE.md
+# Este arquivo não publica nada sozinho. Enquanto a migração não for feita, quem está no ar é a Vercel.
+name = "lks-app"
+main = "entrada.mjs"
+compatibility_date = "2026-08-01"
+# global_fetch_strictly_public: a LKS visita os sites dos clientes e a hospedagem, que ficam na mesma zona, pela porta da frente.
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = false
+preview_urls = false
+send_metrics = false
+
+# Os arquivos que montam o site do cliente vão junto com o código, como o includeFiles da Vercel.
+base_dir = ".."
+find_additional_modules = true
+rules = [
+  { type = "Data", globs = ["css/styles.css", "css/site.css", "assets/fonts/**/*.woff2", "assets/fonts/**/*.woff", "assets/fonts/**/*.otf"], fallthrough = false },
+  # Sem estas duas, o wrangler junta por padrão todo .txt, .html, .sql e .wasm do repositório.
+  { type = "Text", globs = ["nenhum-texto"], fallthrough = false },
+  { type = "CompiledWasm", globs = ["nenhum-wasm"], fallthrough = false },
+]
+
+# Junta em nuvem/publico só o que pode ser público (a lista é a do .vercelignore) e escreve os cabeçalhos do vercel.json.
+[build]
+command = "node ../scripts/preparar-cloudflare.js"
+
+[assets]
+directory = "publico"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
+
+# Mais específica que a "*/*" da hospedagem: por isso o site da LKS continua sendo atendido por este Worker.
+[[routes]]
+pattern = "www.lksdigital.com.br/*"
+zone_name = "lksdigital.com.br"
+
+# Perto do banco (Supabase us-west-2): cada pedido faz várias consultas.
+[placement]
+region = "aws:us-west-2"
+
+# Trava contra gasto por defeito: o pedido mais pesado medido usa menos de 0,1 segundo de processador.
+[limits]
+cpu_ms = 10000
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true
+
+[define]
+__dirname = "\"/bundle/api/_lib\""
+
+# As chaves são segredos (wrangler secret put NOME), nunca linhas deste arquivo.

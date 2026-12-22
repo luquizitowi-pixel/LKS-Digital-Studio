@@ -7,6 +7,9 @@ const { spawn } = require('child_process');
 const path = require('path');
 const ROOT = path.join(__dirname, '..'), PY = process.env.LKS_PYTHON || 'python3';
 
+/* LKS_MOTOR=cloudflare: as mesmas suítes, com a API no motor da Cloudflare (nuvem.js). */
+const MOTOR = process.env.LKS_MOTOR === 'cloudflare' ? { NODE_OPTIONS: `-r ${path.join(ROOT, 'tests/plataforma/nuvem.js')}` } : {};
+
 /* [nome, comando, servidores próprios, sozinha: não divide a máquina com ninguém] */
 const SUITES = [
   ['api', 'node tests/api.test.js'], ['auth', 'node tests/plano-02-auth.test.js'], ['design', 'node tests/design.test.js'], ['deploy', 'node tests/deploy.test.js'], ['estrutura', 'bash scripts/testar.sh .'],
@@ -18,7 +21,7 @@ const SUITES = [
 ].filter(([, cmd]) => require('fs').existsSync(path.join(ROOT, cmd.split(' ')[1])));
 
 const run = ([name, cmd, offset]) => new Promise((resolve) => {
-  const env = { ...process.env, ...(offset ? { E2E_OFFSET: String(offset) } : {}) }, from = Date.now();
+  const env = { ...process.env, ...MOTOR, ...(offset ? { E2E_OFFSET: String(offset) } : {}) }, from = Date.now();
   let servers, out = '';
   const go = () => {
     const [bin, ...args] = cmd.split(' '), p = spawn(bin, args, { cwd: ROOT, env });
@@ -27,8 +30,10 @@ const run = ([name, cmd, offset]) => new Promise((resolve) => {
     p.on('close', (code) => { clearTimeout(timer); if (servers) servers.kill(); resolve({ name, code, out, seconds: Math.round((Date.now() - from) / 1000) }); });
   };
   if (!offset) return go();
-  servers = spawn('node', ['tests/e2e-servers.js'], { cwd: ROOT, env, stdio: 'ignore' });
-  setTimeout(go, 1500);
+  servers = spawn('node', ['tests/e2e-servers.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'ignore'] });
+  let up = false;
+  servers.on('exit', () => { if (!up) { up = true; out += '\nErro: os servidores de teste não ligaram'; go(); } });
+  servers.stdout.on('data', (d) => { if (!up && String(d).includes('READY')) { up = true; go(); } });
 });
 
 (async () => {

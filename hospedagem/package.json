@@ -3,7 +3,9 @@
   "private": true,
   "description": "Worker que hospeda os sites dos clientes. Só é usado para publicar o Worker e nos testes.",
   "scripts": {
-    "publicar": "wrangler deploy"
+    "publicar": "wrangler deploy",
+    "conferir:app": "wrangler deploy -c ../nuvem/wrangler.toml --dry-run",
+    "publicar:app": "wrangler deploy -c ../nuvem/wrangler.toml"
   },
   "devDependencies": {
     "miniflare": "^4.20260730.0",

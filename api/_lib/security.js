@@ -131,8 +131,9 @@ function clean(text) {
 }
 
 /** Segredo das assinaturas; sem um próprio, deriva de uma chave que já é secreta (HMAC é irreversível). */
-const PROCESS_SECRET = crypto.randomBytes(32).toString('hex');
-const signingSecret = () => process.env.CHAT_SIGNING_SECRET || process.env.ANTHROPIC_API_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || PROCESS_SECRET;
+let processSecret = ''; /* sorteado no primeiro uso: a Cloudflare não deixa sortear enquanto o código carrega */
+const drawn = () => processSecret || (processSecret = crypto.randomBytes(32).toString('hex'));
+const signingSecret = () => process.env.CHAT_SIGNING_SECRET || process.env.ANTHROPIC_API_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || drawn();
 const signingKey = () => crypto.createHmac('sha256', signingSecret()).update('lks-chat-historico-v1').digest();
 /** Assinatura para um uso só: a de um assunto nunca vale para outro. */
 function sign(subject, value) {

@@ -384,7 +384,7 @@ async function t(name, fn) {
     const all = Array.from({ length: 20000 }, (_, i) => `linha ${i} com um detalhe do site`); all[5] = 'FATO do começo'; all[10000] = 'Telefone (14) 99999-0000'; all[19998] = 'Preço do bolo R$ 45,50'; all[19999] = 'FATO do fim';
     const message = all.join('\n'); up.state.chatCalls.length = 0;
     const j = await talk({ step: 'resumo', message }); assert.equal(j.status, 200, JSON.stringify(j));
-    const calls = up.state.chatCalls.map((c) => c.body), read = calls.map((b) => b.messages[0].content.replace(/^[^\n]*\n/, '')).join('');
+    const calls = up.state.chatCalls.map((c) => c.body), read = calls.map((b) => b.messages[0].content.replace(/^[^\n]*\n/, '')).sort((a, b) => message.indexOf(a) - message.indexOf(b)).join(''); /* as partes saem juntas: a ordem de chegada varia */
     assert(calls.length > 1 && calls.every((b) => b.system.includes('LKS Resumo'))); assert.equal(read, message, 'nenhuma linha ficou de fora');
     for (const part of ['FATO do começo', '(14) 99999-0000', 'R$ 45,50', 'FATO do fim']) assert(j.brief.includes(part), part);
     assert(!/98888|99,37|inventado@/.test(j.brief), 'telefone, preço e e-mail inventados saem'); assert(j.brief.length <= 12000);
@@ -562,7 +562,9 @@ async function t(name, fn) {
     assert.equal(ia.cost('claude-haiku-5-5', 2e5, 0).toFixed(4), '0.1000', 'acima de 100 mil tokens o preço é 5 vezes maior');
     assert(ia.cost('modelo-novo', 1e6, 0) >= 10, 'modelo desconhecido conta pelo preço mais alto');
   });
-  await t('limite diário de gasto para as chamadas até o dia seguinte', async () => {
+  /* Este teste mexe na memória do próprio servidor local. Na Cloudflare esse modo não existe: vale o banco (ia.test.js), e nuvem.test.js confere a recusa. */
+  if (process.env.LKS_TESTE_MOTOR) console.log('  NÃO SE APLICA na Cloudflare: limite diário guardado na memória');
+  else await t('limite diário de gasto para as chamadas até o dia seguinte', async () => {
     process.env.LKS_AI_DAILY_USD = '0.0004'; ia.spent.usd = 0;
     assert.equal((await change({ request: 'Mude para azul' })).status, 200);
     assert.equal(ia.spent.usd.toFixed(5), '0.00045');
