@@ -86,8 +86,8 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
     Object.assign(process.env, { ANTHROPIC_API_KEY: 'chave-ia', ANTHROPIC_API_URL: `http://localhost:${ai}/v1/messages`, PEXELS_API_KEY: 'chave-fotos', PEXELS_API_URL: `http://localhost:${ai}/v1/search` });
     const check = async () => { const r = await see(dona, 'pronto'); assert.equal(r.status, 200, r.body.toString()); return { ready: r.json.ready, body: r.body.toString(), of: Object.fromEntries(r.json.items.map((i) => [i.key, i.state])), say: Object.fromEntries(r.json.items.map((i) => [i.key, `${i.text} ${i.fix || ''}`])) }; };
     await t('tudo ligado: pronto, e cada item foi testado de verdade', async () => {
-      await L.queue(); const calls = up.state.chatCalls.length, r = await check();
-      assert.deepEqual(r.of, { contas: 'aviso', site: 'ok', hospedagem: 'ok', enderecos: 'ok', fila: 'ok', pagamento: 'ok', ia: 'ok', fotos: 'ok', dominios: 'ok', email: 'ok' }, JSON.stringify(r.say)); assert.equal(r.ready, true);
+      db.sql("select public.lks_backup_add(jsonb_build_object('name', 'teste', 'ok', true, 'started_at', now(), 'bytes', 1000, 'detail', jsonb_build_object('arquivos', 3)))"); await L.queue(); const calls = up.state.chatCalls.length, r = await check();
+      assert.deepEqual(r.of, { contas: 'aviso', site: 'ok', hospedagem: 'ok', enderecos: 'ok', fila: 'ok', pagamento: 'ok', ia: 'ok', fotos: 'ok', dominios: 'ok', email: 'ok', copias: 'ok' }, JSON.stringify(r.say)); assert.equal(r.ready, true);
       assert.equal(up.state.chatCalls.length, calls + 1, 'a IA foi chamada de verdade'); for (const s of ['chave-ia', 'chave-fotos', mp.TOKEN, mail.TOKEN, db.service, L.CRON, process.env.LKS_HOSTING_TOKEN]) assert(!r.body.includes(s));
     });
     await t('cada defeito é apontado no item certo, com o que fazer', async () => {
@@ -101,6 +101,9 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
         ['ia', 'falta', () => { const v = process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_API_KEY; return () => { process.env.ANTHROPIC_API_KEY = v; }; }],
         ['site', 'erro', () => { const v = process.env.LKS_PUBLIC_URL; process.env.LKS_PUBLIC_URL = 'http://localhost:1'; return () => { process.env.LKS_PUBLIC_URL = v; }; }],
         ['dominios', 'erro', () => { L.cf.state.down = true; return () => { L.cf.state.down = false; }; }],
+        ['copias', 'falta', () => { db.sql('create table public.guarda as select * from public.lks_backups; delete from public.lks_backups'); return () => { db.sql('insert into public.lks_backups overriding system value select * from public.guarda; drop table public.guarda'); }; }],
+        ['copias', 'erro', () => { db.sql("update public.lks_backups set finished_at = finished_at - interval '3 days'"); return () => { db.sql("update public.lks_backups set finished_at = finished_at + interval '3 days'"); }; }],
+        ['copias', 'aviso', () => { db.sql("update public.lks_backups set detail = '{\"arquivos\": null}'"); return () => { db.sql("update public.lks_backups set detail = '{\"arquivos\": 3}'"); }; }],
         ['email', 'erro', () => { mail.state.verified = false; return () => { mail.state.verified = true; }; }],
       ];
       for (const [key, state, damage] of cases) {

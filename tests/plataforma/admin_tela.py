@@ -64,6 +64,7 @@ with Plataforma() as P, sync_playwright() as pw:
     check('painel no celular sem rolagem lateral', not wide, wide); shot(m, 'admin-celular')
     # conferência e equipe
     P.cmd('sql', "update public.lks_rate set started_at = now() - interval '20 minutes' where key = 'fila-viva'")
+    P.cmd('sql', "select public.lks_backup_add(jsonb_build_object('name', 'teste', 'ok', true, 'started_at', now(), 'bytes', 1000, 'detail', jsonb_build_object('arquivos', 3)))")
     a.click('#ad-nav >> text=Pronto para vender'); ready(a, 'Hospedagem dos clientes'); text = a.inner_text('#ad-body')
     check('conferência diz o que falta e o que fazer', 'Ainda não dá para vender. Falta resolver: Fila automática.' in text and 'A fila parou há 20 minutos' in text and 'O que fazer: Na Cloudflare, abra o Worker' in text and text.count('Funcionando') >= 7, text[:600]); shot(a, 'admin-pronto-falta')
     P.cmd('queue'); a.click('text=Testar tudo de novo'); ready(a, 'Tudo o que é obrigatório responde'); check('testar de novo mostra a fila de volta e o item com atenção', 'veja os itens com atenção: Contas e banco de dados' in a.inner_text('#ad-body')); shot(a, 'admin-pronto')

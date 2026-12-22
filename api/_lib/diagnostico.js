@@ -82,6 +82,15 @@ const CHECKS = [
     if (s.error) return broken('A Resend recusou a chave.', 'Confira RESEND_API_KEY.');
     return s.verified ? ok(`O domínio ${s.domain} está verificado para envio.`) : broken(`O domínio ${s.domain} ainda não foi verificado na Resend.`, 'Crie no DNS os registros que a Resend mostra.');
   }],
+  ['copias', 'Cópia de segurança', true, async () => {
+    const s = await D.rpc('lks_backup_state'), when = s.ultima_boa ? new Date(s.ultima_boa).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '';
+    if (s.estado === 'nunca') return missing('Ainda não existe nenhuma cópia dos dados. Se algo se perder, não dá para recuperar.', 'Siga docs/plataforma/BACKUP.md antes da primeira venda.');
+    if (s.estado === 'falhou') return broken(`A última tentativa falhou${s.erro ? ` (${s.erro})` : ''}. ${when ? `A última cópia boa é de ${when}.` : 'Não existe cópia boa.'}`, 'No GitHub, abra Actions, Cópia de segurança, e veja em que etapa parou.');
+    if (s.estado === 'atrasada') return broken(`A última cópia boa é de ${when}. Deveria haver uma por dia.`, 'No GitHub, abra Actions e ligue de novo o agendamento da cópia.');
+    if (s.detalhe && s.detalhe.arquivos === null) return warn(`A cópia de ${when} foi testada, mas só leva o banco: os arquivos dos sites ficaram de fora.`, 'Preencha as chaves LKS_SITES_S3 no GitHub.');
+    if (s.detalhe && s.detalhe.fora) return warn(`A cópia de ${when} foi testada, mas há dados novos que ela não leva.`, 'Peça uma revisão da cópia de segurança.');
+    return ok(`A última cópia é de ${when}. Ela foi restaurada em um banco de teste e ficou idêntica.`);
+  }],
 ];
 const DOWN = { hosting_down: 'A hospedagem não respondeu.', hosting_refused: 'A hospedagem recusou a chave.', payment_down: 'O Mercado Pago recusou a credencial ou não respondeu.', certificate_down: 'A Cloudflare recusou a chave ou não respondeu.', unavailable: 'O banco recusou a consulta. Confira se todas as migrações foram aplicadas.' };
 const FIX = { hosting_down: 'Confira LKS_HOSTING_URL e se o Worker foi publicado.', hosting_refused: 'LKS_HOSTING_TOKEN precisa ser igual ao ADMIN_TOKEN do Worker.', payment_down: 'Confira MP_ACCESS_TOKEN.', certificate_down: 'Confira o token da Cloudflare e o ID da zona.', unavailable: 'Rode os arquivos de supabase/migrations que faltam.' };
