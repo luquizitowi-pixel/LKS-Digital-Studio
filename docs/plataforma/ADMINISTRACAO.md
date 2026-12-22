@@ -23,6 +23,7 @@ Fica em `/admin`. O primeiro acesso está em [CONFIGURAR.md](CONFIGURAR.md), pas
 | Pronto para vender, e-mail de teste e Equipe | | | Sim |
 
 - A pessoa precisa ter conta no site, com o e-mail confirmado.
+- Todos precisam do código do celular para abrir o painel. Celular perdido: um proprietário libera em **Equipe**; se for o único, veja [SEGURANCA.md](SEGURANCA.md).
 - Sempre sobra um proprietário: o sistema não deixa retirar o último.
 - A mudança vale no próximo toque da pessoa, sem ela precisar sair.
 

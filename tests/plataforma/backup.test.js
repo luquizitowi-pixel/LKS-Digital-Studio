@@ -106,7 +106,7 @@ const C = require('../../scripts/backup/comum');
     await t('os arquivos voltam e o mesmo site abre em outra hospedagem', async () => {
       const novo = s3env('LKS_SITES', 'lks-novo', 'novo'), r = await back(['arquivos', first], novo); assert.equal(r.code, 0, r.out);
       const got = (await fresh.list()).map((o) => o.key).sort(); assert.deepEqual(got, originals.filter((k) => !k.startsWith('usage/')).sort());
-      const { Miniflare } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare')), mf = new Miniflare({ modules: true, scriptPath: path.join(ROOT, 'hospedagem/worker.mjs'), modulesRules: [{ type: 'ESModule', include: ['**/*.mjs'] }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: { ADMIN_TOKEN: 'x', ADMIN_HOST: 'adm.teste' } });
+      const { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare')), mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(ROOT, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: { ADMIN_TOKEN: 'x', ADMIN_HOST: 'adm.teste' } }));
       stops.push(() => mf.dispose()); const b = await mf.getR2Bucket('BUCKET'); for (const k of got) await b.put(k, await fresh.get(k));
       const page = await mf.dispatchFetch(`http://${slug}/`); assert.equal(page.status, 200); assert.equal(await page.text(), before.text); assert.match(before.text, /Café/);
       const again = await back(['arquivos', first], novo); assert.match(again.out, / 0 devolvidos/);

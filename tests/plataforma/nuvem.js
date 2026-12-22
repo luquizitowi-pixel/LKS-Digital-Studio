@@ -53,11 +53,11 @@ async function boot() {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-nuvem-'));
   process.on('exit', () => fs.rmSync(out, { recursive: true, force: true }));
   bundle(path.join(__dirname, 'nuvem-entrada.mjs'), out);
-  const main = 'nuvem-entrada.js', { Miniflare } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
-  const mf = new Miniflare({
+  const main = 'nuvem-entrada.js', { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
+  const mf = new Miniflare(convertV4MiniflareOptions({
     modules: [{ type: 'ESModule', path: main, contents: fs.readFileSync(path.join(out, main), 'utf8') }, ...walk(out).filter((f) => /\.(css|woff2?|otf)$/.test(f)).map((f) => ({ type: 'Data', path: f, contents: fs.readFileSync(path.join(out, f)) }))],
     compatibilityDate: '2026-08-01', compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'], host: '127.0.0.1', port: 0, outboundService: internet, unsafeTriggerHandlers: true,
-  });
+  }));
   return { mf, port: Number((await mf.ready).port) };
 }
 

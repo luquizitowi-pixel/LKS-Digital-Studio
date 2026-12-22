@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 006. Elas só acrescentam, e podem ser repetidas.
+Migrações em `supabase/migrations/`, de 002 a 009. Elas só acrescentam, e podem ser repetidas. **No banco real estão aplicadas até a 006;** 007 (limites da IA), 008 (código do celular no painel) e 009 (leitor das cópias) aguardam autorização.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|

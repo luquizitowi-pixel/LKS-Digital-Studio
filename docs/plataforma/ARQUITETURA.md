@@ -2,6 +2,8 @@
 
 Outros documentos: [ligar tudo](CONFIGURAR.md) · [hospedagem](HOSPEDAGEM.md) · [publicação](PUBLICACAO.md) · [pagamentos](PAGAMENTOS.md) · [domínios](DOMINIOS.md) · [painel da equipe](ADMINISTRACAO.md) · [API](API.md) · [banco](BANCO.md) · [segurança](SEGURANCA.md) · [custos](CUSTOS.md) · [testes](TESTES.md)
 
+A LKS roda hoje na Vercel. O mesmo código também roda inteiro na Cloudflare, pronto para a troca: [CLOUDFLARE.md](CLOUDFLARE.md).
+
 Decisão tomada em dezembro de 2026. Vale para a primeira versão.
 
 ## Escolha

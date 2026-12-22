@@ -73,8 +73,8 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
     });
     await t('custo: conta conferida à mão', async () => {
       const { report } = require('../../api/_lib/custos'), m = { acessos: 12e6, bytes: 0, publicacoes: 0, falhas: 0, arquivos_enviados: 0, recebido_centavos: 14190, por_meio: { bank_transfer: 10000, credit_card: 4190 }, ia: { chamadas: 1, entrada: 0, saida: 0, usd: 1.5 }, fotos_bytes: 20e9, publicados_bytes: 10e9, banco_bytes: 0, projetos: 0, no_ar: 0, suspensos: 0, clientes: 0, dominios: 150 };
-      const e = report(m).estimados; /* 5 + 2x0,30 = 5,60; R2: 20 GB x 0,015 = 0,30 e 14 mi de leituras extras x 0,36 = 5,04; domínios 50 x 0,10 = 5; IA 1,50 */
-      assert.deepEqual(e.servicos.map((x) => x.usd), [5.6, 5.34, 5, 1.5]); assert.equal(e.total_usd, 17.44); assert.equal(e.taxa_pagamento_centavos, 308);
+      const e = report(m).estimados; /* 5 + 2x0,30 = 5,60; R2: 20 GB x 0,0185 = 0,37 e 14 mi de leituras extras x 0,36 = 5,04; domínios 50 x 0,10 = 5; IA 1,50 */
+      assert.deepEqual(e.servicos.map((x) => x.usd), [5.6, 5.41, 5, 1.5]); assert.equal(e.total_usd, 17.51); assert.equal(e.taxa_pagamento_centavos, 308);
     });
     await t('limite por minuto protege a API', async () => { const all = await Promise.all(Array.from({ length: 130 }, () => api(bia, 'GET', 'projetos', { acao: 'listar' }))); assert(all.some((r) => r.status === 429) && all.some((r) => r.status === 200)); });
     await t('página publicada: política fechada, sem scripts de fora nem moldura', async () => {

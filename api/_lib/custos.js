@@ -8,7 +8,7 @@
 const GB = 1e9;
 const PRICES = Object.freeze({
   workersMes: 5, workersInclusos: 10e6, workersMilhao: 0.30,
-  r2InclusoGb: 10, r2Gb: 0.015, r2EscritaInclusa: 1e6, r2EscritaMilhao: 4.5, r2LeituraInclusa: 10e6, r2LeituraMilhao: 0.36,
+  r2InclusoGb: 10, r2Gb: 0.0185, /* preço a partir de janeiro de 2027 */ r2EscritaInclusa: 1e6, r2EscritaMilhao: 4.5, r2LeituraInclusa: 10e6, r2LeituraMilhao: 0.36,
   dominiosInclusos: 100, dominio: 0.10,
 });
 /* Acima disto no mês, o site aparece como alerta para a equipe. */

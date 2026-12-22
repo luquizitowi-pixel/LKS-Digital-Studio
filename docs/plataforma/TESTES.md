@@ -7,6 +7,13 @@ Só em Linux x86_64 com PostgreSQL. No Termux, `bash COMECAR.sh` roda os testes 
 ```
 bash scripts/baixar-servicos-teste.sh
 (cd hospedagem && npm install)
+node tests/tudo.js                       # todas as suítes
+LKS_MOTOR=cloudflare node tests/tudo.js  # todas, com a API no motor da Cloudflare
+```
+
+Uma por vez:
+
+```
 node tests/plataforma/banco.test.js
 node tests/plataforma/publicacao.test.js
 node tests/plataforma/pagamentos.test.js
@@ -30,6 +37,10 @@ Os últimos quatro usam `pip install playwright`.
 | `dominios` | Posse, certificado, tomada, abandono, SSRF e consumo |
 | `seguranca` | Varre todas as tabelas, funções e ações do painel; custos e segredos |
 | `equipe` | Funções da equipe, avisos por e-mail e a conferência Pronto para vender, com defeitos provocados em cada item |
+| `ia` | Limites, orçamento, pedidos simultâneos, cabeçalhos trocados e banco fora do ar |
+| `painel` | Código do celular, sessões, bloqueio por tentativas e recusa em cada ação |
+| `backup` | Cópia, cifra, falhas e restauração idêntica em um banco vazio |
+| `nuvem` | O pacote que iria para a Cloudflare, ligado no motor dela |
 | `hospedagem` | O Worker |
 | `montar` | O HTML do servidor é igual ao da prévia |
 | `*_tela` | O caminho completo pelo navegador |

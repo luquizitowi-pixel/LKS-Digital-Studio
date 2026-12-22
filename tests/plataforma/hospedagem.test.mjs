@@ -152,8 +152,8 @@ const local = await start({ port: 0, folder, env });
 jobs.push(suite('Node', local.address().port));
 let mf = null;
 try {
-  const { Miniflare } = createRequire(path.join(root, 'hospedagem/'))('miniflare');
-  mf = new Miniflare({ modules: true, scriptPath: path.join(root, 'hospedagem/worker.mjs'), modulesRules: [{ type: 'ESModule', include: ['**/*.mjs'] }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: env, port: 0 });
+  const { Miniflare, convertV4MiniflareOptions } = createRequire(path.join(root, 'hospedagem/'))('miniflare');
+  mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(root, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: env, port: 0 }));
   jobs.push(suite('Cloudflare', Number((await mf.ready).port)));
 } catch (e) {
   if (e.code !== 'MODULE_NOT_FOUND') throw e; /* erro de configuração não vira "pulado" */

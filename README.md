@@ -35,6 +35,7 @@ LKS-Digital-Studio/
 │   ├── admin.js            painel da equipe
 │   └── _lib/               personalidades das IAs e utilitários de segurança
 ├── admin.html              painel da equipe (/admin)
+├── nuvem/                  a LKS inteira em um Worker da Cloudflare (preparado, ainda não ligado)
 ├── hospedagem/             Worker da Cloudflare que entrega os sites dos clientes
 ├── supabase/migrations/    banco de dados
 ├── assets/                 logo-lks.png, argola-lks.png/.webp, favicon.png, og.jpg, fontes Inter
@@ -47,9 +48,9 @@ LKS-Digital-Studio/
 
 HTML, CSS e JavaScript puros, com as fontes hospedadas no próprio site. A biblioteca do Supabase só é carregada quando o login está configurado.
 
-Outros documentos: [plataforma de publicação](docs/plataforma/ARQUITETURA.md), [guia de configuração e publicação](docs/GUIA.md) e [relatório das auditorias, testes e custos](docs/RELATORIO-AUDITORIA.md).
+Outros documentos: [mudar para a Cloudflare](docs/plataforma/CLOUDFLARE.md), [cópia de segurança](docs/plataforma/BACKUP.md), [plataforma de publicação](docs/plataforma/ARQUITETURA.md), [guia de configuração e publicação](docs/GUIA.md) e [relatório das auditorias, testes e custos](docs/RELATORIO-AUDITORIA.md).
 
-## Publicar na Vercel (recomendado)
+## Publicar na Vercel (onde a LKS está hoje)
 
 A Vercel hospeda os arquivos estáticos e executa a pasta `api/` como funções serverless, sem configuração extra.
 
@@ -64,7 +65,7 @@ A Vercel hospeda os arquivos estáticos e executa a pasta `api/` como funções 
    | `ALLOWED_ORIGINS` | recomendada | Seu domínio, ex.: `https://www.seudominio.com.br` (bloqueia o uso da API por outros sites). |
    | `CHAT_SIGNING_SECRET` | não | Assina o histórico do chat. Sem ele, a assinatura deriva da `ANTHROPIC_API_KEY`. |
    | `PEXELS_API_KEY` | não | Fotografias dos sites criados. Sem ela, entram ilustrações. |
-   | `LKS_AI_DAILY_USD` | não | Limite de gasto com IA por dia, em dólares. Padrão: 1. |
+   | `LKS_AI_DAILY_USD`, `LKS_AI_MONTHLY_USD` | não | Teto a mais de gasto com IA, em dólares. O valor principal fica no banco e muda no painel. |
    | `LKS_AI_LOG` | não | `0` desliga o registro de tokens e custo. |
    | `LKS_AI_MODEL` | não | Modelo das IAs. Padrão: `claude-haiku-5-5`. |
 
@@ -98,13 +99,15 @@ python3 tests/botoes.py             # toca em todos os botões do site pronto
 node scripts/testar-ia.js           # IA de verdade, com a sua chave: mostra o custo medido
 ```
 
+Para rodar tudo de uma vez, com banco e serviços de teste: `node tests/tudo.js` ([TESTES.md](docs/plataforma/TESTES.md)).
+
 Os testes usam um provedor de IA **simulado**. A conversa com a IA real só funciona depois que você cadastra a sua chave.
 
 ## Como as IAs funcionam
 
 - O navegador envia a conversa para `/api/chat`; o servidor valida (assistente, papéis, tamanho, quantidade de mensagens), limita requisições por IP, anexa as instruções oficiais da LKS e chama a API da Anthropic. A chave nunca vai para o navegador.
 - Instruções das três IAs: `api/_lib/assistants.js`. Elas foram configuradas para não inventar preços, prazos, clientes, trabalhos ou promessas, e para encaminhar propostas ao WhatsApp. Edite esse arquivo para ajustar o tom ou acrescentar informações oficiais.
-- O controle de requisições em memória é "melhor esforço" em ambiente serverless. Para limite rígido, ative também o firewall/rate limit da hospedagem.
+- O limite de uso e o orçamento da IA ficam no banco (`api/_lib/controle.js` e migração `007_controle_ia.sql`): cada chamada reserva o valor máximo antes e acerta depois. Se o banco não responder, a IA para. Detalhes em [SEGURANCA.md](docs/plataforma/SEGURANCA.md).
 - Nenhuma conversa é gravada pela LKS. O histórico das IAs fica no `sessionStorage` do visitante, durante a sessão.
 - LKS Estúdio (`#builder`): tela própria em `js/builder.js` e `css/estudio.css`. Conversas, sites e fotos ficam no IndexedDB do aparelho; a memória da IA, no `localStorage` (`js/estudio/memoria.js`). Um site só vai para o Supabase quando a pessoa salva na conta ou publica.
 - Anexos (`api/_lib/anexos.js`): até 3 por mensagem; imagens reduzidas no aparelho, PDF de até 2 MB e 15 páginas, texto de até 12 mil caracteres. O arquivo vai à IA uma vez; depois, só a nota que ela escreveu.

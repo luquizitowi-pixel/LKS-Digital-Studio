@@ -105,7 +105,7 @@ Preço usado: US$ 0,10 por milhão de tokens de entrada e US$ 0,50 por milhão d
 
 Com US$ 5 (cerca de R$ 28), a estimativa é de 400 projetos, e o pior caso calculado é de 125. Mandar fotos e PDFs aumenta o custo.
 
-Proteções: limite diário de US$ 1 por servidor (`LKS_AI_DAILY_USD`), limite de pedidos por visitante e crédito pré-pago. Chamadas interrompidas por demora podem ser cobradas pela Anthropic sem entrar na conta do limite diário.
+Proteções: orçamento por dia e por mês guardado no banco, limite de pedidos por pessoa e crédito pré-pago. Chamada interrompida por demora conta pelo valor máximo.
 
 ## 7. Instalação, chave da IA e publicação
 

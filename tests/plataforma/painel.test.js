@@ -88,6 +88,11 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       assert.equal(r.status, 200, r.body.toString()); assert.equal(r.json.equipe.find((p) => p.email === 'beto@teste.dev').celular_em, null); assert.equal(last().action, 'celular_zerado'); assert.equal(db.sql(`select count(*) from auth.mfa_factors where user_id='${beto.id}'`), '0');
       assert.notEqual((await see(beto, 'projetos')).status, 200); const now = await db.signIn('beto@teste.dev'); assert.equal((await see(now, 'eu')).json.passo, 'cadastrar'); await L.panel(now); assert.notEqual(now.secret, old); assert.equal((await see(now, 'projetos')).status, 200); Object.assign(beto, now);
     });
+    await t('único proprietário sem celular: o comando do guia de segurança devolve o painel', async () => {
+      const [, sql] = /```sql\n([\s\S]+?)```/.exec(require('fs').readFileSync(`${__dirname}/../../docs/plataforma/SEGURANCA.md`, 'utf8')), old = dona.secret;
+      db.sql(sql.replaceAll('SEU-EMAIL', 'dona@teste.dev')); assert.notEqual((await see(dona, 'resumo')).status, 200, 'o acesso antigo cai');
+      const now = await db.signIn('dona@teste.dev'); assert.equal((await see(now, 'eu')).json.passo, 'cadastrar'); await L.panel(now); assert.notEqual(now.secret, old); assert.equal((await see(now, 'resumo')).status, 200); Object.assign(dona, now);
+    });
     await t('quem sai da equipe perde o painel na hora, mesmo com o acesso aberto', async () => {
       assert.equal((await act(dona, 'equipe_mudar', { email: 'beto@teste.dev', papel: null })).status, 200); assert.equal((await see(beto, 'projetos')).code, 'forbidden'); assert.equal(db.sql(`select count(*) from public.lks_panel_sessions where user_id='${beto.id}'`), '0');
     });

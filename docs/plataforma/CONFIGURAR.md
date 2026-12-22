@@ -5,7 +5,7 @@ Sem estes passos, a parte de contas, publicação e pagamento fica desligada e o
 ## 1. Banco (Supabase)
 
 1. Faça uma cópia do banco: **Database > Backups** (ou exporte as tabelas).
-2. Em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`, `006_equipe_avisos.sql`. Cada um roda inteiro ou não faz nada, e pode ser repetido.
+2. Em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`, `006_equipe_avisos.sql`, `007_controle_ia.sql`, `008_painel.sql`, `009_copias.sql`. **A 007 e a 008 precisam estar no banco antes de publicar esta versão do código:** sem a 007 a IA fica parada, e sem a 008 o painel não abre. Cada um roda inteiro ou não faz nada, e pode ser repetido.
 3. Eles contam com as tabelas `lks_projects` e `lks_project_versions`, que já existem no projeto atual. Nenhum apaga tabelas ou linhas.
 4. Em **Authentication > URL Configuration**, preencha o endereço do site e libere `https://SEU-DOMINIO/?conta=senha` e `https://SEU-DOMINIO/?conta=confirmada`.
 5. Em **Authentication**, mantenha a confirmação de e-mail ligada e configure um SMTP próprio: o envio padrão do Supabase é só para testes. Com a Resend (passo 5), use servidor `smtp.resend.com`, porta `465`, usuário `resend` e a chave da Resend como senha.
@@ -66,6 +66,8 @@ O cliente recebe: site no ar, publicação com problema, plano perto de vencer, 
 
 ## 6. Variáveis na Vercel
 
+Na Cloudflare são as mesmas; veja [CLOUDFLARE.md](CLOUDFLARE.md).
+
 **Settings > Environment Variables**. Nunca em arquivos da pasta `js/`.
 
 | Variável | De onde vem |
@@ -93,6 +95,8 @@ Preencha também `js/auth-config.js` com a URL e a chave **pública** (anon). É
 1. Preencha `LKS_OWNER_EMAIL` na Vercel com o seu e-mail.
 2. Crie a conta pelo site com esse mesmo e-mail e confirme pelo link recebido.
 3. Entre em `https://SEU-DOMINIO/admin`. Você vira o proprietário.
+
+4. O painel pede para ligar o código do celular (Google Authenticator ou parecido). É obrigatório para toda a equipe.
 
 Isso só vale enquanto não existe um proprietário. As outras pessoas entram pela seção **Equipe** do painel.
 

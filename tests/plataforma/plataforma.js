@@ -28,8 +28,8 @@ const project = (title = 'Padaria Sol', extra = {}) => ({
 async function start({ env = {} } = {}) {
   const db = await startDb(), hosting = await freePort(), stops = [];
   /* Porta na frente do motor da Cloudflare, para simular queda, lentidão e recusa da hospedagem */
-  const { Miniflare } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
-  const mf = new Miniflare({ modules: true, scriptPath: path.join(ROOT, 'hospedagem/worker.mjs'), modulesRules: [{ type: 'ESModule', include: ['**/*.mjs'] }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: { ADMIN_TOKEN: TOKEN, ADMIN_HOST: '127.0.0.1', USAGE_FLUSH_MS: '300' }, port: 0, host: '127.0.0.1' });
+  const { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
+  const mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(ROOT, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: { ADMIN_TOKEN: TOKEN, ADMIN_HOST: '127.0.0.1', USAGE_FLUSH_MS: '300' }, port: 0, host: '127.0.0.1' }));
   const inner = Number((await mf.ready).port), fault = { on: null, calls: 0, log: [] };
   const front = http.createServer((req, res) => {
     fault.log.push(`${req.method} ${req.url}`);

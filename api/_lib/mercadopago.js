@@ -36,10 +36,11 @@ async function createCheckout(order) {
     statement_descriptor: 'LKS DIGITAL',
   }, order.id);
   const url = data && data.init_point;
-  let host = '';
-  try { host = new URL(url).hostname; } catch (_) { /* resposta sem endereço */ }
+  const test = D.env('MP_API_URL');
+  let host = '', safe = false;
+  try { const u = new URL(url); host = u.hostname; safe = u.protocol === 'https:' || Boolean(test); } catch (_) { /* resposta sem endereço */ }
   /* o cliente só é levado para a página do próprio provedor */
-  if (!data || !data.id || !(/(^|\.)mercadopago\.com(\.br)?$/.test(host) || (D.env('MP_API_URL') && host === new URL(base()).hostname))) throw new D.AppError('payment_down');
+  if (!data || !data.id || !safe || !(/(^|\.)mercadopago\.com(\.br)?$/.test(host) || (test && host === new URL(base()).hostname))) throw new D.AppError('payment_down');
   return { id: String(data.id), url };
 }
 

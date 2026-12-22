@@ -38,6 +38,15 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       await change({}); assert.equal((await L.visit(L.host('padaria-sol'))).status, 404, 'o ensaio não coloca nada no ar'); assert.equal(db.sql('select count(*) from public.lks_deployments'), '0');
       db.sql("delete from public.lks_rate where key like 'pedido:%'"); /* os testes seguintes não herdam as tentativas deste */
     });
+    await t('o cliente só é levado para a página segura do provedor', async () => {
+      const MP = require('../../api/_lib/mercadopago'), { MP_API_URL } = process.env, fetchReal = global.fetch, o = { id: 'o1', project_id: 'p1', kind: 'k', description: 'd', project_title: 't', amount_cents: 4190, expires_at: new Date().toISOString() };
+      const answer = (init_point) => { global.fetch = async () => new Response(JSON.stringify({ id: 'x', init_point }), { status: 201 }); return MP.createCheckout(o); };
+      delete process.env.MP_API_URL;
+      try {
+        assert.equal((await answer('https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=1')).id, 'x');
+        for (const bad of ['http://www.mercadopago.com.br/pagar', 'https://mercadopago.com.br.golpe.com/', 'https://golpemercadopago.com/', 'javascript:alert(1)//mercadopago.com', 'https://mercadopago.com@golpe.com/', '', undefined]) await assert.rejects(answer(bad), (e) => e.code === 'payment_down', String(bad));
+      } finally { global.fetch = fetchReal; process.env.MP_API_URL = MP_API_URL; }
+    });
     await t('pedido: valor do servidor, sem aceitar valor do cliente', async () => {
       const r = await buy(ana, id, 'mensal', { amount: 1, amount_cents: 1, p_prices: { publicacao: { centavos: 1 } } }); assert.equal(r.status, 200, r.body.toString()); order = r.json.order.id;
       assert.equal(r.json.order.amount_cents, 4190); const sent = mp.state.preferences[0].body;

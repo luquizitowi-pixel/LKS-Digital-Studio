@@ -13,7 +13,12 @@
 | Servidor abrir endereço interno (SSRF) | IPs internos bloqueados na hora da conexão, sem seguir redirecionamento | `dominios` |
 | Pedido forjado por outro site (CSRF) | Login no cabeçalho, sem cookies | |
 | Tomada de domínio | TXT exclusivo e conferência diária | `dominios` |
-| Excesso de uso | Limites por conta no banco e trava de gasto da IA | `seguranca`, `banco` |
+| Excesso de uso da API | Limites por conta no banco | `seguranca`, `banco` |
+| Gasto sem limite com a IA | O banco conta por conta, visita, endereço e projeto. Cada chamada reserva o custo máximo antes de sair, com trava contra pedidos simultâneos. Banco fora do ar: a IA para | `ia` |
+| Visitante trocar cabeçalhos para parecer outra pessoa | O endereço só vale quando escrito pela hospedagem (Vercel ou Cloudflare) | `api`, `ia`, `nuvem` |
+| Senha da equipe roubada | O painel exige também o código do celular, conferido no servidor em cada pedido; sair encerra a sessão na hora | `painel` |
+| Cliente levado para um pagamento falso | Só abre endereço `https` do próprio Mercado Pago | `pagamentos` |
+| Perda do banco | Cópia diária cifrada, com prova de restauração. **Precisa ser ligada** ([BACKUP.md](BACKUP.md)) | `backup` |
 | Vazamento de segredo | Segredos só no servidor; registros sem token, e-mail ou conteúdo | `seguranca` |
 
 ## Riscos que continuam
@@ -21,8 +26,20 @@
 - **`SUPABASE_SERVICE_ROLE_KEY`** dá acesso total ao banco. Se vazar, troque na hora.
 - **Sessão no navegador.** O login fica no `localStorage`. A política do site impede scripts de fora, mas um aparelho infectado pode ler.
 - **Conteúdo abusivo.** O bloqueio de formulários reconhece nomes comuns de campos sensíveis, mas não há filtro geral de golpes. A equipe precisa suspender quando receber denúncia.
-- **Verificação em duas etapas** não existe para a equipe. Use senha forte e única.
-- **Cópias de segurança** dependem do plano do Supabase.
+- **Token por até 1 hora.** Depois de sair, a LKS recusa o token na hora. Quem o copiou ainda consegue ler os próprios dados daquela conta direto no Supabase até ele vencer.
+- **Contas falsas.** Quem criar muitas contas pode gastar o orçamento do dia da IA e parar o atendimento até o dia seguinte. O gasto nunca passa do teto. Se acontecer, ligue o Turnstile no login do Supabase.
+- **Cópias de segurança** só existem depois de ligadas.
+
+## O proprietário perdeu o celular
+
+Outro proprietário libera em **Equipe**. Se só existe um, rode no SQL Editor do Supabase, trocando `SEU-EMAIL` nas duas linhas:
+
+```sql
+delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'SEU-EMAIL');
+select public.lks_panel_reset(id, email) from auth.users where email = 'SEU-EMAIL';
+```
+
+Saia e entre de novo no painel: ele pede para cadastrar um celular novo. Quem abre o SQL Editor tem poder total sobre a LKS, então proteja a conta do Supabase com código no celular também.
 
 ## Se algo vazar
 
