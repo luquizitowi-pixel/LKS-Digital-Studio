@@ -38,7 +38,10 @@
 
 ## Testes
 
-Os números finais entram quando a última bateria terminar.
+| Motor | Suítes | Testes |
+|---|---|---|
+| Atual (Node) | 41 de 41 | 1299 passaram, 0 falharam |
+| Cloudflare simulada | 41 de 41 | 1298 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
 
 Mercado Pago, IA, Resend, Pexels e a API da Cloudflare foram **simulados**. Banco, login e motor da hospedagem são os programas de verdade, rodando aqui.
 

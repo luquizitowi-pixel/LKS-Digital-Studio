@@ -36,8 +36,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 39 de 39 | 1216 passaram, 0 falharam |
-| Cloudflare simulada | 39 de 39 | 1215 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
+| Atual (Node) | 41 de 41 | 1299 passaram, 0 falharam |
+| Cloudflare simulada | 41 de 41 | 1298 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
 
 O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, rascunho montado por regras prontas e pedido pelo formulário.
 
