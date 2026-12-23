@@ -209,6 +209,7 @@
 
   /* ---------- Um modelo ---------- */
   function use(model, fresh) {
+    if (LKS.vitrine()) { LKS.equipe.start(model.key); return; } /* a resposta do servidor chegou com a prévia já aberta */
     var project = S.project();
     if (project && !fresh) {
       S.change(function (q) { P.applyLook(q, model.key, false); });

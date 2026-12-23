@@ -111,6 +111,10 @@ with sync_playwright() as pw:
     off = open_page(b, None); off.route('**/api/publicacao?acao=config', lambda r: r.abort()); off.goto(B); off.wait_for_timeout(400)
     check('se a consulta falhar, o site segue como estava', off.evaluate('LKS.vitrine()') is False and off.is_visible('#view-inicio h1'))
 
+    late, held = open_page(b, None), []; late.route('**/api/publicacao?acao=config', lambda r: held.append(r)); late.goto(B); late.evaluate("LKS.catalogo.show('folio')")
+    until(late, "!!document.querySelector('.ct-show')"); late.wait_for_timeout(200); held[0].fulfill(json={'ia': False}); until(late, 'LKS.vitrine()'); late.click('text=Usar este modelo'); until(late, VIEW + " === 'view-ias'")
+    check('resposta atrasada não perde o modelo escolhido', late.evaluate("JSON.parse(localStorage.getItem('lks-equipe')).model") == 'folio')
+
     print('\nMovimento')
     run = "document.querySelector('.eq').getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect.getTiming().iterations === Infinity && a.effect.target.closest('.eq-chain')).length"
     move = open_page(b, False); move.goto(B + '#ias'); until(move, run + ' > 0'); n = move.evaluate(run)
