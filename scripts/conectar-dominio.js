@@ -152,10 +152,12 @@ async function connect({ apply, live, dry, say = console.log }) {
   }
 
   const entry = `/zones/${zone.id}/rulesets/phases/http_request_dynamic_redirect/entrypoint`, current = await cf('GET', entry);
-  if (!current.ok && current.status !== 404) need(current, 'Não deu para ler os desvios.');
+  const blind = current.status === 403; /* chave sem a permissão de desvios: o resto segue, e o teste final confere se o desvio existe */
+  if (!current.ok && current.status !== 404 && !blind) need(current, 'Não deu para ler os desvios.');
   const existing = (current.ok && current.result.rules) || [], wanted = redirects(d, live), others = existing.filter((r) => !wanted.some((w) => w.ref === r.ref));
   const key = (r) => JSON.stringify([r.ref, r.expression, r.enabled, r.action_parameters?.from_value?.target_url?.expression]);
-  await step(wanted.every((w) => existing.some((r) => key(r) === key(w))), 'Desvios para o endereço seguro', async () =>
+  if (blind) say('  confira  Desvios para o endereço seguro: esta chave não enxerga (falta Single Redirect).');
+  else await step(wanted.every((w) => existing.some((r) => key(r) === key(w))), 'Desvios para o endereço seguro', async () =>
     need(await cf('PUT', entry, { rules: [...others.map(({ version, last_updated, ...r }) => r), ...wanted] }), 'Não deu para criar os desvios.'));
 
   if (zone.status !== 'active') {

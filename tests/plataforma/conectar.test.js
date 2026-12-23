@@ -27,7 +27,7 @@ function cloud() {
       if (p === '/zones') { if (!s.registered) return send(400, null, 1049); s.zone = { id: 'zona1', name: body.name, status: 'pending', name_servers: ['ana.ns.cloudflare.com', 'rui.ns.cloudflare.com'] }; return send(200, s.zone); }
       if (p === '/zones/zona1/activation_check') return send(200, {});
       if (p === '/zones/zona1/dns_records') { if (m === 'POST') { s.dns.push(body); return send(200, body); } return send(200, s.dns); }
-      if (p.endsWith('/entrypoint')) { if (m === 'PUT') { s.rules = body.rules; return send(200, body); } return s.rules ? send(200, { rules: s.rules }) : send(404, null, 10003); }
+      if (p.endsWith('/entrypoint')) { if (s.blind) return send(403, null, 10000); if (m === 'PUT') { s.rules = body.rules; return send(200, body); } return s.rules ? send(200, { rules: s.rules }) : send(404, null, 10003); }
       if (p === '/accounts/conta0/d1/database') { if (m === 'POST') { const made = { uuid: '11111111-2222-3333-4444-555555555555', name: body.name }; s.banks.push(made); return send(200, made); } return send(200, s.banks); }
       const script = /\/workers\/scripts\/([\w-]+)\/secrets$/.exec(p);
       if (script) return s.secrets[script[1]] ? send(200, s.secrets[script[1]].map((name) => ({ name }))) : send(404, null, 10007);
@@ -91,6 +91,7 @@ function cloud() {
     console.log('\nRepetir e ir para o ar');
     s.secrets = { 'lks-app-teste': ['LKS_HOSTING_TOKEN', 'LKS_CRON_SECRET', 'CHAT_SIGNING_SECRET', 'SUPABASE_SERVICE_ROLE_KEY'], 'lks-sites-teste': ['ADMIN_TOKEN'] };
     await t('repetir não refaz nada na conta', async () => { reset(); const r = await run(['teste', '--sim', '--ensaio']); assert.equal(r.code, 0, r.out); assert.deepEqual(s.writes, []); assert.match(r.out, /pronto\s+SUPABASE_SERVICE_ROLE_KEY/); });
+    await t('chave sem permissão de desvios: avisa, não tenta gravar e segue', async () => { reset(); s.blind = true; const r = await run(['teste', '--sim', '--ensaio']); s.blind = false; assert.equal(r.code, 0, r.out); assert.match(r.out, /confira\s+Desvios/); assert.match(r.out, /Pacote do site montado/); assert.deepEqual(s.writes, []); });
     await t('registro de outro serviço e desvio do proprietário não são tocados', async () => {
       s.dns.push({ type: 'CNAME', name: `www.${D}`, content: 'outro-servico.com', proxied: false }); s.rules.push({ id: 'r9', ref: 'r9', description: 'do proprietário', expression: 'true', enabled: true, action: 'redirect' }); reset();
       const r = await run(['no-ar', '--sim', '--ensaio']); assert.equal(r.code, 0, r.out);
