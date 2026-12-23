@@ -775,6 +775,7 @@
     chats = [];
     LKS.memoria.forget();
     if (LKS.equipe) LKS.equipe.forget();
+    LKS.conta.forget();
     setText('');
     drawFacts();
     show(blank());

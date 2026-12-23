@@ -4,9 +4,10 @@
 
 O site principal pode ficar no ar antes de a IA ser paga. Quando o servidor não tem a chave da IA (`ANTHROPIC_API_KEY`), `GET /api/publicacao?acao=config` responde `ia: false` e o site entra sozinho no modo vitrine:
 
-- "Criar meu site", a conta e a conversa com as IAs somem. Links antigos para essas áreas levam a "IAs da LKS".
+- "Criar meu site" e a conversa com as IAs somem. Links antigos para essas áreas levam a "IAs da LKS".
 - Os modelos oferecem "Quero este modelo", que abre a equipe com o modelo já escolhido.
 - O rascunho não é enviado a ninguém: fica guardado no aparelho, e a tela avisa que a IA que termina o site ainda não abriu.
+- "Minha conta" fica aberta, com aparência, nome e rascunho. O login aparece como "Abre em breve" até ser ligado.
 - Os textos que falam da IA são trocados pelo que está em `data-vitrine`, no HTML.
 
 Quando a chave é cadastrada e o site publicado de novo, tudo volta sozinho. Não há nada para mudar no código. A última resposta fica guardada no navegador, para a página não piscar.

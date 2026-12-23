@@ -54,10 +54,10 @@
   /* na vitrine, criar o site e a conta ainda não abrem: quem chega por esses links vai para a equipe */
   function onHash() {
     var name = routeFromHash();
-    if (root.classList.contains('vitrine') && (name === 'builder' || name === 'conta')) { location.replace('#ias'); return; }
+    if (root.classList.contains('vitrine') && name === 'builder') { location.replace('#ias'); return; }
     showView(name);
   }
-  LKS.rota = function () { if (root.classList.contains('vitrine') && (current === 'builder' || current === 'conta')) onHash(); };
+  LKS.rota = function () { if (root.classList.contains('vitrine') && current === 'builder') onHash(); };
 
   /* ---------- Menu móvel ---------- */
   var toggle = $('#menu-toggle');

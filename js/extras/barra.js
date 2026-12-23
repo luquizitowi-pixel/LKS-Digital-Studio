@@ -15,7 +15,7 @@
     a.href = '#' + item[0];
     a.setAttribute('aria-label', item[1]);
     a.setAttribute('data-nav', item[0]);
-    if (item[0] === 'contato') a.className = 'so-vitrine'; /* no celular a barra tem cinco lugares: o contato entra quando a conta sai */
+    if (item[0] === 'contato') a.className = 'so-vitrine'; /* no celular a barra tem cinco lugares: o contato entra quando "Criar site" sai */
     a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + item[2] + '"/></svg><span>' + item[1] + '</span>';
     if (location.hash === a.hash || (!location.hash && item[0] === 'inicio')) a.setAttribute('aria-current', 'page');
     nav.appendChild(a);

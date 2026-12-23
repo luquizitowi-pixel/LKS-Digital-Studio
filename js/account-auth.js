@@ -11,24 +11,41 @@
     status.textContent = text;
     status.classList.toggle('auth-error', Boolean(error));
   }
-  let mine = null;
+  let mine = null, noPassword = false, googleOn = false;
+  const google = $('acc-google-row');
   function show(user) {
-    $('lks-account-name').textContent = user ? user.user_metadata?.display_name || user.email || 'Minha conta' : 'Visitante';
+    $('lks-account-name').textContent = user ? user.user_metadata?.display_name || user.email || 'Minha conta' : window.LKS.conta.name() || 'Visitante';
     $('lks-account-detail').textContent = user ? user.email || 'Conta conectada' : 'Usando sem conta, neste aparelho';
     $('lks-account-data').hidden = !user;
     $('lks-account-status').textContent = user && user.email_confirmed_at ? 'Confirmado' : 'Aguardando confirmação';
     logout.hidden = $('lks-auth-everywhere-row').hidden = !user;
     form.hidden = Boolean(user);
+    google.hidden = Boolean(user) || !googleOn;
     ['lks-me-row', 'lks-me-password-row', 'lks-me-close-row'].forEach((id) => { $(id).hidden = !user; });
     $('lks-me-name-field').value = user ? user.user_metadata?.display_name || '' : '';
     mine = user || null;
+    /* por onde a pessoa entra: só aparece com a conta aberta (ou, sem login ligado, como aviso) */
+    const ways = (user && user.app_metadata?.providers) || [];
+    noPassword = Boolean(user) && !ways.includes('email');
+    if (auth.isConfigured()) {
+      $('acc-ways').hidden = !user;
+      $('acc-way-google').textContent = ways.includes('google') ? 'Conectada' : 'Não conectada';
+      $('acc-way-email').textContent = ways.includes('email') ? 'Conectado' : 'Sem senha';
+    }
+    $('lks-me-google').hidden = !noPassword;
+    const old = $('lks-me-old');
+    old.required = !noPassword;
+    old.hidden = old.previousElementSibling.hidden = noPassword;
     document.dispatchEvent(new CustomEvent('lks:conta', { detail: { user: user || null } }));
     $('lks-auth-title').textContent = user ? 'Você está na sua conta' : 'Acesse sua conta LKS';
   }
 
   show(null);
-  if (!auth.isConfigured()) { form.hidden = true; return; }
+  /* sem login ligado, o aviso fica na visão geral e não empurra as opções da conta */
+  if (!auth.isConfigured()) { form.hidden = true; $('acc-geral').append(box); return; }
   $('lks-auth-off').hidden = true;
+  auth.hasGoogle().then((on) => { googleOn = on; google.hidden = !on || Boolean(mine); });
+  $('acc-google').addEventListener('click', (e) => run(e.currentTarget, 'Abrindo o Google...', async () => { await auth.signInWithGoogle(back('google')); return 'Continue na página do Google.'; }));
 
   /* uma ação por vez, com o botão travado enquanto espera */
   async function run(button, waiting, work) {
@@ -118,13 +135,13 @@
   $('lks-me-password').addEventListener('submit', (e) => {
     e.preventDefault();
     const target = e.currentTarget;
-    own(target.querySelector('button'), 'Trocando a senha...', async () => { await auth.changePassword(mine.email, $('lks-me-old').value, $('lks-me-new').value); target.reset(); return 'Senha trocada.'; });
+    own(target.querySelector('button'), 'Trocando a senha...', async () => { if (noPassword) await auth.updatePassword($('lks-me-new').value); else await auth.changePassword(mine.email, $('lks-me-old').value, $('lks-me-new').value); target.reset(); return noPassword ? 'Senha criada.' : 'Senha trocada.'; });
   });
   $('lks-me-close').addEventListener('click', () => {
     const T = window.LKS.tela, box = T.el('dialog', 'st-ask'), ask = T.el('form'), label = T.el('label', '', 'Sua senha'), input = T.el('input'), row = T.el('div'), bad = T.el('p', 'sp-error'), ok = T.el('button', 'btn btn-primary', 'Apagar para sempre');
     input.type = 'password'; input.id = label.htmlFor = 'lks-me-proof'; input.required = true; input.autocomplete = 'current-password'; input.maxLength = 128; bad.setAttribute('role', 'alert');
     row.append(T.button('Cancelar', () => box.close(), 'btn btn-ghost'), ok);
-    ask.append(T.el('p', '', 'Apagar a conta e todos os sites dela? Eles saem do ar na hora, mesmo com plano pago, e não há como recuperar. Se quer dinheiro de volta, peça antes em Publicação, Pagamentos. Para continuar, digite a sua senha.'), label, input, bad, row);
+    ask.append(T.el('p', '', 'Apagar a conta e todos os sites dela? Eles saem do ar na hora, mesmo com plano pago, e não há como recuperar. Se quer dinheiro de volta, peça antes em Publicação, Pagamentos. Para continuar, digite a sua senha.' + (noPassword ? ' Se ainda não tem uma, crie antes em "Trocar a senha".' : '')), label, input, bad, row);
     ask.addEventListener('submit', async (e) => {
       e.preventDefault();
       ok.disabled = true; bad.textContent = 'Apagando...';
@@ -145,7 +162,8 @@
 
   /* Volta dos links enviados por e-mail: /?conta=senha ou /?conta=confirmada, com o resultado depois do # */
   const from = new URLSearchParams(location.search).get('conta');
-  const problem = from && new URLSearchParams(location.hash.slice(1)).get('error_code');
+  const failed = from && new URLSearchParams(location.hash.slice(1) || location.search);
+  const problem = failed && (failed.get('error_code') || failed.get('error'));
   let checked = false;
   async function refresh() {
     if (checked) return;
@@ -156,6 +174,7 @@
       if (!from) return;
       history.replaceState(null, '', `${location.pathname}#conta`);
       window.dispatchEvent(new HashChangeEvent('hashchange'));
+      if (from === 'google') return problem || !session ? message('Não deu certo entrar com o Google. Tente de novo.', true) : message('Você entrou com o Google.');
       if (problem || !session) return message(auth.explain({ code: problem || 'otp_expired' }), true);
       if (from === 'senha') { renew.hidden = false; $('lks-auth-new-password').focus(); message('Escolha a senha nova.'); }
       else {

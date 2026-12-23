@@ -12,6 +12,14 @@ with Plataforma() as P, sync_playwright() as pw:
     fill(pg, 'ana@teste.dev', SENHA); pg.click('#lks-auth-login'); say(pg, 'E-mail ou senha incorretos'); check('não diz se o e-mail tem conta', True)
     pg.click('#lks-auth-register'); pg.fill('#lks-auth-name', 'Ana'); pg.click('#lks-auth-register'); say(pg, 'Conta criada'); check('cadastro entra na conta', pg.inner_text('#lks-account-detail') == 'ana@teste.dev' and pg.inner_text('#lks-account-name') == 'Ana')
     check('o perfil nasce junto', P.cmd('sql', 'select count(*) from public.profiles') == '1')
+    check('mostra por onde a pessoa entra', pg.inner_text('#acc-way-email') == 'Conectado' and pg.inner_text('#acc-way-google') == 'Não conectada' and pg.inner_text('#acc-letter') == 'A')
+    # Google: o botão só existe quando o servidor de login diz que está ligado
+    off = page(b, P); off.evaluate("location.hash='conta'"); off.wait_for_selector('#lks-auth-form:not([hidden])'); off.wait_for_timeout(400); check('sem Google ligado, o botão não aparece', off.is_hidden('#acc-google') and off.is_hidden('#acc-ways'))
+    g = page(b, P); g.context.route('**/auth/v1/settings', lambda r: r.fulfill(json={'external': {'google': True}})); g.context.route('**/auth/v1/authorize**', lambda r: r.fulfill(body='google'))
+    g.goto(P.url + '#conta'); g.reload(); g.wait_for_selector('#acc-google', state='visible'); shot(g, 'conta-google')
+    with g.expect_request('**/auth/v1/authorize**') as went: g.click('#acc-google')
+    check('o botão leva ao Google e pede para voltar à conta', 'provider=google' in went.value.url and 'conta%3Dgoogle' in went.value.url, went.value.url)
+    g.goto(P.url + '?conta=google#error=access_denied&error_code=x'); g.wait_for_selector('#lks-auth-form:not([hidden])'); say(g, 'Não deu certo entrar com o Google'); check('desistir do Google explica', True)
     # sair de todos os aparelhos
     two = page(b, P); login(two, 'ana@teste.dev'); two.click('#acc-tab-seguranca'); check('sair de todos aparece para quem está na conta', two.is_visible('#lks-auth-everywhere')); shot(two, 'conta-seguranca')
     two.click('#lks-auth-everywhere'); two.click('.st-ask .btn-primary'); say(two, 'Você saiu da conta em todos os aparelhos'); check('sair de todos fecha neste aparelho', two.is_visible('#lks-auth-form') and two.is_hidden('#lks-auth-everywhere'))
@@ -27,6 +35,6 @@ with Plataforma() as P, sync_playwright() as pw:
     d.fill('#lks-auth-code', '000000'); d.click('#lks-auth-new button'); say(d, 'Código errado'); d.fill('#lks-auth-code', totp(secret)); d.click('#lks-auth-new button'); say(d, 'Senha nova salva'); check('com o código a senha é trocada', d.is_hidden('#lks-auth-new'))
     expired = page(b, P); expired.goto(P.url + '?conta=senha#error=access_denied&error_code=otp_expired'); expired.wait_for_selector('#lks-auth-form:not([hidden])'); say(expired, 'expirou'); check('link vencido explica', True)
     check('sem rolagem lateral', all(overflow(x) <= 0 for x in (pg, two, d)))
-    bad = [m for x in (pg, two, three, d, expired) for m in x.problems]; check('nenhum erro no navegador', not bad, bad)
+    bad = [m for x in (pg, two, three, d, expired, off, g) for m in x.problems]; check('nenhum erro no navegador', not bad, bad)
     b.close()
 finish()

@@ -93,6 +93,19 @@
     return { user: data.user, session: data.session };
   }
 
+  /* Vai para a página do Google e volta para redirectTo já dentro da conta. */
+  async function signInWithGoogle(redirectTo) {
+    const { error } = await (await getClient()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+    if (error) throw new Error(explain(error));
+  }
+  /* O servidor de login diz se o Google está ligado: o botão só aparece quando funciona. */
+  async function hasGoogle() {
+    try {
+      const r = await fetch(`${config.url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: config.anonKey } });
+      return r.ok && (await r.json()).external?.google === true;
+    } catch (e) { return false; }
+  }
+
   /* everywhere: encerra a conta em todos os aparelhos, inclusive neste */
   async function signOut(everywhere) {
     const { error } = await (await getClient()).auth.signOut({ scope: everywhere === true ? 'global' : 'local' });
@@ -175,7 +188,7 @@
 
   global.LKSAuth = Object.freeze({
     isConfigured: configured,
-    signUp, signIn, signOut, getSession, getUser, requestPasswordReset, updatePassword, changePassword, rename, setSession, explain,
+    signUp, signIn, signInWithGoogle, hasGoogle, signOut, getSession, getUser, requestPasswordReset, updatePassword, changePassword, rename, setSession, explain,
     getState: () => ({ ready: state.ready, error: state.error })
   });
 })(window);

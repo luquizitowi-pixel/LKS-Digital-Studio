@@ -21,6 +21,7 @@ const SUITES = [
   ...['conta_tela', 'projetos_tela', 'admin_tela', 'publicar_tela', 'comercial_tela', 'modelos_tela', 'avancado_tela', 'jornada'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),
   ['movimento', `${PY} tests/movimento_tela.py`, 500],
   ['equipe_tela', `${PY} tests/equipe_tela.py`, 600],
+  ['aparencia', `${PY} tests/aparencia_tela.py`, 700],
   ['botoes', `${PY} tests/botoes.py`, 400, true],
 ].filter(([, cmd]) => require('fs').existsSync(path.join(ROOT, cmd.split(' ')[1])));
 
