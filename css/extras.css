@@ -161,7 +161,7 @@ body.view-ias:has(#composer:focus-within) .lks-bar,body.view-ias:has(#composer:f
 .acc-sec:empty,.acc-sec [hidden]{display:none}
 .form-project{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 16px;border:1px solid var(--line);font-size:.92rem}
 .form-project[hidden]{display:none}
-.lks-ideas+.st-choose{margin-top:18px}
+.lks-ideas+:is(.st-choose,.st-models){margin-top:18px}.st-models{margin-right:8px}.st-models+.st-choose{margin-top:10px}
 
 /* === movimento === */
 /* Só entram em cena com JavaScript; com movimento reduzido, tudo já aparece no lugar. */

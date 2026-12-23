@@ -226,7 +226,7 @@
   }
 
   /* opts.thumb: miniatura só com menu e abertura. opts.detached: site inteiro para exportar.
-     Nenhum dos dois vira o site em tela. opts.page: página aberta. opts.calm: sem repetir as entradas. */
+     opts.demo: amostra com movimento, no catálogo. Nenhum dos três vira o site em tela. opts.page: página aberta. opts.calm: sem repetir as entradas. */
   function render(root, project, opts) {
     var thumb = Boolean(opts && opts.thumb);
     var design = project.design, contact = readContact(project.contact);
@@ -387,7 +387,8 @@
       credits(site);
       var before = opts && opts.page;
       showPage(before > 0 && before < pages.length ? before : 0);
-      if (!opts || !opts.detached) { current = site; root.classList.add('is-main'); if (window.LKS.site.onCss) window.LKS.site.onCss(project.css || ''); reveal(root); rest(root); }
+      if (opts && opts.demo) { reveal(root); rest(root); }
+      else if (!opts || !opts.detached) { current = site; root.classList.add('is-main'); if (window.LKS.site.onCss) window.LKS.site.onCss(project.css || ''); reveal(root); rest(root); }
     }
 
     function heading(section, index) {

@@ -124,7 +124,7 @@
 .site .site-hero{display:grid;align-items:center;padding:clamp(48px,8cqi,110px) var(--side);min-height:min(76cqi,640px)}
 .site-copy{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .site-hero .preview-tagline{margin-bottom:18px;color:var(--mark);font-weight:600;font-size:.98rem;line-height:1.5;max-width:46ch}
-.site-hero h3{font-size:calc(clamp(2.5rem,8.4cqi,6rem)*var(--scale)*var(--size));overflow-wrap:break-word;hyphens:auto}
+.site-hero h3{font-size:calc(clamp(2.5rem,8.4cqi,6rem)*var(--scale)*var(--size));overflow-wrap:break-word;hyphens:auto;hyphenate-limit-chars:12 4 4}
 .site-hero h3.is-long{font-size:calc(clamp(2rem,6cqi,4.3rem)*var(--scale)*var(--size))}
 .site-hero .preview-body{margin-top:22px}
 .site-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px!important}
@@ -427,7 +427,7 @@ a.site-button{display:inline-flex;align-items:center;text-decoration:none}
 /* Tamanho das letras */
 .site.size-small{--size:.86}
 .site.size-large{--size:1.12;font-size:1.12rem}
-.site.size-large h3{overflow-wrap:break-word;hyphens:auto}
+.site.size-large h3{overflow-wrap:break-word;hyphens:auto;hyphenate-limit-chars:12 4 4}
 .site.size-large .preview-body{font-size:clamp(1.16rem,1.8cqi,1.34rem)}
 .site.size-large :is(.site-detail,.site-offers p,.site-contact dt,.site-contact dd,.site-foot,.site-foot small,.site-form label,.site-form input,.site-form textarea,.preview-tagline,.site-tile-text,.site-badges li,.site-credit,.site-ask,.site-faq p){font-size:1.1rem}
 .site.size-large :is(.site-nav button,.site-nav a,.site-nav span,.site-menu summary){font-size:1rem}

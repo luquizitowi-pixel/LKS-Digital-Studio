@@ -107,7 +107,21 @@
       box.append(g);
     });
   }
+  /* Modelos prontos, com desenho animado. A compra só é pedida para publicar. */
+  function drawModelo(p) {
+    var now = P.modelOf(p), box = group('Modelos prontos', now ? 'Este site usa o modelo ' + now.name + '.' : 'Sites com desenho animado na abertura: quinze são gratuitos.');
+    if (now) {
+      var keep = el('label', 'sp-check'), on = el('input');
+      on.type = 'checkbox'; on.checked = p.design.scene; on.dataset.k = 'scene';
+      on.addEventListener('change', function () { change(function (q) { q.design.scene = on.checked; }); note(on.checked ? 'Desenho animado ligado na abertura.' : 'Agora a abertura mostra uma foto.'); });
+      keep.append(on, 'Desenho animado na abertura');
+      box.append(keep);
+    }
+    box.append(button('Ver todos os modelos', function () { LKS.catalogo.open(); }, 'sp-wide'));
+    body.append(box);
+  }
   function drawEstilo(p) {
+    if (LKS.catalogo) drawModelo(p);
     var top = group('', 'Um toque muda cores, letras, formas e composição. Seus textos e fotos ficam.');
     var keep = el('label', 'sp-check'), box = el('input');
     box.type = 'checkbox';

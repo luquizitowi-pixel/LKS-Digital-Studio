@@ -5,6 +5,7 @@ const D = require('./plataforma');
 const H = require('./hospedagem');
 const { build } = require('./montar');
 const { visit } = require('./rede');
+const Models = require('./modelos');
 
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const slugHost = (slug) => `${slug}.${D.env('LKS_SITES_DOMAIN')}`;
@@ -39,7 +40,7 @@ async function online(url, release, index) {
   return `${crypto.createHash('sha256').update(page.body).digest('hex')}.html` === index ? '' : 'CONTEUDO';
 }
 /* Falhas do conteúdo: repetir não resolve, só o cliente mudando o site. */
-const FINAL = new Set(['invalid_project', 'empty_site', 'photos_not_sent', 'asset_missing', 'sensitive_form']);
+const FINAL = new Set(['invalid_project', 'empty_site', 'photos_not_sent', 'asset_missing', 'sensitive_form', 'model_required']);
 const isFinal = (code) => FINAL.has(String(code || '').split(':')[0]);
 
 /** Envia tudo e guarda a lista da publicação. A hospedagem confirma que recebeu cada arquivo, inteiro. */
@@ -60,6 +61,7 @@ async function run(job) {
     return rev;
   };
   try {
+    await Models.need(job.data, (await D.select(`lks_sites?project_id=eq.${job.project_id}&select=owner_id`))[0].owner_id);
     const site = build(job.data);
     await step('publicando');
     const confirmed = await send(job.site, job.release, site), rev = await step('verificando');
@@ -112,9 +114,10 @@ async function reaches(host) {
  * e confere o endereço e a fila. Se algo falhar, o pagamento não é criado e ninguém é cobrado.
  */
 async function rehearse(projectId) {
-  const row = (await D.select(`lks_projects?id=eq.${projectId}&select=project_data,lks_sites(storage_key,slug,live_release)`))[0], site = row.lks_sites;
+  const row = (await D.select(`lks_projects?id=eq.${projectId}&select=project_data,lks_sites(owner_id,storage_key,slug,live_release)`))[0], site = row.lks_sites;
   if (!site.slug) throw new D.AppError('slug_missing');
   if (site.live_release) return; /* já está no ar: renovar não depende de nada disto */
+  await Models.need(row.project_data, site.owner_id);
   const made = build(row.project_data);
   let problem = '';
   try {

@@ -33,5 +33,6 @@
   place.appendChild(box);
   if (!window.LKS.painel) return;
   var style = window.LKS.tela.button('Escolher um estilo visual', window.LKS.painel.choose, 'st-choose', 'i-tune');
+  if (window.LKS.catalogo) place.appendChild(window.LKS.tela.button('Ver modelos prontos com animação', function () { window.LKS.catalogo.open(); }, 'st-models', 'i-image'));
   place.appendChild(style);
 })();

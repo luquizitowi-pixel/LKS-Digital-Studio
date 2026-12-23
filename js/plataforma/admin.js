@@ -10,7 +10,7 @@
     proprietario: 'Proprietário', equipe: 'Equipe', suporte: 'Suporte', retirada: 'Retirada', equipe_mudou: 'Equipe alterada', celular_cadastrado: 'Celular cadastrado', celular_zerado: 'Celular zerado', painel_aberto: 'Painel aberto', painel_codigo: 'Código do painel', acesso_encerrado: 'Acesso encerrado', bloqueado: 'Bloqueado', ia_orcamento: 'Orçamento da IA', ia_desbloqueio: 'IA liberada',
     concluida: 'Concluída', recusada: 'Recusada', reservada: 'Em andamento', sem_resposta: 'Sem resposta', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
   var ROLES = { proprietario: 'Proprietário: faz tudo, inclusive mudar a equipe', equipe: 'Equipe: cuida dos sites e vê os pagamentos', suporte: 'Suporte: atende clientes, sem ver valores totais nem tirar sites do ar' };
-  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', assinaturas: 'Assinaturas', devolucoes: 'Devoluções', precos: 'Preços', publicacoes: 'Publicações', dominios: 'Domínios', ia: 'IA', eventos: 'Eventos', equipe: 'Equipe', acessos: 'Acessos' };
+  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', assinaturas: 'Assinaturas', devolucoes: 'Devoluções', modelos: 'Modelos', precos: 'Preços', publicacoes: 'Publicações', dominios: 'Domínios', ia: 'IA', eventos: 'Eventos', equipe: 'Equipe', acessos: 'Acessos' };
   var FILTERS = { projetos: { '': 'Todos', no_ar: 'No ar', fora: 'Fora do ar', pagamento: 'Aguardando pagamento', vencidos: 'Inadimplentes', cancelados: 'Cancelados pelo cliente', falha: 'Com falha', suspensos: 'Suspensos', registrar: 'Domínio para registrar', excluidos: 'Excluídos' },
     pagamentos: { '': 'Todos', aprovado: 'Aprovados', pendente: 'Pendentes', recusado: 'Recusados', estornado: 'Estornados', contestado: 'Contestados' }, publicacoes: { '': 'Todas', falhou: 'Falharam', na_fila: 'Na fila', publicada: 'Publicadas' },
     assinaturas: { '': 'Ligadas', recusadas: 'Com cartão recusado', pausadas: 'Pausadas', pendentes: 'Não concluídas pelo cliente', canceladas: 'Canceladas' }, devolucoes: { '': 'Esperando resposta', devolvido: 'Devolvidas', recusado: 'Recusadas' } };
@@ -248,6 +248,12 @@
     return [el('h2', '', 'Preços'), figures([['1º pagamento, plano mensal', money(d.publicacao + d.mes)], ['Renovação mensal', money(d.mes)], ['1º pagamento, com domínio', money(d.publicacao + d.ano)], ['Renovação anual', money(d.ano)]]), form,
       el('p', 'ad-note', 'O valor novo aparece no site e na conversa da IA em até 1 minuto. Quem já ligou a renovação automática continua pagando o valor que aceitou.' + (d.mudou_em ? ' Última mudança em ' + when(d.mudou_em) + '.' : ''))];
   }
+  function models(d) {
+    return [el('h2', '', 'Modelos vendidos'), d.fechado ? el('p', 'ad-note', 'A venda de modelos ainda não abriu: falta aplicar a migração 011 no banco.') : figures([['Vendas', number(d.vendidos)], ['Recebido, sem a taxa do Mercado Pago descontada', money(d.recebido_centavos)]]),
+      el('p', 'ad-note', 'Compra única por conta. Para devolver, abra o pagamento pelo número no site do Mercado Pago: o modelo sai da conta da pessoa sozinho.'),
+      el('h3', '', 'Para conferir à mão'), table(d.conferir, [['Data', function (x) { return when(x.at); }], ['Motivo', function (x) { return name(x.result); }], ['Modelo', function (x) { return x.modelo; }], ['Valor', function (x) { return money(x.centavos); }], ['Nº no Mercado Pago', function (x) { return x.pagamento; }]], 'Nada para conferir.'),
+      el('h3', '', 'Últimos pedidos'), table(d.pedidos, [['Data', function (x) { return when(x.created_at); }], ['Cliente', function (x) { return x.email || 'Conta apagada'; }], ['Modelo', function (x) { return x.model_name; }], ['Valor', function (x) { return money(x.amount_cents); }], ['Situação', function (x) { return badge(x.status); }], ['Nº no Mercado Pago', function (x) { return x.payment_id || ''; }]], 'Nenhum modelo vendido ainda.')];
+  }
   function giveBack(p, done) {
     return T.button('Devolver ' + money(p.amount_cents), async function () {
       var why = await reason('Devolver ' + money(p.amount_cents) + ' ao cliente pelo Mercado Pago? Não dá para desfazer. O período pago por este valor sai do site, e a renovação automática é desligada.', 'Devolver');
@@ -379,7 +385,7 @@
     try {
       var data = await api('GET', kind === 'projeto' ? { acao: 'projeto', id: raw.split('/')[1] || '' } : Object.assign({ acao: kind }, Object.fromEntries(query)));
       if (mine !== turn) return;
-      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'ia' ? ai(data) : kind === 'precos' ? prices(data) : kind === 'acessos' ? access(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
+      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'ia' ? ai(data) : kind === 'precos' ? prices(data) : kind === 'modelos' ? models(data) : kind === 'acessos' ? access(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
       tell('');
     } catch (e) { if (mine === turn) { render([]); tell(e.message, true); } }
   }

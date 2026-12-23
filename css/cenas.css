@@ -77,9 +77,9 @@
 .st-composer:focus-within::before{opacity:1}
 .st-send{transition:transform .35s cubic-bezier(.3,1.6,.5,1),background-color .3s}
 .st-send:not(:disabled){transform:scale(1.08)}.st-send:not(:disabled):active{transform:scale(.94)}
-.st-hello .lks-ideas button,.st-choose{transition:transform .3s cubic-bezier(.3,1.5,.5,1),background-color .25s,border-color .25s,color .25s}
-@media (hover:hover){.st-hello .lks-ideas button:hover,.st-choose:hover{transform:translateY(-3px)}}
-.st-hello .lks-ideas button:active,.st-choose:active{transform:scale(.95)}
+.st-hello .lks-ideas button,:is(.st-choose,.st-models){transition:transform .3s cubic-bezier(.3,1.5,.5,1),background-color .25s,border-color .25s,color .25s}
+@media (hover:hover){.st-hello .lks-ideas button:hover,:is(.st-choose,.st-models):hover{transform:translateY(-3px)}}
+.st-hello .lks-ideas button:active,:is(.st-choose,.st-models):active{transform:scale(.95)}
 
 @property --turn{syntax:"<angle>";inherits:true;initial-value:0deg}
 @keyframes cn-turn{to{--turn:360deg}}
