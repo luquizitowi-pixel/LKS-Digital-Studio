@@ -35,6 +35,7 @@ Os últimos quatro usam `pip install playwright`.
 | `publicacao` | Fila, falhas, retomada, fotos e endereço |
 | `pagamentos` | Ensaio antes de cobrar, pedido, assinatura, duplicidade, estorno e vencimento |
 | `comercial`, `comercial_tela` | Preços pelo painel, renovação automática, cancelamento, devolução, arquivos do site e fim da conta |
+| `movimento` | Animações do site da LKS: entradas, demonstração da página inicial, pausa e opção de menos movimento |
 | `avancado_tela` | Modo avançado: ver e mudar o código, recusas, desfazer e as 20 versões |
 | `dominios` | Posse, certificado, tomada, abandono, SSRF e consumo |
 | `seguranca` | Varre todas as tabelas, funções e ações do painel; custos e segredos |

@@ -17,6 +17,7 @@ const SUITES = [
   ['hospedagem', 'node tests/plataforma/hospedagem.test.mjs'], ['montar', `${PY} tests/plataforma/montar.test.py`],
   ['construtor', `${PY} tests/e2e_construtor.py`, 100], ['estudio', `${PY} tests/e2e_estudio.py`, 200], ['e2e', `${PY} tests/e2e.py`, 300],
   ...['conta_tela', 'projetos_tela', 'admin_tela', 'publicar_tela', 'comercial_tela', 'avancado_tela', 'jornada'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),
+  ['movimento', `${PY} tests/movimento_tela.py`, 500],
   ['botoes', `${PY} tests/botoes.py`, 400, true],
 ].filter(([, cmd]) => require('fs').existsSync(path.join(ROOT, cmd.split(' ')[1])));
 
