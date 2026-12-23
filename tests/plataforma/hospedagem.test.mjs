@@ -1,4 +1,4 @@
-/** Contrato da hospedagem, igual no motor real da Cloudflare (workerd + R2) e no servidor local de Node. */
+/** Contrato da hospedagem, igual no motor real da Cloudflare (workerd com o banco D1, que é o que vai ao ar, e com R2) e no servidor local de Node. */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ function call(port, host, method, url, { body, token, headers } = {}) {
     const data = body === undefined ? null : Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
     const req = http.request({ agent: false, host: '127.0.0.1', port, method, path: url, headers: { Host: `${host}:${port}`, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(data ? { 'Content-Length': data.length } : {}), ...headers } }, (res) => {
       const parts = [];
-      res.on('data', (c) => parts.push(c)).on('end', () => { const text = Buffer.concat(parts).toString(); let j = null; try { j = JSON.parse(text); } catch { /* página */ } resolve({ status: res.statusCode, headers: res.headers, text, json: j }); });
+      res.on('data', (c) => parts.push(c)).on('end', () => { const text = Buffer.concat(parts).toString(); let j = null; try { j = JSON.parse(text); } catch { /* página */ } resolve({ status: res.statusCode, headers: res.headers, raw: Buffer.concat(parts), text, json: j }); });
     });
     req.on('error', reject);
     req.end(data);
@@ -128,10 +128,39 @@ async function suite(name, port) {
     assert.equal((await admin('GET', `site/${A}/release/${one.id}`)).status, 200);
     assert.equal((await admin('GET', `site/${A}/release/${two.id}`)).status, 404);
   });
+  await t('publicação inteira em um pedido: tudo conferido ou nada confirmado', async () => {
+    const page = Buffer.from('<p>lote</p>'), css = Buffer.from('i{}'), photo = Buffer.alloc(2.5e6, 7), name = `${sha(photo)}.png`, id = uuid();
+    const lote = (list, ...data) => { const head = Buffer.from(JSON.stringify(list)), size = Buffer.alloc(4); size.writeUInt32BE(head.length); return call(port, ADMIN, 'PUT', `/_lks/site/${B}/release/${id}`, { token: TOKEN, body: Buffer.concat([size, head, ...data]), headers: { 'Content-Type': 'application/x-lks-lote' } }); };
+    const index = `${sha(page)}.html`, style = `${sha(css)}.css`, files = [[index, page.length], [style, css.length]];
+    const lost = await lote({ index, files, assets: [name] }, page, css); assert.equal(lost.status, 404); assert.equal(lost.json.error, 'asset_missing');
+    assert.equal((await admin('GET', `site/${B}/release/${id}`)).status, 404);
+    assert.equal((await admin('PUT', `asset/${B}/${name}`, photo)).status, 200);
+    assert.equal((await lote({ index, files, assets: [] }, page, Buffer.from('i{ }'))).status, 400);
+    assert.equal((await lote({ index, files, assets: [] }, page, Buffer.from('j{}'))).status, 422);
+    assert.equal((await lote({ index: style, files, assets: [] }, page, css)).status, 400);
+    assert.equal((await lote({ index, files: [['../x.html', 3]], assets: [] }, css)).status, 400);
+    const good = await lote({ index, files, assets: [name] }, page, css); assert.equal(good.status, 200, good.text); assert.equal(good.json.files, 3); assert.equal(good.json.bytes, page.length + css.length + photo.length);
+    await admin('PUT', 'host/lote.localhost', { state: 'live', site: B, release: id, rev: 1 });
+    assert.equal((await call(port, 'lote.localhost', 'GET', '/')).text, '<p>lote</p>');
+    /* arquivo maior do que uma linha do banco: volta inteiro */
+    const whole = await call(port, 'lote.localhost', 'GET', `/a/${name}`); assert.equal(whole.headers['content-length'], String(photo.length)); assert.equal(sha(whole.raw), sha(photo));
+    /* foto de produto da loja: fora da publicação, mas não é apagada pela limpeza */
+    await admin('POST', `site/${B}/clean`, { keep: [], files: [name], graceMs: 0 }); assert.equal((await call(port, 'lote.localhost', 'GET', `/a/${name}`)).status, 200);
+  });
+  await t('domínio sem www leva ao www, só quando existe site nele', async () => {
+    const other = await release(B, '<p>dominio</p>', 'b{}');
+    await admin('PUT', 'host/www.cliente.localhost', { state: 'live', site: B, release: other.id, rev: 1 });
+    const r = await call(port, 'cliente.localhost', 'GET', '/x?y=1'); assert.equal(r.status, 301); assert.match(r.headers.location, /^http:\/\/www\.cliente\.localhost:\d+\/x\?y=1$/);
+    assert.equal((await call(port, 'ninguem.localhost', 'GET', '/')).status, 404);
+  });
+  await t('loja: só os três caminhos existem, e só em site no ar', async () => {
+    for (const [method, url] of [['GET', '/loja/outra'], ['POST', '/loja/vitrine'], ['DELETE', '/loja/pedido']]) assert.equal((await call(port, 'www.cliente.localhost', method, url)).status, 404, url);
+    assert.equal((await call(port, 'nada.localhost', 'GET', '/loja/vitrine')).status, 404); assert.equal((await call(port, 'www.cliente.localhost', 'GET', '/loja/vitrine')).status, 503);
+  });
   await t('mede acessos e bytes por site', async () => {
     await wait(600);
     const day = new Date().toISOString().slice(0, 10), r = await admin('GET', `usage/${day}`);
-    assert(r.json.sites[A].requests >= 5, r.text); assert(r.json.sites[A].bytes > 50); assert(!r.json.sites[B]);
+    assert(r.json.sites[A].requests >= 5, r.text); assert(r.json.sites[A].bytes > 50); 
     assert((await admin('GET', `site/${A}/storage`)).json.bytes > 0);
   });
   await t('desligar libera o endereço e apagar remove tudo do site', async () => {
@@ -150,18 +179,32 @@ const env = { ADMIN_TOKEN: TOKEN, ADMIN_HOST: ADMIN, USAGE_FLUSH_MS: '300' }, jo
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-hosp-'));
 const local = await start({ port: 0, folder, env });
 jobs.push(suite('Node', local.address().port));
-let mf = null;
+const engines = [];
 try {
   const { Miniflare, convertV4MiniflareOptions } = createRequire(path.join(root, 'hospedagem/'))('miniflare');
-  mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(root, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: env, port: 0 }));
-  jobs.push(suite('Cloudflare', Number((await mf.ready).port)));
+  const engine = async (name, files, extra = {}) => {
+    const mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(root, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', bindings: { ...env, ...extra }, port: 0, ...files }));
+    engines.push(mf);
+    return [name, Number((await mf.ready).port)];
+  };
+  jobs.push(suite(...await engine('Cloudflare com D1', { d1Databases: ['BANCO'] })), suite(...await engine('Cloudflare com R2', { r2Buckets: ['BUCKET'] })));
+  const [, small] = await engine('cheio', { d1Databases: ['BANCO'] }, { MAX_TOTAL: '120000' });
+  jobs.push((async () => {
+    const put = (name, data) => call(small, ADMIN, 'PUT', `/_lks/asset/${uuid()}/${name}`, { token: TOKEN, body: data }), big = Buffer.alloc(90000, 1);
+    try {
+      assert.equal((await put(`${sha(big)}.png`, big)).status, 200);
+      const r = await put(`${sha(big)}.png`, big); assert.equal(r.status, 409); assert.equal(r.json.error, 'storage_full');
+      const h = (await call(small, ADMIN, 'GET', '/_lks/health', { token: TOKEN })).json; assert(h.used > 90000 && h.max === 120000, JSON.stringify(h));
+      passed++; console.log('  ok   Cloudflare com D1: banco cheio recusa arquivo novo com aviso, sem mexer no que existe');
+    } catch (e) { failed++; console.log(`  FALHA banco cheio: ${e.message}`); }
+  })());
 } catch (e) {
   if (e.code !== 'MODULE_NOT_FOUND') throw e; /* erro de configuração não vira "pulado" */
   console.log('  PULADO Cloudflare: rode "npm install" na pasta hospedagem (não funciona no Android).');
 }
 await Promise.all(jobs);
-await mf?.dispose();
+await Promise.all(engines.map((e) => e.dispose()));
 local.close();
 fs.rmSync(folder, { recursive: true, force: true });
-console.log(`${passed} passaram, ${failed} falharam${mf ? '' : ' (sem o motor da Cloudflare)'}`);
+console.log(`${passed} passaram, ${failed} falharam${engines.length ? '' : ' (sem o motor da Cloudflare)'}`);
 process.exit(failed ? 1 : 0);

@@ -8,7 +8,7 @@
  *   node scripts/conectar-dominio.js testar [no-ar]   abre os endereços reais e confere
  *
  * Pode ser repetido: cada passo confere antes e só faz o que falta. Nunca apaga nem troca um registro que não criou,
- * nunca contrata plano e nunca mostra uma chave. O token vem de CLOUDFLARE_API_TOKEN (ou do segredo de rede do ambiente).
+ * nunca contrata plano, só usa o que é grátis sem cartão, e nunca mostra uma chave. O token vem de CLOUDFLARE_API_TOKEN (ou do segredo de rede do ambiente).
  * --ensaio: usa a Cloudflare indicada em LKS_CF_API_URL e monta os pacotes sem publicar (testes).
  */
 const crypto = require('crypto');
@@ -19,7 +19,7 @@ const { isPublicKey } = require('./preparar-cloudflare');
 
 const ROOT = path.join(__dirname, '..');
 const settings = () => ({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'nuvem/ligar.json'), 'utf8')), ...(process.env.LKS_LIGAR_CONFIG ? JSON.parse(process.env.LKS_LIGAR_CONFIG) : {}) });
-const APP = 'lks-app', SITES = 'lks-sites', BUCKET = 'lks-sites', NOTE = 'LKS: criado pelo conector';
+const APP = 'lks-app', SITES = 'lks-sites', BANK = 'lks-sites', NOTE = 'LKS: criado pelo conector';
 
 /** Chaves que só o proprietário tem. Ele preenche no painel da Cloudflare; aqui só se confere se o nome existe. */
 const OWNER_KEYS = [
@@ -27,7 +27,7 @@ const OWNER_KEYS = [
   ['LKS_OWNER_EMAIL', 'seu e-mail de acesso, que abre o painel', true],
   ['MP_ACCESS_TOKEN', 'Mercado Pago (pagamentos)', true],
   ['MP_WEBHOOK_SECRET', 'Mercado Pago (aviso de pagamento)', true],
-  ['LKS_CF_API_TOKEN', 'Cloudflare (domínio próprio dos clientes)', false],
+  ['LKS_CF_API_TOKEN', 'Cloudflare (domínio próprio dos clientes: Zone, DNS e Workers Routes, Edit)', false],
   ['FORMSPREE_FORM_ID', 'formulário de contato', false],
   ['RESEND_API_KEY', 'Resend (e-mails de aviso)', false],
   ['LKS_EMAIL_FROM', 'Resend (remetente)', false],
@@ -53,7 +53,7 @@ function client() {
 const need = (r, what) => { if (!r.ok) throw new Stop(`${what} A Cloudflare respondeu ${r.status}${r.code ? ` (código ${r.code})` : ''}.`); return r.result; };
 
 /** Os registros da fase. O proxy recebe tudo; 100:: é o endereço "vazio" usado quando quem atende é um Worker. */
-const names = (domain, live) => [`*.${domain}`, `hospedagem.${domain}`, `dominios.${domain}`, `teste.${domain}`, ...(live ? [`www.${domain}`, domain] : [])];
+const names = (domain, live) => [`*.${domain}`, `hospedagem.${domain}`, `teste.${domain}`, ...(live ? [`www.${domain}`, domain] : [])];
 
 function redirects(domain, live) {
   const own = [`teste.${domain}`, ...(live ? [`www.${domain}`] : [])].map((h) => `http.host eq "${h}"`).join(' or ');
@@ -65,7 +65,7 @@ function redirects(domain, live) {
 }
 
 /** As configurações que vão para o ar: as mesmas dos wrangler.toml, com o domínio, a fase e os valores que não são segredo. */
-function configs(cfg, live, zoneId) {
+function configs(cfg, live, { account, bank }) {
   const d = cfg.dominio, site = `https://${live ? 'www' : 'teste'}.${d}`;
   const vars = (o) => `[vars]\n${Object.entries(o).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join('\n')}\n`;
   const swap = (text, from, to) => { if (text.split(from).length !== 2) throw new Stop(`O arquivo de configuração mudou e não tem mais "${from.split('\n')[0]}" uma única vez.`); return text.replace(from, () => to); };
@@ -75,9 +75,12 @@ function configs(cfg, live, zoneId) {
   sites = swap(sites, 'zone_name = "lksdigital.com.br"', `zone_name = "${d}"`);
   sites = swap(sites, 'ADMIN_HOST = "hospedagem.lksdigital.com.br"', `ADMIN_HOST = "hospedagem.${d}"`);
   sites = swap(sites, 'LKS_URL = "https://www.lksdigital.com.br"', 'LKS_URL = ""'); /* o lks-app tem relógio próprio */
+  sites = swap(sites, '[triggers]\ncrons = ["* * * * *"]\n', '');
+  sites = swap(sites, 'LKS_API = "https://www.lksdigital.com.br"', `LKS_API = "${site}"`);
+  sites = swap(sites, 'database_id = "NUMERO-DO-BANCO"', `database_id = "${bank}"`);
   return {
     /* keep_vars: o que o proprietário preencher no painel nunca é apagado por uma publicação */
-    app: `keep_vars = true\n${app}\n${vars({ LKS_PUBLIC_URL: site, ALLOWED_ORIGINS: live ? `${site},https://teste.${d}` : site, LKS_HOSTING_URL: `https://hospedagem.${d}`, LKS_SITES_DOMAIN: d, LKS_CF_ZONE_ID: zoneId, SUPABASE_URL: cfg.loginUrl, SUPABASE_ANON_KEY: cfg.loginChavePublica })}`,
+    app: `keep_vars = true\n${app}\n${vars({ LKS_PUBLIC_URL: site, ALLOWED_ORIGINS: live ? `${site},https://teste.${d}` : site, LKS_HOSTING_URL: `https://hospedagem.${d}`, LKS_SITES_DOMAIN: d, LKS_CF_ACCOUNT_ID: account, SUPABASE_URL: cfg.loginUrl, SUPABASE_ANON_KEY: cfg.loginChavePublica })}`,
     sites: `keep_vars = true\n${sites}`,
   };
 }
@@ -96,7 +99,7 @@ function wrangler(folder, text, secrets, cfg, dry) {
     if (run.status === 0) return;
     let out = `${run.stdout || ''}\n${run.stderr || ''}`;
     for (const v of Object.values(secrets || {})) out = out.split(v).join('[chave]');
-    if (/free plan|paid plan|limits are not supported/i.test(out)) throw new Stop('A Cloudflare pediu o plano Workers Paid (US$ 5 por mês). Quem contrata é o proprietário, no painel. Depois é só rodar de novo.');
+    if (/free plan|paid plan|limits are not supported/i.test(out)) throw new Stop('A Cloudflare pediu um plano pago. A LKS foi feita para caber no grátis: nada foi contratado e nada deve ser. Veja qual configuração pediu isso.');
     throw new Stop(`A publicação de ${folder} falhou:\n${out.split('\n').filter((l) => /error|✘/i.test(l)).slice(0, 6).join('\n')}`);
   } finally { fs.rmSync(file, { force: true }); fs.rmSync(keys, { force: true }); }
 }
@@ -145,14 +148,9 @@ async function connect({ apply, live, dry, say = console.log }) {
   }
   done('O registro.br já aponta para a Cloudflare');
 
-  const buckets = await cf('GET', `/accounts/${account}/r2/buckets?per_page=1000`);
-  if (!buckets.ok) { lack('Ativar o R2 no painel da Cloudflare (grátis até 10 GB, mas pede um cartão). Sem ele não há onde guardar os sites.'); return { missing, stage: 'sem_r2' }; }
-  await step(buckets.result.buckets.some((b) => b.name === BUCKET), 'Armazenamento dos sites', async () => need(await cf('POST', `/accounts/${account}/r2/buckets`, { name: BUCKET }), 'Não deu para criar o armazenamento.'));
-
-  const origin = await cf('GET', `/zones/${zone.id}/custom_hostnames/fallback_origin`);
-  if (origin.ok && origin.result?.origin === `dominios.${d}`) done('Domínio próprio dos clientes');
-  else if (!apply) lack('Domínio próprio dos clientes');
-  else (await cf('PUT', `/zones/${zone.id}/custom_hostnames/fallback_origin`, { origin: `dominios.${d}` })).ok ? did('Domínio próprio dos clientes') : lack('Ativar Custom Hostnames no painel da Cloudflare (grátis até 100 domínios). Até lá, o plano com domínio próprio fica escondido.');
+  const banks = need(await cf('GET', `/accounts/${account}/d1/database?name=${BANK}&per_page=100`), 'Não deu para ler os bancos de arquivos.');
+  let bank = banks.find((x) => x.name === BANK);
+  await step(bank, 'Armazenamento dos sites (D1, grátis até 500 MB)', async () => { bank = need(await cf('POST', `/accounts/${account}/d1/database`, { name: BANK }), 'Não deu para criar o armazenamento.'); });
 
   const secretsOf = async (script) => { const r = await cf('GET', `/accounts/${account}/workers/scripts/${script}/secrets`); if (!r.ok && r.status !== 404) need(r, 'Não deu para ler os nomes das chaves.'); return { exists: r.ok, names: new Set((r.ok ? r.result : []).map((s) => s.name)) }; };
   const app = await secretsOf(APP), sites = await secretsOf(SITES);
@@ -163,7 +161,7 @@ async function connect({ apply, live, dry, say = console.log }) {
   if (!app.names.has('LKS_CRON_SECRET')) forApp.LKS_CRON_SECRET = random();
   if (!app.names.has('CHAT_SIGNING_SECRET')) forApp.CHAT_SIGNING_SECRET = random();
   if (apply) {
-    const text = configs(cfg, live, zone.id), some = (o) => (Object.keys(o).length ? o : null);
+    const text = configs(cfg, live, { account, bank: bank.uuid }), some = (o) => (Object.keys(o).length ? o : null);
     wrangler('hospedagem', text.sites, some(forSites), cfg, dry); did(dry ? 'Pacote da hospedagem montado (ensaio: nada foi publicado)' : 'Hospedagem dos clientes publicada');
     wrangler('nuvem', text.app, some(forApp), cfg, dry); did(dry ? 'Pacote do site montado (ensaio: nada foi publicado)' : `Site da LKS publicado em ${live ? 'www' : 'teste'}.${d}`);
   } else {

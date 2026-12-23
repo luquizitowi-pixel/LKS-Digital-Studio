@@ -75,7 +75,7 @@ export function start({ port, folder, env = {} }) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.argv[2]) || 8787, folder = path.resolve(process.argv[3] || '.hospedagem-local');
   if (!process.env.LKS_HOSTING_TOKEN) { console.error('Defina LKS_HOSTING_TOKEN no .env.local.'); process.exit(1); }
-  const env = { ADMIN_TOKEN: process.env.LKS_HOSTING_TOKEN, CRON_SECRET: process.env.LKS_CRON_SECRET, LKS_URL: process.env.LKS_PUBLIC_URL };
+  const env = { ADMIN_TOKEN: process.env.LKS_HOSTING_TOKEN, CRON_SECRET: process.env.LKS_CRON_SECRET, LKS_URL: process.env.LKS_PUBLIC_URL, LKS_API: process.env.LKS_PUBLIC_URL };
   await start({ port, folder, env });
   setInterval(() => worker.scheduled({}, env).catch((e) => console.error('fila', e.message)), 60000);
   console.log(`Hospedagem local em http://127.0.0.1:${port}`);

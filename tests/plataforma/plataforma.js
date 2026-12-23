@@ -26,10 +26,10 @@ const project = (title = 'Padaria Sol', extra = {}) => ({
 });
 
 async function start({ env = {} } = {}) {
-  const github = await rede.startGithub(), db = await startDb({ github: github.url }), hosting = await freePort(), stops = [github.stop];
+  const port = await freePort(), github = await rede.startGithub(), db = await startDb({ github: github.url }), hosting = await freePort(), stops = [github.stop];
   /* Porta na frente do motor da Cloudflare, para simular queda, lentidão e recusa da hospedagem */
   const { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
-  const mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(ROOT, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: { ADMIN_TOKEN: TOKEN, ADMIN_HOST: '127.0.0.1', USAGE_FLUSH_MS: '300' }, port: 0, host: '127.0.0.1' }));
+  const mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(ROOT, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', d1Databases: ['BANCO'], bindings: { ADMIN_TOKEN: TOKEN, BACKUP_TOKEN: 'chave-que-so-le', ADMIN_HOST: '127.0.0.1', USAGE_FLUSH_MS: '300', LKS_API: `http://127.0.0.1:${port}` }, port: 0, host: '127.0.0.1' }));
   const inner = Number((await mf.ready).port), fault = { on: null, calls: 0, log: [] };
   const front = http.createServer((req, res) => {
     fault.log.push(`${req.method} ${req.url}`);
@@ -42,13 +42,12 @@ async function start({ env = {} } = {}) {
   });
   await new Promise((r) => { front.listen(hosting, '127.0.0.1', r); });
   stops.push(async () => { front.closeAllConnections(); front.close(); await mf.dispose(); });
-  const mp = await mercado.start(), dns = await rede.startDns(), cf = await rede.startCertificates(), mail = await rede.startEmail();
+  const mp = await mercado.start(), dns = await rede.startDns(), cf = await rede.startCertificates(dns), mail = await rede.startEmail();
   stops.push(mp.stop, dns.stop, cf.stop, mail.stop);
-  const port = await freePort();
   Object.assign(process.env, {
     SUPABASE_URL: db.url, SUPABASE_ANON_KEY: db.anon, SUPABASE_SERVICE_ROLE_KEY: db.service, LKS_HOSTING_URL: `http://127.0.0.1:${hosting}`, LKS_HOSTING_TOKEN: TOKEN,
     LKS_SITES_DOMAIN: DOMAIN, LKS_SITES_URL: `http://{host}:${hosting}`, LKS_SITES_RESOLVE: '127.0.0.1', LKS_CRON_SECRET: CRON, LKS_PUBLIC_URL: `http://localhost:${port}`, LKS_CHECK_MS: '9000',
-    MP_API_URL: mp.url, MP_ACCESS_TOKEN: mp.TOKEN, MP_WEBHOOK_SECRET: mp.SECRET, LKS_DNS_SERVER: dns.address, LKS_CF_API_URL: cf.url, LKS_CF_API_TOKEN: cf.TOKEN, LKS_CF_ZONE_ID: cf.ZONE,
+    MP_API_URL: mp.url, MP_ACCESS_TOKEN: mp.TOKEN, MP_WEBHOOK_SECRET: mp.SECRET, LKS_DNS_SERVER: dns.address, LKS_CF_API_URL: cf.url, LKS_CF_API_TOKEN: cf.TOKEN, LKS_CF_ACCOUNT_ID: cf.ACCOUNT,
     RESEND_API_URL: mail.url, RESEND_API_KEY: mail.TOKEN, LKS_EMAIL_FROM: 'LKS Digital Studio <avisos@lks.teste>', ...env,
   });
   const server = await require('../../scripts/dev-server').start(port);
@@ -86,8 +85,8 @@ async function start({ env = {} } = {}) {
     /* Atalho só dos testes do motor: marca o plano como pago direto no banco */
     pay: (id, plan = 'mensal') => db.sql(`update public.lks_sites set status = case when status in ('nao_publicado','aguardando_pagamento') then 'pago' else status end, plan='${plan}', setup_paid_at=now(), paid_until=now()+interval '1 month' where project_id='${id}'`),
     site: (id) => db.one(`select * from public.lks_sites where project_id='${id}'`),
-    /* Registros de DNS de um domínio, como o cliente faria no provedor dele */
-    point: (d, { txt = true, cname = true } = {}) => { const [t, c] = d.records; if (txt) dns.zone[t.name] = { TXT: [t.value] }; if (cname) dns.zone[c.name] = { CNAME: [c.value] }; },
+    /* O dono troca os servidores DNS no serviço de registro. on = false: volta para os de lá. */
+    point: (root, on = true) => { dns.zone[root] = { ...dns.zone[root], NS: on ? cf.NS : ['a.auto.dns.br', 'b.auto.dns.br'] }; },
     async stop() { for (const s of stops.reverse()) await s(); await db.stop(); },
   };
 }

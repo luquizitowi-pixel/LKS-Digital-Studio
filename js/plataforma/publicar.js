@@ -254,9 +254,11 @@
     }, 'btn btn-ghost'));
   }
   var DNS = {
-    txt_missing: 'Ainda não encontramos o registro TXT. O DNS pode levar de minutos a algumas horas.', cname_missing: 'O CNAME ainda não aponta para a LKS. Se o seu provedor é a Cloudflare, deixe o registro como "somente DNS".',
-    domain_taken: 'Este domínio já está ligado a outro site da LKS e o registro dele continua no DNS.', certificate_pending: 'DNS certo. O certificado de segurança está sendo emitido.', certificate_failed: 'O certificado não pôde ser emitido. Confira se não há outros registros para este endereço.',
-    certificate_down: 'O serviço de certificados não respondeu. Vamos tentar de novo sozinhos.', dns_down: 'Não foi possível consultar o DNS. Vamos tentar de novo sozinhos.', not_answering: 'Certificado pronto. Falta o endereço abrir com o seu site.'
+    ns_missing: 'Ainda não vimos a troca dos servidores DNS. Ela pode levar de minutos a algumas horas depois de salva.', ns_waiting: 'A troca apareceu. Falta a confirmação da rede, que costuma levar até algumas horas. Não precisa fazer mais nada.',
+    ns_old: 'Este domínio já aponta para a LKS por um pedido antigo. Para provar que ele é seu, volte para os servidores DNS do serviço de registro, espere esta tela confirmar e troque de novo.',
+    domain_taken: 'Outra conta da LKS pediu este domínio antes. Se ele é seu, prove com o registro abaixo, criado onde o domínio está hoje.', domain_reserved: 'Este domínio não pode ser ligado por aqui. Fale com a LKS.',
+    not_registered: 'Este domínio ainda não aparece como registrado. Se a compra foi agora, espere alguns minutos e toque em Verificar agora.', certificate_pending: 'Domínio confirmado. O certificado de segurança está sendo emitido.',
+    certificate_down: 'O serviço de domínios não respondeu. Vamos tentar de novo sozinhos.', dns_down: 'Não foi possível consultar o DNS. Vamos tentar de novo sozinhos.', not_answering: 'Certificado pronto. Falta o endereço abrir com o seu site.'
   };
   function steps(lines) { var ol = el('ol', 'pb-guide'); lines.forEach(function (t) { ol.append(typeof t === 'string' ? el('li', '', t) : t); }); return ol; }
   /* Registro no nome do cliente: o domínio é dele, com ou sem a LKS. */
@@ -267,17 +269,16 @@
     box.append(el('summary', '', 'Como registrar ' + root + ' no seu nome'), steps([
       (br ? 'Abra o Registro.br, o serviço oficial dos endereços .br' : 'Escolha um serviço de registro') + ' e crie a sua conta. O domínio fica no seu nome: ele é seu, não da LKS.',
       'Pesquise ' + root + ', confirme e pague por lá. O valor do registro é cobrado pelo serviço, à parte do plano da LKS.',
-      'Volte aqui e toque em Já registrei, ligar ao site. Mostramos os dois registros que faltam, prontos para copiar.'
+      'Volte aqui e toque em Já registrei, ligar ao site. Mostramos os dois servidores DNS para você colar lá, prontos para copiar.'
     ]), link);
     return box;
   }
   function howToDns(d) {
     var br = /\.br$/.test(d.root), box = el('details', 'pb-help');
-    box.append(el('summary', '', 'Passo a passo para criar os registros'), steps([
-      br ? 'Entre no Registro.br, abra ' + d.root + ' e procure a parte de DNS. Se o seu domínio usa os servidores de outra empresa, faça estes passos no painel dela.' : 'Entre no serviço onde ' + d.root + ' foi registrado e procure a parte de DNS.',
-      br ? 'Ative o modo avançado, se ele aparecer, e abra a edição da zona DNS.' : 'Abra a lista de registros DNS.',
-      'Crie uma entrada do tipo TXT. Cole o nome e o valor do primeiro quadro.',
-      'Crie uma entrada do tipo CNAME. Cole o nome e o valor do segundo quadro. Se já existir outro registro com esse mesmo nome, apague o antigo.',
+    box.append(el('summary', '', 'Passo a passo para trocar os servidores'), steps([
+      br ? 'Entre no Registro.br e abra ' + d.root + '.' : 'Entre no serviço onde ' + d.root + ' foi registrado e abra o domínio.',
+      br ? 'Na parte de DNS, toque em Alterar servidores DNS.' : 'Procure a opção de trocar os servidores DNS, também chamados de nameservers.',
+      'Apague os servidores que estiverem lá e cole os dois acima, um em cada campo.',
       'Salve. Pode fechar esta tela: conferimos sozinhos, e o domínio passa para Ativo quando tudo estiver certo.'
     ]), el('p', 'st-small', 'Os nomes dos botões podem mudar de um serviço para outro. Se travar em algum passo, fale com a LKS.'));
     return box;
@@ -289,26 +290,28 @@
     var box = block('4. Domínio próprio');
     data.domains.forEach(function (d) {
       var card = el('div', 'pb-domain'), head = el('div', 'pl-head');
-      head.append(el('strong', '', d.host), el('span', 'pl-badge is-' + (d.status === 'ativo' ? 'publicado' : 'verificando'), { aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo com SSL' }[d.status]));
+      head.append(el('strong', '', d.host), el('span', 'pl-badge is-' + (d.status === 'ativo' ? 'publicado' : 'verificando'), { aguardando_dns: 'Falta trocar o DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo com SSL' }[d.status]));
       card.append(head);
       if (d.status === 'ativo') { var a = el('a', 'lks-link', 'Abrir ' + d.host); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; card.append(a); }
       if (d.needs_registration) card.append(el('p', '', 'Pedido de registro enviado para a equipe da LKS. Ela combina o registro com você antes de qualquer custo novo. O pedido vale até ' + date(d.expires_at) + '.'));
       if (d.status === 'aguardando_dns') {
-        card.append(el('p', '', 'Falta criar dois registros no serviço onde o domínio foi registrado:'));
-        d.records.forEach(function (r) {
-          var row = el('dl', 'pb-record');
-          [['Tipo', r.type], ['Nome', r.short], ['Valor', r.value]].forEach(function (x) { var pair = el('div'); pair.append(el('dt', '', x[0]), el('dd', '', x[1])); row.append(pair); });
-          var tools = el('div', 'pl-actions');
-          tools.append(copy('nome do ' + r.type, r.short), copy('valor do ' + r.type, r.value));
-          card.append(row, tools);
-        });
-        card.append(el('p', 'st-small', 'Se o painel pedir o nome completo, use ' + d.records[0].name + ' e ' + d.records[1].name + '.'), howToDns(d));
+        var show = function (pairs) {
+          var record = el('dl', 'pb-record'), tools = el('div', 'pl-actions');
+          pairs.forEach(function (x) { var pair = el('div'); pair.append(el('dt', '', x[0]), el('dd', '', x[1])); record.append(pair); if (x[2]) tools.append(copy(x[2], x[1])); });
+          card.append(record, tools);
+        };
+        if (d.proof) show([['Tipo', 'TXT'], ['Nome', d.proof.short, 'nome do TXT'], ['Valor', d.proof.value, 'valor do TXT']]);
+        else if (d.servers.length) {
+          card.append(el('p', '', 'Falta trocar os servidores DNS de ' + d.root + ' por estes dois:'));
+          show(d.servers.map(function (v, i) { return ['Servidor ' + (i + 1), v, 'servidor ' + (i + 1)]; }));
+          card.append(el('p', 'st-small', 'O domínio continua no seu nome. Se você usa e-mail com ' + d.root + ', avise a LKS antes da troca: copiamos os registros que encontramos, e vale conferir se o e-mail está entre eles.'), howToDns(d));
+        }
       }
       if (d.error_code) card.append(el('p', 'st-small', DNS[d.error_code] || 'Vamos conferir de novo sozinhos.'));
       var row = el('div', 'pl-actions');
       if (d.status !== 'ativo') row.append(T.button('Verificar agora', function () { run('Consultando o DNS...', function () { return post('verificar_dominio', { dominio: d.id }); }); }, 'lks-link'));
       row.append(T.button('Remover domínio', async function () {
-        if (await T.ask('Remover ' + d.host + '? O site deixa de abrir nesse domínio, mas continua em ' + s.url.replace(/^https?:\/\//, '') + '.', 'Remover')) run('Removendo...', function () { return post('remover_dominio', { dominio: d.id }); }, 'Domínio removido. Apague também os registros no seu provedor.');
+        if (await T.ask('Remover ' + d.host + '? O site deixa de abrir nesse domínio, mas continua em ' + s.url.replace(/^https?:\/\//, '') + '. Se ' + d.root + ' tem e-mail, volte antes para os servidores DNS do serviço de registro.', 'Remover')) run('Removendo...', function () { return post('remover_dominio', { dominio: d.id }); }, 'Domínio removido. No serviço de registro, volte para os servidores DNS de lá.');
       }, 'lks-link'));
       card.append(row);
       box.append(card);
@@ -328,7 +331,8 @@
         var r = await N.api('GET', 'publicacao', { acao: 'dominio', nome: input.value });
         var add = function (register) { return function () { run('Adicionando o domínio...', function () { return post('dominio', { nome: r.host, registrar: register }); }); }; };
         result.replaceChildren(el('p', '', r.registered ? r.root + ' já está registrado. Se ele é seu, ligue ao site.' : r.root + ' parece livre: não encontramos nenhum registro. Quem confirma é o serviço de registro.'));
-        if (r.www) result.append(el('p', 'st-small', 'O site vai abrir em ' + r.host + '. No seu provedor, crie um redirecionamento de ' + r.root + ' para ' + r.host + '.'));
+        if (r.www) result.append(el('p', 'st-small', 'O site vai abrir em ' + r.host + '. Quem digitar só ' + r.root + ' cai no mesmo lugar.'));
+        if (r.mail) result.append(el('p', '', 'Este domínio já tem e-mail. Ligar ao site troca os servidores DNS dele. Copiamos os registros que encontramos, mas combine com quem cuida do e-mail antes de trocar.'));
         result.append(T.button(r.registered ? 'Este domínio é meu, ligar ao site' : 'Já registrei, ligar ao site', add(false), 'btn btn-ghost'));
         if (!r.registered) result.append(howToRegister(r.root), el('p', 'st-small', 'Não quer fazer sozinho? A equipe pode registrar no seu nome. Ela fala com você antes de qualquer custo.'), T.button('Pedir para a LKS registrar', add(true), 'btn btn-ghost'));
       } catch (error) { result.replaceChildren(el('p', '', error.message)); }

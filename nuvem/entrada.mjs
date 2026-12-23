@@ -98,8 +98,13 @@ export default {
   /** A cada minuto acorda a fila: publicações, pagamentos, domínios, vencimentos e avisos. */
   async scheduled(event, env, ctx) {
     if (!process.env.LKS_CRON_SECRET) return;
-    const request = new Request('https://fila.interna/api/processar', { method: 'POST', headers: { Authorization: `Bearer ${process.env.LKS_CRON_SECRET}` } });
-    const response = await api(request, env, ctx), result = await response.json();
-    if (!response.ok || !result.ok) console.error('fila', response.status, JSON.stringify(result.etapas || (result.error && result.error.code)));
+    /* No plano grátis cada execução pode fazer 50 chamadas para fora. Uma parte por execução: uma cheia não atrasa as outras. */
+    await Promise.all(['pagamentos', 'publicar', 'avisos', 'dominios', 'limpar'].map(async (part) => {
+      const request = new Request(`https://fila.interna/api/processar?parte=${part}`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.LKS_CRON_SECRET}` } });
+      try {
+        const response = env && env.EU ? await env.EU.fetch(request) : await api(request, env, ctx), result = await response.json();
+        if (!response.ok || !result.ok) console.error('fila', part, response.status, JSON.stringify(result.etapas || (result.error && result.error.code)));
+      } catch (e) { console.error('fila', part, e && e.message); }
+    }));
   },
 };

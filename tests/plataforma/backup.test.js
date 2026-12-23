@@ -21,13 +21,12 @@ const C = require('../../scripts/backup/comum');
     const keys = (n) => { const file = path.join(dir, n), pub = /age1\w+/.exec(execFileSync('age-keygen', ['-o', file], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' }) || '') || /age1\w+/.exec(fs.readFileSync(file, 'utf8')); return { file, pub: pub[0] }; };
     const good = keys('certa.txt'), wrong = keys('errada.txt');
     const s3env = (p, bucket, who) => ({ [`${p}_S3_URL`]: info.url, [`${p}_S3_BUCKET`]: bucket, [`${p}_S3_KEY`]: info.keys[who][0], [`${p}_S3_SECRET`]: info.keys[who][1], [`${p}_S3_REGION`]: 'us-east-1' });
-    const base = { PATH: process.env.PATH, HOME: dir, LKS_BACKUP_DETALHES: process.env.LKS_BACKUP_DETALHES || '', LKS_PG_BIN: db.pgBin, ...(db.pgEnv.LD_LIBRARY_PATH ? { LD_LIBRARY_PATH: db.pgEnv.LD_LIBRARY_PATH } : {}), ...s3env('LKS_BACKUP', 'lks-copias', 'copias'), ...s3env('LKS_SITES', 'lks-sites', 'sites'), LKS_BACKUP_CHAVE_PUBLICA: good.pub };
+    const origin = (url = process.env.LKS_HOSTING_URL, key = 'chave-que-so-le', p = 'LKS_SITES') => ({ [`${p}_HOSPEDAGEM_URL`]: url, [`${p}_HOSPEDAGEM_CHAVE`]: key });
+    const base = { PATH: process.env.PATH, HOME: dir, LKS_BACKUP_DETALHES: process.env.LKS_BACKUP_DETALHES || '', LKS_PG_BIN: db.pgBin, ...(db.pgEnv.LD_LIBRARY_PATH ? { LD_LIBRARY_PATH: db.pgEnv.LD_LIBRARY_PATH } : {}), ...s3env('LKS_BACKUP', 'lks-copias', 'copias'), ...origin(), LKS_BACKUP_CHAVE_PUBLICA: good.pub };
     const script = (name, args, extra = {}) => new Promise((ok) => { const p = spawn('node', [path.join(ROOT, 'scripts/backup', name), ...args], { env: { ...base, ...extra } }); let out = ''; p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); p.on('close', (code) => ok({ code, out })); });
     const copy = (extra) => script('copiar.js', [], { LKS_BACKUP_DB_URL: db.dbUrl('lks_backup'), ...extra }), back = (args, extra) => script('restaurar.js', args, { LKS_BACKUP_CHAVE_ARQUIVO: good.file, ...extra });
     const store = (bucket, who) => { Object.assign(process.env, s3env('X', bucket, who)); return C.store('X'); };
-    const vault = store('lks-copias', 'copias'), sites = store('lks-sites', 'sites'), fresh = store('lks-novo', 'novo');
-    const r2 = await L.mf.getR2Bucket('BUCKET');
-    const mirror = async () => { const all = (await r2.list()).objects; await C.pool(all, 6, async (o) => sites.put(o.key, Buffer.from(await (await r2.get(o.key)).arrayBuffer()))); return all.map((o) => o.key); };
+    const vault = store('lks-copias', 'copias'), hosted = async (...o) => { Object.assign(process.env, origin(...o, 'Y')); return (await C.store('Y').list()).map((o2) => o2.key); };
 
     const ana = await db.signUp('ana@teste.dev', 'senha-da-ana-ção'), dona = await db.signUp('dona@teste.dev'), bia = await db.signUp('bia@teste.dev');
     db.sql(`insert into public.lks_admins (user_id, role) values ('${dona.id}', 'proprietario')`); await L.panel(dona);
@@ -37,7 +36,7 @@ const C = require('../../scripts/backup/comum');
     L.pay(id); await api(ana, 'POST', 'publicacao', { acao: 'publicar', id }); await L.queue();
     const slug = L.host('pao-da-ana'), before = await L.visit(slug); assert.equal(before.status, 200, 'site no ar antes da cópia');
     await api(bia, 'POST', 'projetos', { acao: 'salvar', project: project('Projeto da Bia') });
-    const originals = await mirror();
+    const originals = await hosted(process.env.LKS_HOSTING_URL, 'chave-que-so-le');
     const state = () => db.one('select public.lks_backup_state() s').s;
     let first;
 
@@ -104,10 +103,11 @@ const C = require('../../scripts/backup/comum');
     });
     await t('conta nova no banco restaurado ainda ganha perfil (gatilho do login)', async () => { const n = await other.signUp('nova@teste.dev'); assert.equal(other.sql(`select count(*) from public.profiles where id='${n.id}'`), '1'); });
     await t('os arquivos voltam e o mesmo site abre em outra hospedagem', async () => {
-      const novo = s3env('LKS_SITES', 'lks-novo', 'novo'), r = await back(['arquivos', first], novo); assert.equal(r.code, 0, r.out);
-      const got = (await fresh.list()).map((o) => o.key).sort(); assert.deepEqual(got, originals.filter((k) => !k.startsWith('usage/')).sort());
-      const { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare')), mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(ROOT, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: { ADMIN_TOKEN: 'x', ADMIN_HOST: 'adm.teste' } }));
-      stops.push(() => mf.dispose()); const b = await mf.getR2Bucket('BUCKET'); for (const k of got) await b.put(k, await fresh.get(k));
+      const { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare')), mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(ROOT, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', d1Databases: ['BANCO'], port: 0, bindings: { ADMIN_TOKEN: 'chave-nova', BACKUP_TOKEN: 'so-le', ADMIN_HOST: '127.0.0.1' } }));
+      stops.push(() => mf.dispose()); const where = (await mf.ready).href, novo = origin(where, 'chave-nova');
+      const no = await back(['arquivos', first], origin(where, 'so-le')); assert.equal(no.code, 1, 'a chave de leitura não grava'); assert.deepEqual(await hosted(where, 'so-le'), []);
+      const r = await back(['arquivos', first], novo); assert.equal(r.code, 0, r.out);
+      assert.deepEqual((await hosted(where, 'so-le')).sort(), [...originals].sort());
       const page = await mf.dispatchFetch(`http://${slug}/`); assert.equal(page.status, 200); assert.equal(await page.text(), before.text); assert.match(before.text, /Café/);
       const again = await back(['arquivos', first], novo); assert.match(again.out, / 0 devolvidos/);
     });
@@ -131,10 +131,10 @@ const C = require('../../scripts/backup/comum');
       const had = await files(), r = await copy({ LKS_PG_BIN: bad }); assert.equal(r.code, 1); assert.match(r.out, /etapa prova: a cópia restaurada tem 1 diferenças/); assert.deepEqual(await files(), had);
     });
     await t('arquivo estragado na origem interrompe a cópia', async () => {
-      const key = `assets/${id}/${'a'.repeat(64)}.png`; await sites.put(key, 'estragado'); const r = await copy(); assert.equal(r.code, 1); assert.match(r.out, /etapa arquivos/); await sites.del(key);
+      const key = `assets/${id}/${'a'.repeat(64)}.png`; const d1 = await L.mf.getD1Database('BANCO'); await d1.prepare("INSERT INTO arquivos VALUES (?, 0, 4, 'x', 1, unhex('01020304'))").bind(key).run(); const r = await copy(); assert.equal(r.code, 1); assert.match(r.out, /etapa arquivos/); await d1.prepare('DELETE FROM arquivos WHERE chave = ?').bind(key).run();
     });
     await t('falta de configuração é dita sem começar', async () => {
-      assert.match((await copy({ LKS_BACKUP_CHAVE_PUBLICA: '' })).out, /age1/); assert.match((await copy({ ...s3env('LKS_BACKUP', 'lks-sites', 'copias') })).out, /balde diferente/); assert.match((await copy({ LKS_BACKUP_S3_URL: '' })).out, /falta preencher/);
+      assert.match((await copy({ LKS_BACKUP_CHAVE_PUBLICA: '' })).out, /age1/); assert.match((await copy({ ...s3env('LKS_BACKUP', 'lks-copias', 'copias'), ...s3env('LKS_SITES', 'lks-copias', 'copias'), ...origin('', '') })).out, /balde diferente/); assert.match((await copy({ LKS_BACKUP_S3_URL: '' })).out, /falta preencher/);
     });
     await t('cópia boa volta o painel ao normal; parada por 2 dias vira "atrasada" e avisa', async () => {
       const r = await copy(); assert.equal(r.code, 0, r.out); assert.equal(state().estado, 'ok');

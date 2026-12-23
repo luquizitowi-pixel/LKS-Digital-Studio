@@ -14,7 +14,7 @@ const { configs } = require('../../scripts/conectar-dominio');
 const ROOT = path.join(__dirname, '../..'), D = 'lksdigital.com.br', TOKEN = 'token-simulado-que-nao-pode-aparecer';
 
 function cloud() {
-  const s = { registered: false, zone: null, dns: [], rules: null, r2: false, buckets: [], fallback: null, saas: true, secrets: {}, accounts: 1, writes: [] };
+  const s = { registered: false, zone: null, dns: [], rules: null, banks: [], secrets: {}, accounts: 1, writes: [] };
   const server = http.createServer((req, res) => {
     let raw = '';
     req.on('data', (c) => { raw += c; }).on('end', () => {
@@ -28,8 +28,7 @@ function cloud() {
       if (p === '/zones/zona1/activation_check') return send(200, {});
       if (p === '/zones/zona1/dns_records') { if (m === 'POST') { s.dns.push(body); return send(200, body); } return send(200, s.dns); }
       if (p.endsWith('/entrypoint')) { if (m === 'PUT') { s.rules = body.rules; return send(200, body); } return s.rules ? send(200, { rules: s.rules }) : send(404, null, 10003); }
-      if (p === '/accounts/conta0/r2/buckets') { if (!s.r2) return send(403, null, 10042); if (m === 'POST') { s.buckets.push(body); return send(200, body); } return send(200, { buckets: s.buckets }); }
-      if (p.endsWith('/fallback_origin')) { if (m === 'PUT') { if (!s.saas) return send(403, null, 1404); s.fallback = body; return send(200, body); } return s.fallback ? send(200, s.fallback) : send(404, null, 1551); }
+      if (p === '/accounts/conta0/d1/database') { if (m === 'POST') { const made = { uuid: '11111111-2222-3333-4444-555555555555', name: body.name }; s.banks.push(made); return send(200, made); } return send(200, s.banks); }
       const script = /\/workers\/scripts\/([\w-]+)\/secrets$/.exec(p);
       if (script) return s.secrets[script[1]] ? send(200, s.secrets[script[1]].map((name) => ({ name }))) : send(404, null, 10007);
       return send(500, null, 1);
@@ -63,17 +62,16 @@ function cloud() {
     await t('cadastra o domínio, cria o DNS e mostra os dois nomes para o registro.br', async () => {
       const r = await run(['teste', '--sim', '--ensaio']); assert.equal(r.code, 0, r.out);
       assert.match(r.out, /ana\.ns\.cloudflare\.com {2}e {2}rui\.ns\.cloudflare\.com/);
-      assert.deepEqual(s.dns.map((x) => x.name), [`*.${D}`, `hospedagem.${D}`, `dominios.${D}`, `teste.${D}`]); assert(s.dns.every((x) => x.type === 'AAAA' && x.content === '100::' && x.proxied));
+      assert.deepEqual(s.dns.map((x) => x.name), [`*.${D}`, `hospedagem.${D}`, `teste.${D}`]); assert(s.dns.every((x) => x.type === 'AAAA' && x.content === '100::' && x.proxied));
       assert(!/Pacote|publicad[oa] em/.test(r.out), 'publicou antes de o domínio apontar');
     });
     s.zone.status = 'active';
-    await t('sem o R2 ativado, avisa e não publica', async () => { const r = await run(['teste', '--sim', '--ensaio']); assert.equal(r.code, 0, r.out); assert.match(r.out, /Ativar o R2/); assert(!/Pacote|publicad[oa] em/.test(r.out)); });
-    s.r2 = true; s.saas = false;
     await t('com tudo pronto, monta os dois pacotes e diz o que só o proprietário preenche', async () => {
       const r = await run(['teste', '--sim', '--ensaio']); assert.equal(r.code, 0, r.out);
       assert.match(r.out, /Pacote da hospedagem montado/); assert.match(r.out, /Pacote do site montado/);
-      assert.match(r.out, /falta\s+SUPABASE_SERVICE_ROLE_KEY/); assert.match(r.out, /Ativar Custom Hostnames/); assert(!r.out.includes(TOKEN));
-      assert.deepEqual(s.buckets.map((b) => b.name), ['lks-sites']);
+      assert.match(r.out, /falta\s+SUPABASE_SERVICE_ROLE_KEY/); assert(!r.out.includes(TOKEN));
+      assert.deepEqual(s.banks.map((b) => b.name), ['lks-sites']);
+      assert(!s.writes.some(([, p]) => /r2|custom_hostnames|subscription|billing/.test(p)), 'nada que peça cartão');
     });
     await t('a cópia pública ganha o endereço e o login; o repositório não muda', async () => {
       const pub = (f) => fs.readFileSync(path.join(ROOT, 'nuvem/publico', f), 'utf8');
@@ -84,7 +82,7 @@ function cloud() {
     await t('nenhum arquivo com chave sobra no computador', async () => { for (const f of ['nuvem', 'hospedagem']) assert.deepEqual(fs.readdirSync(path.join(ROOT, f)).filter((n) => /ligar-|wrangler\.ligar/.test(n)), []); });
 
     console.log('\nRepetir e ir para o ar');
-    s.secrets = { 'lks-app': ['LKS_HOSTING_TOKEN', 'LKS_CRON_SECRET', 'CHAT_SIGNING_SECRET', 'SUPABASE_SERVICE_ROLE_KEY'], 'lks-sites': ['ADMIN_TOKEN'] }; s.saas = true; s.fallback = { origin: `dominios.${D}` };
+    s.secrets = { 'lks-app': ['LKS_HOSTING_TOKEN', 'LKS_CRON_SECRET', 'CHAT_SIGNING_SECRET', 'SUPABASE_SERVICE_ROLE_KEY'], 'lks-sites': ['ADMIN_TOKEN'] };
     await t('repetir não refaz nada na conta', async () => { reset(); const r = await run(['teste', '--sim', '--ensaio']); assert.equal(r.code, 0, r.out); assert.deepEqual(s.writes, []); assert.match(r.out, /pronto\s+SUPABASE_SERVICE_ROLE_KEY/); });
     await t('registro de outro serviço e desvio do proprietário não são tocados', async () => {
       s.dns.push({ type: 'CNAME', name: `www.${D}`, content: 'outro-servico.com', proxied: false }); s.rules.push({ id: 'r9', ref: 'r9', description: 'do proprietário', expression: 'true', enabled: true, action: 'redirect' }); reset();
@@ -93,9 +91,10 @@ function cloud() {
       assert(s.dns.some((x) => x.name === D)); assert.equal(s.rules[0].ref, 'r9'); assert.deepEqual(s.rules.slice(1).map((x) => x.ref), ['lks_sem_www', 'lks_https']);
     });
     await t('teste não encosta no www; no ar inclui os dois', () => {
-      const cfg = { dominio: D, loginUrl: 'https://a.supabase.co', loginChavePublica: 'sb_publishable_x' }, a = configs(cfg, false, 'z'), b = configs(cfg, true, 'z');
+      const cfg = { dominio: D, loginUrl: 'https://a.supabase.co', loginChavePublica: 'sb_publishable_x' }, where = { account: 'c', bank: 'numero' }, a = configs(cfg, false, where), b = configs(cfg, true, where);
       assert(!a.app.split('\n').some((l) => l.includes('www.') && !l.startsWith('#'))); assert.match(b.app, /pattern = "www\.lksdigital\.com\.br\/\*"/); assert.match(b.app, /LKS_PUBLIC_URL = "https:\/\/www\./);
-      for (const x of [a, b]) { assert.match(x.app, /^keep_vars = true/); assert.match(x.sites, /LKS_URL = ""/); }
+      for (const x of [a, b]) { assert.match(x.app, /^keep_vars = true/); assert.match(x.sites, /LKS_URL = ""/); assert.match(x.sites, /database_id = "numero"/); assert(!/crons|r2_buckets/.test(x.sites)); assert(!/cpu_ms/.test(x.app)); assert.match(x.app, /service = "lks-app"/); }
+      assert.match(a.sites, /LKS_API = "https:\/\/teste\./); assert.match(b.sites, /LKS_API = "https:\/\/www\./);
     });
     await t('chave secreta nunca passa por chave pública', () => {
       const jwt = (role) => `x.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.y`;

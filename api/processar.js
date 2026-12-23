@@ -9,13 +9,16 @@ const Domains = require('./_lib/dominios');
 const Mail = require('./_lib/avisos');
 
 const grace = () => { const n = D.env('LKS_GRACE_DAYS'); return /^\d{1,2}$/.test(n) ? Number(n) : 7; };
+const { workers } = require('./_lib/rede');
+/* Na Cloudflare cada parte roda separada (nuvem/entrada.mjs). Sem ?parte= roda tudo, como na Vercel e no computador. */
+const PARTS = { pagamentos: ['pagamentos', 'renovacoes', 'vencimentos', 'sincronizar'], publicar: ['insistir', 'publicar'], avisos: ['copias', 'avisos'], dominios: ['dominios'], limpar: ['consumo', 'limpar'] };
 const STEPS = [
   ['pagamentos', async () => { if (MP.configured()) await require('./pagamentos').check(); }],
   ['renovacoes', async () => { if (MP.configured()) for (const id of await require('./pagamentos').checkRenewals()) await M.syncSite(id); }],
   ['vencimentos', async () => { for (const id of await D.rpc('lks_due', { p_grace_days: grace() })) await M.syncSite(id); }],
   ['sincronizar', async () => { for (const id of await D.rpc('lks_unsynced')) await M.syncSite(id); }],
   ['insistir', async () => { if (await D.rpc('lks_hit', { p_key: 'insistir', p_max: 1, p_seconds: 240 })) await M.insist(); }],
-  ['publicar', async (until) => { while (Date.now() < until && await M.next()) { /* próximo da fila */ } }],
+  ['publicar', async (until) => { while (Date.now() < until && await M.next()) if (workers()) break; /* uma por minuto cabe no teto de chamadas; o resto continua na fila */ }],
   ['copias', async () => { if (await D.rpc('lks_hit', { p_key: 'copias', p_max: 1, p_seconds: 3600 })) await D.rpc('lks_backup_watch'); }],
   ['avisos', async () => { if (Mail.configured()) await Mail.deliver(); }],
   ['dominios', async () => { if (Domains.configured()) await Domains.checkDue(); }],
@@ -31,6 +34,7 @@ const STEPS = [
     await M.cleanup();
     if (!(await D.rpc('lks_hit', { p_key: 'faxina', p_max: 1, p_seconds: 3600 }))) return;
     await D.rpc('lks_housekeeping');
+    await D.rpc('lks_shop_expire');
     for (const a of await D.rpc('lks_unused_assets')) await H.dropAsset(a.site, a.name);
   }],
 ];
@@ -39,10 +43,11 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return S.sendError(res, 405, 'method_not_allowed', 'Método não permitido.');
   if (!D.configured() || !D.env('LKS_CRON_SECRET')) return S.sendError(res, 503, 'not_configured', 'A fila ainda não está configurada.');
   if (!D.sameSecret(String(req.headers.authorization || '').replace(/^Bearer /, ''), D.env('LKS_CRON_SECRET'))) return S.sendError(res, 401, 'unauthorized', 'Não autorizado.');
+  const part = PARTS[new URL(req.url, 'http://x').searchParams.get('parte')];
   const until = Date.now() + 25000, done = {};
-  await M.beat().catch((e) => console.error('fila', 'sinal', e.code)); /* prova de que a fila está viva: sem ela, a LKS não cobra ninguém */
+  if (!part || part === PARTS.publicar) await M.beat().catch((e) => console.error('fila', 'sinal', e.code)); /* prova de que a fila está viva: sem ela, a LKS não cobra ninguém */
   /* Uma etapa com defeito não impede as outras. */
-  for (const [name, work] of STEPS) {
+  for (const [name, work] of STEPS.filter(([n]) => !part || part.includes(n))) {
     try { await work(until); done[name] = 'ok'; } catch (e) { done[name] = e.code || 'erro'; console.error('fila', name, e.code || e.message); }
   }
   return res.status(200).json({ ok: Object.values(done).every((v) => v === 'ok'), etapas: done });

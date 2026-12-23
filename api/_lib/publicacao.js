@@ -44,9 +44,7 @@ const isFinal = (code) => FINAL.has(String(code || '').split(':')[0]);
 
 /** Envia tudo e guarda a lista da publicação. A hospedagem confirma que recebeu cada arquivo, inteiro. */
 async function send(key, release, site) {
-  await inGroups(site.files, 6, (f) => H.putFile(key, f.name, f.data));
-  await inGroups(site.assets, 6, (name) => H.useAsset(key, name).catch((e) => { throw e.status === 404 ? new D.AppError('asset_missing') : e; }));
-  const confirmed = await H.putRelease(key, release, { index: site.index, files: [...site.files.map((f) => f.name), ...site.assets] });
+  const confirmed = await H.putRelease(key, release, site);
   /* A página nova é aberta fora do endereço do cliente; o site atual continua no ar. */
   const preview = await H.getRelease(key, release);
   if (preview.headers.get('x-lks-release') !== release) throw new D.AppError('preview_failed');
@@ -86,7 +84,8 @@ async function run(job) {
 /** Guarda os arquivos das 5 últimas publicações que deram certo. */
 async function tidy(projectId, site, extra = []) {
   const rows = await D.select(`lks_deployments?project_id=eq.${projectId}&status=in.(publicada,na_fila,preparando,publicando,verificando)&select=release_id&order=created_at.desc&limit=5`);
-  await H.clean(site, [...rows.map((r) => r.release_id), ...extra]);
+  const photos = await D.select(`lks_products?project_id=eq.${projectId}&photo=not.is.null&select=photo`);
+  await H.clean(site, [...rows.map((r) => r.release_id), ...extra], photos.map((p) => p.photo));
 }
 /** Processa um trabalho, se houver. project limita a um site. */
 async function next(projectId) {

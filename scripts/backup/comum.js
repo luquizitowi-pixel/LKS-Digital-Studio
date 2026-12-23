@@ -17,7 +17,26 @@ const need = (...names) => { const gone = names.filter((n) => !env(n)); if (gone
 const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
 
 /* ---------- Armazenamento compatível com S3 (assinatura v4) ---------- */
+/* Os arquivos dos sites moram na hospedagem da LKS: a cópia lê por ela, com uma chave que só lê. */
+function hosting(address, token) {
+  async function call(method, path, body) {
+    for (let i = 0; ; i++) {
+      const r = await fetch(`${address.replace(/\/$/, '')}/_lks/${path}`, { method, body, redirect: 'error', signal: AbortSignal.timeout(60000), headers: { authorization: `Bearer ${token}` } }).catch(() => null);
+      if (r && (r.ok || r.status === 404)) return r;
+      if (i === 3 || (r && r.status < 500 && r.status !== 429)) throw new Problem('armazenamento', `a hospedagem dos sites respondeu ${r ? r.status : 'nada'} (${method})`);
+      await new Promise((ok) => { setTimeout(ok, 500 * 2 ** i); });
+    }
+  }
+  const at = (name) => `arquivo?chave=${encodeURIComponent(name)}`;
+  return {
+    id: address,
+    async get(name) { const r = await call('GET', at(name)); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; },
+    async put(name, body) { await call('PUT', at(name), Buffer.from(body)); },
+    async list(start = '') { return (await call('GET', `arquivos?prefixo=${encodeURIComponent(start)}`)).json(); },
+  };
+}
 function store(prefix) {
+  if (env(`${prefix}_HOSPEDAGEM_URL`)) { need(`${prefix}_HOSPEDAGEM_CHAVE`); return hosting(env(`${prefix}_HOSPEDAGEM_URL`), env(`${prefix}_HOSPEDAGEM_CHAVE`)); }
   need(`${prefix}_S3_URL`, `${prefix}_S3_BUCKET`, `${prefix}_S3_KEY`, `${prefix}_S3_SECRET`);
   const base = new URL(env(`${prefix}_S3_URL`)), bucket = env(`${prefix}_S3_BUCKET`), key = env(`${prefix}_S3_KEY`), secret = env(`${prefix}_S3_SECRET`), region = env(`${prefix}_S3_REGION`) || 'auto';
   const enc = (v) => encodeURIComponent(v).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);

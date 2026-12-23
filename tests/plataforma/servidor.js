@@ -24,7 +24,7 @@ const mock = require('../mock-upstream');
             const link = await (await fetch(`${L.db.url}/auth/v1/admin/generate_link`, { method: 'POST', headers: { apikey: L.db.service, authorization: `Bearer ${L.db.service}`, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'recovery', email: arg }) })).json();
             return new URL((await fetch(link.action_link, { redirect: 'manual' })).headers.get('location')).hash;
           }, certificado: () => { L.cf.state.ready = true; },
-          dns: () => { const d = L.db.one('select host, token from public.lks_domains'); L.point({ records: [{ name: `_lks-verificacao.${d.host}`, value: `lks=${d.token}` }, { name: d.host, value: `dominios.${L.DOMAIN}` }] }); }, fault: () => { L.fault.on = arg ? (q) => (q.method === 'PUT' && q.url.includes(arg) ? 503 : null) : null; }, 
+          registrar: () => L.point(L.db.one('select root from public.lks_domains').root, false), dns: () => L.point(L.db.one('select root from public.lks_domains').root), fault: () => { L.fault.on = arg ? (q) => (q.method === 'PUT' && q.url.includes(arg) ? 503 : null) : null; }, 
           /* Conclui a renovação automática no provedor simulado e devolve o endereço de volta */
           authorizeLast: () => { const sub = [...L.mp.state.subs.values()].at(-1); L.mp.authorize(sub.id); L.db.sql('update public.lks_subscriptions set checked_at = null'); return sub.body.back_url; },
           /* Paga o último pedido no provedor simulado; com notify, envia o aviso assinado. Devolve o endereço de volta. */

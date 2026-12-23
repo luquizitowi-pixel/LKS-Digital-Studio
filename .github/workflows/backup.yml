@@ -36,7 +36,5 @@ jobs:
           LKS_BACKUP_S3_BUCKET: ${{ secrets.LKS_BACKUP_S3_BUCKET }}
           LKS_BACKUP_S3_KEY: ${{ secrets.LKS_BACKUP_S3_KEY }}
           LKS_BACKUP_S3_SECRET: ${{ secrets.LKS_BACKUP_S3_SECRET }}
-          LKS_SITES_S3_URL: ${{ secrets.LKS_SITES_S3_URL }}
-          LKS_SITES_S3_BUCKET: ${{ secrets.LKS_SITES_S3_BUCKET }}
-          LKS_SITES_S3_KEY: ${{ secrets.LKS_SITES_S3_KEY }}
-          LKS_SITES_S3_SECRET: ${{ secrets.LKS_SITES_S3_SECRET }}
+          LKS_SITES_HOSPEDAGEM_URL: ${{ secrets.LKS_SITES_HOSPEDAGEM_URL }}
+          LKS_SITES_HOSPEDAGEM_CHAVE: ${{ secrets.LKS_SITES_HOSPEDAGEM_CHAVE }}

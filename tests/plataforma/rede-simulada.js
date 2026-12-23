@@ -1,8 +1,8 @@
 'use strict';
-/** Para os testes: um servidor de DNS de verdade (protocolo real, dados de teste) e a API de certificados da Cloudflare SIMULADA. */
+/** Para os testes: um servidor de DNS de verdade (protocolo real, dados de teste) e a API de domínios da Cloudflare SIMULADA. */
 const dgram = require('dgram');
 const http = require('http');
-const TYPES = { 2: 'NS', 5: 'CNAME', 16: 'TXT' };
+const TYPES = { 2: 'NS', 5: 'CNAME', 15: 'MX', 16: 'TXT' };
 
 function name(text) { return Buffer.concat([...text.split('.').map((p) => Buffer.concat([Buffer.from([p.length]), Buffer.from(p)])), Buffer.from([0])]); }
 async function startDns() {
@@ -13,32 +13,44 @@ async function startDns() {
     let at = 12; const parts = [];
     while (msg[at]) { parts.push(msg.toString('latin1', at + 1, at + 1 + msg[at])); at += msg[at] + 1; }
     const type = msg.readUInt16BE(at + 1), host = parts.join('.').toLowerCase(), known = zone[host], values = (known && known[TYPES[type]]) || [];
-    const answers = values.map((v) => { const data = type === 16 ? Buffer.concat([Buffer.from([v.length]), Buffer.from(v)]) : name(v), head = Buffer.from([0xc0, 12, 0, type, 0, 1, 0, 0, 0, 5, 0, 0]); head.writeUInt16BE(data.length, 10); return Buffer.concat([head, data]); });
+    const answers = values.map((v) => { const data = type === 16 ? Buffer.concat([Buffer.from([v.length]), Buffer.from(v)]) : type === 15 ? Buffer.concat([Buffer.from([0, 10]), name(v)]) : name(v), head = Buffer.from([0xc0, 12, 0, type, 0, 1, 0, 0, 0, 5, 0, 0]); head.writeUInt16BE(data.length, 10); return Buffer.concat([head, data]); });
     const head = Buffer.from(msg.subarray(0, 12)); head[2] = 0x81; head[3] = known ? 0x80 : 0x83; head.writeUInt16BE(1, 4); head.writeUInt16BE(answers.length, 6); head.writeUInt32BE(0, 8);
     server.send(Buffer.concat([head, msg.subarray(12, at + 5), ...answers]), from.port, from.address);
   });
   await new Promise((r) => { server.bind(0, '127.0.0.1', r); });
   return { zone, address: `127.0.0.1:${server.address().port}`, setDown: (v) => { down = v; }, stop: () => server.close() };
 }
-async function startCertificates() {
-  const state = { hosts: new Map(), down: false, ready: false, next: 1 }, TOKEN = 'token-cloudflare-de-teste', ZONE = 'zona-de-teste';
+/* Domínios na conta da Cloudflare. Um domínio só fica ativo quando os servidores DNS dele (os do DNS de teste) são os que a conta indicou, como na verdadeira. */
+async function startCertificates(dns) {
+  const NS = ['ana.ns.cloudflare.com', 'rui.ns.cloudflare.com'], ACCOUNT = 'conta-de-teste', TOKEN = 'token-cloudflare-de-teste';
+  const own = { id: 'zona-da-lks', name: 'lksdigital.com.br', created_on: '2020-01-01T00:00:00Z', dns: [], routes: [] };
+  const state = { zones: new Map([[own.id, own]]), down: false, ready: false, next: 1, found: [], checks: 0 };
   const server = http.createServer((req, res) => {
     let raw = '';
     req.on('data', (c) => { raw += c; }).on('end', () => {
-      const url = new URL(req.url, 'http://x'), send = (code, result) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: code < 400, errors: code < 400 ? [] : [{ code: 1 }], result })); };
-      const base = `/zones/${ZONE}/custom_hostnames`, id = url.pathname.slice(base.length + 1);
+      const url = new URL(req.url, 'http://x'), body = raw ? JSON.parse(raw) : {}, m = req.method, send = (code, result, error = 1) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: code < 400, errors: code < 400 ? [] : [{ code: error }], result })); };
       if (state.down) return send(500);
-      if (req.headers.authorization !== `Bearer ${TOKEN}` || !url.pathname.startsWith(base)) return send(403);
-      const show = (h) => ({ ...h, status: state.ready ? 'active' : 'pending', ssl: { status: state.ready ? 'active' : 'pending_validation' } });
-      if (req.method === 'POST') { const { hostname } = JSON.parse(raw); if ([...state.hosts.values()].some((h) => h.hostname === hostname)) return send(409); const h = { id: `h${state.next++}`, hostname }; state.hosts.set(h.id, h); return send(201, show(h)); }
-      if (!id) return send(200, [...state.hosts.values()].filter((h) => h.hostname === url.searchParams.get('hostname')).map(show));
-      if (!state.hosts.has(id)) return send(404);
-      if (req.method === 'DELETE') { state.hosts.delete(id); return send(200, { id }); }
-      return send(200, show(state.hosts.get(id)));
+      if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(403);
+      const points = (z) => ((dns.zone[z.name] || {}).NS || []).some((v) => NS.includes(v)), show = ({ dns: d, routes, ...z }) => ({ ...z, name_servers: NS, status: z.id === own.id || (state.ready && points(z)) ? 'active' : 'pending' });
+      const [, area, id, part, sub] = url.pathname.split('/'), all = [...state.zones.values()];
+      if (area !== 'zones') return send(403);
+      if (!id && m === 'GET') return send(200, all.filter((z) => !url.searchParams.has('name') || z.name === url.searchParams.get('name')).map(show));
+      if (!id) { if (body.account.id !== ACCOUNT) return send(403); if (!dns.zone[body.name]) return send(400, null, 1049); if (all.some((z) => z.name === body.name)) return send(400, null, 1061); const z = { id: `z${state.next++}`, name: body.name, created_on: new Date().toISOString(), dns: [], routes: [] }; state.zones.set(z.id, z); return send(200, show(z)); }
+      const zone = state.zones.get(id);
+      if (!zone) return send(404);
+      if (!part) { if (m === 'DELETE') state.zones.delete(id); return send(200, show(zone)); }
+      if (part === 'activation_check') { state.checks++; return send(200, { id }); }
+      const list = part === 'dns_records' ? zone.dns : part === 'workers' ? zone.routes : null, item = url.pathname.split('/')[part === 'workers' ? 5 : 4];
+      if (!list) return send(404);
+      if (sub === 'scan') { zone.dns.push(...state.found.map((r) => ({ id: `r${state.next++}`, ...r }))); return send(200, {}); }
+      if (m === 'GET') return send(200, list.filter((r) => !url.searchParams.has('name') || r.name === url.searchParams.get('name')));
+      if (m === 'POST') { const made = { id: `r${state.next++}`, ...body }; list.push(made); return send(200, made); }
+      if (m === 'DELETE') { list.splice(list.findIndex((r) => r.id === item), 1); return send(200, { id: item }); }
+      return send(405);
     });
   });
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
-  return { state, TOKEN, ZONE, url: `http://127.0.0.1:${server.address().port}`, names: () => [...state.hosts.values()].map((h) => h.hostname), stop: () => { server.closeAllConnections(); server.close(); } };
+  return { state, TOKEN, ACCOUNT, NS, url: `http://127.0.0.1:${server.address().port}`, own, zone: (name) => [...state.zones.values()].find((z) => z.name === name), names: () => [...state.zones.values()].filter((z) => z !== own).map((z) => z.name), stop: () => { server.closeAllConnections(); server.close(); } };
 }
 /** API de e-mail da Resend SIMULADA, no formato documentado: guarda o que seria enviado, sem enviar nada. */
 async function startEmail() {

@@ -2,6 +2,8 @@
 name = "lks-sites"
 main = "worker.mjs"
 compatibility_date = "2026-08-01"
+# As lojas falam com o site da LKS, que fica na mesma zona, pela porta da frente.
+compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = false
 send_metrics = false
 
@@ -11,13 +13,17 @@ send_metrics = false
 pattern = "*/*"
 zone_name = "lksdigital.com.br"
 
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "lks-sites"
+# Banco grátis, sem cartão: 500 MB. Passou do limite, dá erro; nunca vira cobrança. O número é o do banco da conta da LKS.
+[[d1_databases]]
+binding = "BANCO"
+database_name = "lks-sites"
+database_id = "NUMERO-DO-BANCO"
 
 [vars]
 ADMIN_HOST = "hospedagem.lksdigital.com.br"
 LKS_URL = "https://www.lksdigital.com.br"
+LKS_API = "https://www.lksdigital.com.br"
+HTTPS = "1"
 
 [triggers]
 crons = ["* * * * *"]

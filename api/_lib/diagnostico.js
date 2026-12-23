@@ -70,10 +70,9 @@ const CHECKS = [
     return r.status === 200 && r.data && Array.isArray(r.data.photos) ? ok('A busca de fotos funciona.') : broken('O Pexels recusou a chave.', 'Confira PEXELS_API_KEY.');
   }],
   ['dominios', 'Domínio próprio dos clientes', false, async () => {
-    if (!Domains.configured()) return missing('O plano com domínio próprio está escondido dos clientes.', 'Na Vercel, preencha LKS_CF_API_TOKEN e LKS_CF_ZONE_ID.');
+    if (!Domains.configured()) return missing('O plano com domínio próprio está escondido dos clientes.', 'Na Vercel, preencha LKS_CF_API_TOKEN e LKS_CF_ACCOUNT_ID.');
     await Domains.ping();
-    const problem = await M.reaches(Domains.target());
-    return problem ? broken(`O endereço ${Domains.target()} não chega à hospedagem: ${problem}.`, 'Na Cloudflare, crie o registro "dominios" com o proxy ligado.') : ok('A Cloudflare aceita a chave e o endereço de destino funciona.');
+    return ok('A Cloudflare aceita a chave: cada domínio de cliente entra no plano grátis da conta da LKS.');
   }],
   ['email', 'Avisos por e-mail', false, async () => {
     if (!Mail.configured()) return missing('Clientes e equipe não recebem avisos.', 'Crie uma conta na Resend, verifique o seu domínio e preencha RESEND_API_KEY e LKS_EMAIL_FROM na Vercel.');
@@ -87,7 +86,7 @@ const CHECKS = [
     if (s.estado === 'nunca') return missing('Ainda não existe nenhuma cópia dos dados. Se algo se perder, não dá para recuperar.', 'Siga docs/plataforma/BACKUP.md antes da primeira venda.');
     if (s.estado === 'falhou') return broken(`A última tentativa falhou${s.erro ? ` (${s.erro})` : ''}. ${when ? `A última cópia boa é de ${when}.` : 'Não existe cópia boa.'}`, 'No GitHub, abra Actions, Cópia de segurança, e veja em que etapa parou.');
     if (s.estado === 'atrasada') return broken(`A última cópia boa é de ${when}. Deveria haver uma por dia.`, 'No GitHub, abra Actions e ligue de novo o agendamento da cópia.');
-    if (s.detalhe && s.detalhe.arquivos === null) return warn(`A cópia de ${when} foi testada, mas só leva o banco: os arquivos dos sites ficaram de fora.`, 'Preencha as chaves LKS_SITES_S3 no GitHub.');
+    if (s.detalhe && s.detalhe.arquivos === null) return warn(`A cópia de ${when} foi testada, mas só leva o banco: os arquivos dos sites ficaram de fora.`, 'Preencha LKS_SITES_HOSPEDAGEM_URL e LKS_SITES_HOSPEDAGEM_CHAVE no GitHub.');
     if (s.detalhe && s.detalhe.fora) return warn(`A cópia de ${when} foi testada, mas há dados novos que ela não leva.`, 'Peça uma revisão da cópia de segurança.');
     return ok(`A última cópia é de ${when}. Ela foi restaurada em um banco de teste e ficou idêntica.`);
   }],

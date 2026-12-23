@@ -20,7 +20,7 @@ const EDGE = { 520: 'ECONNRESET', 521: 'ECONNREFUSED', 522: 'TIMEOUT', 523: 'EHO
 const unreachable = (response) => EDGE[response.status] || '';
 
 /* ---------- DNS ---------- */
-const TYPES = { A: 1, NS: 2, CNAME: 5, TXT: 16, AAAA: 28 };
+const TYPES = { A: 1, NS: 2, CNAME: 5, MX: 15, TXT: 16, AAAA: 28 };
 /** Lista vazia quer dizer "não existe". DNS com defeito é erro: os dois casos nunca se confundem. */
 async function dnsOverHttps(host, type) {
   let data;
@@ -33,7 +33,7 @@ async function dnsOverHttps(host, type) {
 }
 const pieces = (v) => (v.match(/"((?:[^"\\]|\\.)*)"/g) || [`"${v}"`]).map((p) => p.slice(1, -1).replace(/\\(.)/g, '$1'));
 function resolver() {
-  if (workers()) return { resolveTxt: async (h) => (await dnsOverHttps(h, 'TXT')).map(pieces), resolveCname: (h) => dnsOverHttps(h, 'CNAME'), resolveNs: (h) => dnsOverHttps(h, 'NS') };
+  if (workers()) return { resolveTxt: async (h) => (await dnsOverHttps(h, 'TXT')).map(pieces), resolveCname: (h) => dnsOverHttps(h, 'CNAME'), resolveNs: (h) => dnsOverHttps(h, 'NS'), resolveMx: (h) => dnsOverHttps(h, 'MX') };
   const r = new (require('dns').promises.Resolver)({ timeout: 4000, tries: 2 });
   if (env('LKS_DNS_SERVER')) r.setServers([env('LKS_DNS_SERVER')]);
   return r;
@@ -72,7 +72,8 @@ function visitNode(url, timeout) {
 async function visitWorkers(url, timeout) {
   const host = new URL(url).hostname;
   try {
-    if (!env('LKS_SITES_RESOLVE')) {
+    /* Nos endereços da própria LKS não há o que conferir, e cada consulta gasta uma das 50 chamadas do plano grátis. */
+    if (!env('LKS_SITES_RESOLVE') && !(env('LKS_SITES_DOMAIN') && host.endsWith(`.${env('LKS_SITES_DOMAIN')}`))) {
       const list = (await Promise.all([dnsOverHttps(host, 'A'), dnsOverHttps(host, 'AAAA')])).flat();
       if (!list.length) return { error: 'ENOTFOUND' };
       if (!list.every(isPublic)) return { error: 'EPRIVATE' };

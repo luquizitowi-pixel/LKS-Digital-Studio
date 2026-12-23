@@ -31,7 +31,7 @@ async function situation(id, user) {
     D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id,title,business_name,current_version,updated_at,lks_sites(status,slug,plan,setup_paid_at,paid_until,cancel_asked_at,live_version,live_deployment_id,suspended_reason)`, user),
     D.select(`lks_deployments?project_id=eq.${id}&select=id,version_number,kind,status,attempts,error_code,files,bytes,url,created_at,finished_at&order=created_at.desc&limit=20`, user),
     D.select(`lks_project_versions?project_id=eq.${id}&select=version_number,label,created_at&order=version_number.desc&limit=50`, user),
-    D.select(`lks_domains?project_id=eq.${id}&select=id,host,token,needs_registration,status,error_code,created_at,active_at,expires_at&order=created_at`, user),
+    D.select(`lks_domains?project_id=eq.${id}&select=id,host,root,name_servers,token,needs_registration,status,error_code,created_at,active_at,expires_at&order=created_at`, user),
   ]);
   if (!rows.length) throw new D.AppError('not_found');
   const { lks_sites: site, ...project } = rows[0];
@@ -42,11 +42,14 @@ async function situation(id, user) {
       retrying: site.status === 'falha' && paid && Boolean(last) && !M.isFinal(last.error_code) }, /* a fila tenta de novo sozinha */
     changed: live && project.current_version !== site.live_version,
     deployments, versions,
-    domains: domains.map(({ token, ...d }) => {
-      const { root } = Domains.normalize(d.host), record = (type, name, value) => ({ type, name, short: name.slice(0, -root.length - 1), value }); /* a maioria dos painéis completa o domínio sozinha e pede só o começo do nome */
-      return { ...d, root, url: M.publicUrl(d.host), records: [record('TXT', Domains.txtName(d.host), `lks=${token}`), record('CNAME', d.host, Domains.target())] };
-    }),
+    /* proof: só quando outra conta pediu o mesmo domínio antes. No caso comum o cliente só troca os dois servidores. */
+    domains: domains.map(({ token, name_servers: servers, ...d }) => ({ ...d, url: M.publicUrl(d.host), servers: servers || [], proof: d.error_code === 'domain_taken' ? { short: '_lks-verificacao', name: Domains.txtName(d.root), value: `lks=${token}` } : null })),
   };
+}
+/** Confere agora. O que faltar fica anotado no próprio domínio, e a tela explica. */
+async function examine(id) {
+  const row = (await D.select(`lks_domains?id=eq.${id}&select=*`))[0];
+  await Domains.check(row).catch((e) => { if (!['not_registered', 'domain_reserved'].includes(e.code)) throw e; return D.rpc('lks_domain_note', { p_domain: id, p_status: null, p_error: e.code, p_cf: null, p_wait_seconds: 600 }); });
 }
 const config = async () => { const { publicacao, mes, ano } = await Plans.show(); return { prices: { publicacao, mes, ano }, enabled: D.configured(), ia: Boolean(process.env.ANTHROPIC_API_KEY), payments: MP.configured(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null }; };
 
@@ -99,7 +102,8 @@ module.exports = D.route({
     dominio: async ({ id, nome, registrar }, user) => {
       if (!Domains.configured()) throw new D.AppError('domain_not_configured');
       await D.limit(`dominio:${user.id}`, 60, 3600);
-      await D.rpc('lks_add_domain', { p_owner: user.id, p_project: D.needId(id), p_host: Domains.normalize(nome).host, p_register: registrar === true });
+      const { host, root } = Domains.normalize(nome), made = await D.rpc('lks_add_domain', { p_owner: user.id, p_project: D.needId(id), p_host: host, p_register: registrar === true, p_root: root });
+      await examine(made);
       return situation(id, user);
     },
     verificar_dominio: async ({ id, dominio }, user) => {
@@ -107,7 +111,7 @@ module.exports = D.route({
       const mine = await D.select(`lks_domains?id=eq.${D.needId(dominio)}&project_id=eq.${D.needId(id)}&select=id`, user);
       if (!mine.length) throw new D.AppError('not_found');
       await D.limit(`dominio:${user.id}`, 60, 3600);
-      await Domains.check((await D.select(`lks_domains?id=eq.${dominio}&select=*`))[0]);
+      await examine(dominio);
       return situation(id, user);
     },
     remover_dominio: async ({ id, dominio }, user) => {

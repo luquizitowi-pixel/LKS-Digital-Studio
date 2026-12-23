@@ -13,7 +13,7 @@ const number = (name, fallback, min) => { const v = C.env(name); if (!v) return 
 
 async function copy() {
   C.need('LKS_BACKUP_DB_URL');
-  const vault = C.store('LKS_BACKUP'), sites = C.env('LKS_SITES_S3_URL') ? C.store('LKS_SITES') : null, address = C.env('LKS_BACKUP_DB_URL');
+  const vault = C.store('LKS_BACKUP'), sites = C.env('LKS_SITES_HOSPEDAGEM_URL') || C.env('LKS_SITES_S3_URL') ? C.store('LKS_SITES') : null, address = C.env('LKS_BACKUP_DB_URL');
   if (sites && sites.id === vault.id) throw new C.Problem('configuracao', 'as cópias precisam ficar em um balde diferente do balde dos sites');
   const limits = { dias: number('LKS_BACKUP_DIAS', 7, 1), semanas: number('LKS_BACKUP_SEMANAS', 4, 0), meses: number('LKS_BACKUP_MESES', 6, 0) };
   await C.lock('teste'); /* chave pública errada é descoberta antes do trabalho */
