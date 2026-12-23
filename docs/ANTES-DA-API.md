@@ -13,7 +13,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 | Edição e salvamento | Sim | Sim | Não |
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
 | Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
-| Preços pelo painel | Sim | Sim | Não. Falta a migração 010 |
+| Preços pelo painel | Sim | Sim | Banco pronto no Supabase real. A tela ainda não está no ar |
 | Confirmação segura do pagamento | Sim | Sim, avisos falsos, repetidos e recusados | Não |
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |
@@ -40,7 +40,6 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
-| Aplicar a migração 010 no banco real | Grátis | | Eu, com autorização |
 | Domínio `.com.br` | R$ 40 por ano | Não há: cada cliente precisa de um endereço próprio dentro dele, e os endereços grátis não permitem isso | Você compra |
 | DNS do domínio na Cloudflare | Grátis | | Juntos |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |

@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 010. Elas só acrescentam, e podem ser repetidas. **De 002 a 009 estão aplicadas no banco real** desde 22/12/2026, e a estrutura foi conferida: é idêntica à do banco de testes. **A 010 ainda não foi aplicada:** espera a autorização do proprietário, e precisa entrar antes de publicar o código novo.
+Migrações em `supabase/migrations/`, de 002 a 010. Elas só acrescentam, e podem ser repetidas. **Todas estão aplicadas no banco real** desde 23/12/2026, e a estrutura foi conferida: é idêntica à do banco de testes.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|

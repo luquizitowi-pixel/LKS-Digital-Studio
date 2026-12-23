@@ -1,6 +1,6 @@
 # Relatório final da missão
 
-23 de dezembro de 2026. Trabalho só na branch `claude/jolly-babbage-cwgk3e`. A `main` não mudou. Nada foi publicado, contratado ou cobrado, e nenhum serviço real foi alterado.
+23 de dezembro de 2026. Trabalho só na branch `claude/jolly-babbage-cwgk3e`. A `main` não mudou. Nada foi publicado, contratado ou cobrado, e nenhum serviço real foi alterado até a entrega. Depois dela, só a migração 010 entrou no Supabase.
 
 > **A LKS ainda não pode vender.** O código das áreas pedidas está escrito e testado neste computador. Falta ligar os serviços de verdade, na ordem da parte K.
 
@@ -91,7 +91,7 @@ São 3 suítes novas, com 71 testes. **Reprovações no caminho:** na primeira b
 
 - **Site da LKS:** hoje na Vercel, em uma versão antiga. A mudança para a Cloudflare está preparada, e a volta é trocar o endereço de destino.
 - **Sites dos clientes:** Cloudflare, com cada site isolado. Ainda não publicado lá.
-- **Banco:** Supabase, com as migrações 002 a 009. **A 010 é nova e não foi aplicada.**
+- **Banco:** Supabase, com as migrações 002 a 010. A 010 foi aplicada depois deste relatório, com a sua autorização, e a estrutura ficou idêntica à do banco de testes.
 - **Domínio:** `lksdigital.com.br` ainda não está confirmado. Os endereços reais só ligam depois dele.
 
 ## G. Segurança
@@ -150,7 +150,7 @@ As chaves nunca vão pelo chat. A lista das variáveis e o lugar de cada uma est
 
 | | Passo | Quem | Custo |
 |---|---|---|---|
-| 1 | Aplicar a migração 010 no Supabase real | Eu, com a sua autorização | Grátis |
+| 1 | ~~Aplicar a migração 010 no Supabase real~~ Feito em 23/12/2026 | | |
 | 2 | Comprar `lksdigital.com.br` | Você | R$ 40 por ano |
 | 3 | Colocar o DNS do domínio na Cloudflare | Juntos | Grátis |
 | 4 | Publicar a hospedagem e a LKS nova em um endereço de teste | Eu, com a sua autorização | Grátis para testar |
