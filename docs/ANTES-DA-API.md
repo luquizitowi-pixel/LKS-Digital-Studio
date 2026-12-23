@@ -1,6 +1,6 @@
 # Antes de pagar a API
 
-Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 22 de dezembro de 2026.
+Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 2026. O relatório completo está em [RELATORIO-FINAL.md](RELATORIO-FINAL.md).
 
 > **Ainda não é hora de comprar créditos de IA.** Restam pendências que se resolvem sem eles.
 
@@ -12,6 +12,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 22 de dezembro de 202
 | Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Estrutura e isolamento, sim. Nenhuma conta foi criada lá |
 | Edição e salvamento | Sim | Sim | Não |
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
+| Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
+| Preços pelo painel | Sim | Sim | Não. Falta a migração 010 |
 | Confirmação segura do pagamento | Sim | Sim, avisos falsos, repetidos e recusados | Não |
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |
@@ -29,8 +31,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 22 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 27 de 27 | 793 passaram, 0 falharam |
-| Cloudflare simulada | 27 de 27 | 792 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
+| Atual (Node) | 30 de 30 | 864 passaram, 0 falharam |
+| Cloudflare simulada | 30 de 30 | 863 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
 
 O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "não sei", criar, mudar, criar a conta, confirmar pelo link do e-mail, escolher o endereço, ver o preço, ter o pagamento recusado, pagar, publicar sozinho, abrir em outro aparelho e voltar para mudar o site.
 
@@ -38,6 +40,7 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
+| Aplicar a migração 010 no banco real | Grátis | | Eu, com autorização |
 | Domínio `.com.br` | R$ 40 por ano | Não há: cada cliente precisa de um endereço próprio dentro dele, e os endereços grátis não permitem isso | Você compra |
 | DNS do domínio na Cloudflare | Grátis | | Juntos |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |

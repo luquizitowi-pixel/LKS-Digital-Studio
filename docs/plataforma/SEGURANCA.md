@@ -17,6 +17,10 @@
 | Gasto sem limite com a IA | O banco conta por conta, visita, endereço e projeto. Cada chamada reserva o custo máximo antes de sair, com trava contra pedidos simultâneos. Banco fora do ar: a IA para | `ia` |
 | Visitante trocar cabeçalhos para parecer outra pessoa | O endereço só vale quando escrito pela hospedagem (Vercel ou Cloudflare) | `api`, `ia`, `nuvem` |
 | Senha da equipe roubada | O painel exige também o código do celular, conferido no servidor em cada pedido; sair encerra a sessão na hora | `painel` |
+| Cliente cobrado depois de cancelar | A LKS manda parar e a fila insiste até o Mercado Pago confirmar. A conta não é apagada enquanto houver cobrança viva | `comercial` |
+| Devolução indevida ou em dobro | Só o proprietário, com código do celular recente e motivo. Chave única por pagamento | `comercial` |
+| CSS próprio do cliente com código ou rastreio | Só regras simples, conferidas no servidor e presas ao site. Sem endereços de fora, `@import`, nem elementos fixos na tela | `comercial`, `avancado_tela` |
+| Alguém com o aparelho aberto apagar a conta | Pede a senha, conferida no servidor, com limite de tentativas | `comercial` |
 | Cliente levado para um pagamento falso | Só abre endereço `https` do próprio Mercado Pago | `pagamentos` |
 | Perda do banco | Cópia diária cifrada, com prova de restauração. **Precisa ser ligada** ([BACKUP.md](BACKUP.md)) | `backup` |
 | Vazamento de segredo | Segredos só no servidor; registros sem token, e-mail ou conteúdo | `seguranca` |

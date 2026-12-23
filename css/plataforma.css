@@ -27,7 +27,7 @@
 
 /* Janela de publicação */
 .pb.st-dialog{width:min(720px,calc(100vw - 24px))}
-.pb-say{min-height:1.5em;margin:0;padding:0 22px 6px;color:#fff;font-size:.95rem}
+.pb-say{flex:none;min-height:1.5em;margin:0;padding:0 22px 6px;color:#fff;font-size:.95rem}
 .pb-top{display:grid;gap:16px}
 .pb-top>div:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;align-content:start}
 .pb-top strong{font-weight:500;font-size:1.1rem;overflow-wrap:anywhere}
@@ -80,4 +80,7 @@
 .acc-form label{color:var(--ink-2)}
 .acc-form input{width:100%;min-height:48px;padding:10px 14px;background:#000;border:1px solid rgba(255,255,255,.3);color:#fff;font:inherit;font-size:1rem}
 #lks-me-say{margin-top:14px}
-.st-ask textarea{width:100%;min-height:90px;padding:11px 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:#000;color:#fff;font:inherit;font-size:1rem}
+.st-ask :is(textarea,input){width:100%;min-height:90px;padding:11px 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:#000;color:#fff;font:inherit;font-size:1rem}
+.st-ask :is(textarea,input){margin-top:8px}
+.st-ask input{min-height:48px}
+.st-ask .sp-error{margin:10px 0 0}

@@ -389,7 +389,7 @@
   /* ---------- CSS próprio (modo avançado) ----------
      Só regras simples, conferidas uma a uma. Nada que carregue arquivo de fora, cubra a tela ou escape do site. */
   const FUNCTIONS = /^(rgba?|hsla?|calc|clamp|min|max|var|(repeating-)?(linear|radial|conic)-gradient|(translate|scale|rotate|skew)([XYZ]|3d)?|matrix|perspective|blur|brightness|contrast|grayscale|opacity|saturate|sepia|invert|hue-rotate|drop-shadow|cubic-bezier|steps|minmax|repeat|fit-content|polygon|circle|ellipse|inset)$/i;
-  function balanced(t) { let n = 0; for (const c of t) { if (c === '(') n++; if (c === ')' && --n < 0) return false; } return n === 0; }
+  function balanced(t) { const open = []; for (const c of t) { if (c === '(' || c === '[') open.push(c); if ((c === ')' && open.pop() !== '(') || (c === ']' && open.pop() !== '[')) return false; } return !open.length; }
   function pieces(t) { const out = ['']; let n = 0; for (const c of t) { if (c === '(') n++; if (c === ')') n--; if (c === ',' && !n) out.push(''); else out[out.length - 1] += c; } return out.map((x) => x.trim()); }
   function badSelector(s) {
     const bare = s.replace(/\[[\w-]+([~^$*|]?="[\w\s#:/.-]*")?\]/g, '');
@@ -411,6 +411,8 @@
   function readCss(raw) {
     let rest = String(raw || '').replace(/\/\*[\s\S]*?\*\//g, ' ').trim(), media = '';
     const rules = [], fail = (error) => ({ rules: [], error });
+    if (/\/\*|\*\//.test(rest)) return fail('há um comentário sem fim');
+    if ((rest.match(/"[^"]*"|'[^']*'/g) || []).some((q) => /[\n\r\f]/.test(q)) || rest.includes('\0')) return fail('um texto entre aspas precisa ficar em uma linha só');
     if (rest.length > MAX.css) return fail(`o CSS passou de ${MAX.css} letras`);
     while (rest) {
       if (media && rest[0] === '}') { media = ''; rest = rest.slice(1).trim(); continue; }

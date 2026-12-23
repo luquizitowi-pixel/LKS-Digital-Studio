@@ -6,9 +6,12 @@ Fica em `/admin`. O primeiro acesso está em [CONFIGURAR.md](CONFIGURAR.md), pas
 |---|---|
 | Pronto para vender | Testa na hora banco, hospedagem, endereços, fila, Mercado Pago, IA, fotos, domínios e e-mail, e diz o que fazer em cada problema |
 | Resumo | Números do mês, custo estimado, pagamentos para conferir, falhas e sites com consumo alto |
-| Projetos | Busca por nome, e-mail, endereço ou código. Filtros: no ar, fora, aguardando pagamento, vencidos, falha, suspensos, domínio para registrar, excluídos |
+| Projetos | Busca por nome, e-mail, endereço ou código. Filtros: no ar, fora, aguardando pagamento, inadimplentes, cancelados pelo cliente, falha, suspensos, domínio para registrar, excluídos |
 | Clientes | Contas, sites no ar e total pago |
 | Pagamentos, Publicações, Domínios | Listas completas |
+| Assinaturas | Renovações automáticas, cartões recusados e a receita prevista por mês |
+| Devoluções | Pedidos dos clientes: devolver ou recusar com resposta |
+| Preços | Publicação, mês e ano |
 | Eventos | Auditoria: quem, quando, o quê e o resultado |
 | Equipe | Incluir, mudar a função e retirar pessoas |
 
@@ -20,6 +23,8 @@ Fica em `/admin`. O primeiro acesso está em [CONFIGURAR.md](CONFIGURAR.md), pas
 | Tentar publicar de novo e conferir pagamento | Sim | Sim | Sim |
 | Ver resumo, pagamentos, total pago e eventos | | Sim | Sim |
 | Suspender, reativar e tirar do ar | | Sim | Sim |
+| Ver assinaturas e devoluções, desligar uma renovação | | Sim | Sim |
+| Devolver dinheiro, recusar devolução e mudar preços | | | Sim |
 | Pronto para vender, e-mail de teste e Equipe | | | Sim |
 
 - A pessoa precisa ter conta no site, com o e-mail confirmado.
@@ -33,6 +38,8 @@ Fica em `/admin`. O primeiro acesso está em [CONFIGURAR.md](CONFIGURAR.md), pas
 - **Reativar**
 - **Tentar publicar de novo:** publica a versão atual do cliente.
 - **Conferir pagamento:** consulta o Mercado Pago na hora.
+- **Desligar renovação:** o Mercado Pago deixa de cobrar aquele cliente.
+- **Devolver:** aparece em cada pagamento que entrou e ainda não voltou.
 
 Toda ação fica na auditoria, inclusive as recusadas e as tentativas de quem não é da equipe. A auditoria não pode ser alterada nem apagada.
 

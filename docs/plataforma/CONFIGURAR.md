@@ -5,7 +5,7 @@ Sem estes passos, a parte de contas, publicação e pagamento fica desligada e o
 ## 1. Banco (Supabase)
 
 1. Faça uma cópia do banco: **Database > Backups** (ou exporte as tabelas).
-2. **No projeto atual da LKS isto já foi feito.** Em um projeto novo, em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`, `006_equipe_avisos.sql`, `007_controle_ia.sql`, `008_painel.sql`, `009_copias.sql`. **A 007 e a 008 precisam estar no banco antes de publicar esta versão do código:** sem a 007 a IA fica parada, e sem a 008 o painel não abre. Cada um roda inteiro ou não faz nada, e pode ser repetido.
+2. **No projeto atual da LKS isto já foi feito.** Em um projeto novo, em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`, `006_equipe_avisos.sql`, `007_controle_ia.sql`, `008_painel.sql`, `009_copias.sql`, `010_comercial.sql`. **A 007, a 008 e a 010 precisam estar no banco antes de publicar esta versão do código:** sem a 007 a IA fica parada, sem a 008 o painel não abre, e sem a 010 a tela Publicação não abre. A 010 ainda não está no projeto atual. Cada um roda inteiro ou não faz nada, e pode ser repetido.
 3. Eles contam com as tabelas `lks_projects` e `lks_project_versions`, que já existem no projeto atual. Nenhum apaga tabelas ou linhas.
 4. Em **Authentication > URL Configuration**, preencha o endereço do site e libere `https://SEU-DOMINIO/?conta=senha` e `https://SEU-DOMINIO/?conta=confirmada`.
 5. Em **Authentication**, mantenha a confirmação de e-mail ligada e configure um SMTP próprio: o envio padrão do Supabase é só para testes. Com a Resend (passo 5), use servidor `smtp.resend.com`, porta `465`, usuário `resend` e a chave da Resend como senha.
@@ -50,9 +50,10 @@ Sem isto, o plano com domínio próprio não é oferecido.
 
 1. Em **Suas integrações**, crie uma aplicação do tipo Checkout Pro.
 2. Comece com uma **conta de teste do tipo vendedor** e o token dela.
-3. Em **Webhooks**, cadastre `https://SEU-DOMINIO/api/pagamentos?origem=mercadopago`, evento **Pagamentos**, e copie a assinatura secreta.
+3. Em **Webhooks**, cadastre `https://SEU-DOMINIO/api/pagamentos?origem=mercadopago`, eventos **Pagamentos** e **Planos e assinaturas**, e copie a assinatura secreta.
 4. Pague com os cartões de teste do Mercado Pago (nome `APRO` aprova, `OTHE` recusa, `CONT` fica pendente) e confira cada caso no painel.
-5. Só depois troque pelo token de produção.
+5. Teste também: ligar a renovação automática com uma conta compradora de teste, desligar, e devolver um pagamento pelo painel.
+6. Só depois troque pelo token de produção.
 
 ## 5. Avisos por e-mail (Resend)
 
@@ -108,7 +109,7 @@ Abra **Pronto para vender** no painel. Ele testa cada serviço na hora e diz o q
 2. O site precisa abrir sozinho em até 2 minutos, com a janela aberta ou fechada.
 3. Mude um texto, atualize, volte para a versão anterior e tire do ar.
 4. No painel, suspenda e reative.
-5. Estorne o pagamento no Mercado Pago e confira se o site foi suspenso.
+5. Peça a devolução pela conta do cliente, devolva pelo painel e confira se o site foi suspenso.
 6. Entre com uma segunda conta e confira que nada da primeira aparece.
 
 ## Testar no celular (Termux)

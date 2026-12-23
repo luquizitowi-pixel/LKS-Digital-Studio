@@ -113,11 +113,12 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 - LKS Estúdio (`#builder`): tela própria em `js/builder.js` e `css/estudio.css`. Conversas, sites e fotos ficam no IndexedDB do aparelho; a memória da IA, no `localStorage` (`js/estudio/memoria.js`). Um site só vai para o Supabase quando a pessoa salva na conta ou publica.
 - Anexos (`api/_lib/anexos.js`): até 3 por mensagem; imagens reduzidas no aparelho, PDF de até 2 MB e 15 páginas, texto de até 12 mil caracteres. O arquivo vai à IA uma vez; depois, só a nota que ela escreveu.
 - Voz (`js/estudio/voz.js`): o navegador transforma a fala em texto. Não funciona no Firefox. O microfone é liberado só para o próprio site em `vercel.json`.
-- Toda chamada à IA passa por `api/_lib/ia.js`. O raciocínio do modelo conta no limite de resposta, por isso os limites têm folga.
+- Toda chamada à IA passa por `api/_lib/ia.js`. Trocar de modelo é mudar `LKS_AI_MODEL`; usar outra empresa de IA exige adaptar só esse arquivo e a tabela de preços em `ia-config.js`. O raciocínio do modelo conta no limite de resposta, por isso os limites têm folga.
 
 ## Editar conteúdo
 
-- Preços de publicação, hospedagem e domínio: `PRECOS` em `js/config.js` (textos e Pix usam os mesmos valores).
+- Preços de publicação, hospedagem e domínio: painel `/admin`, seção Preços. Os iniciais ficam em `js/config.js` e `api/_lib/planos.js` ([PAGAMENTOS.md](docs/plataforma/PAGAMENTOS.md)).
+- Modo avançado do construtor (código): `js/estudio/codigo.js` para a tela e `readCss` em `js/site-projeto.js` para as regras aceitas.
 - Identidade visual dos sites do Builder: opções, 26 estilos e 60 paletas em `js/site-projeto.js`; instruções para a IA em `api/_lib/design.js`; desenho em `js/site-renderer.js` e `css/site.css`. As cores são livres: o servidor valida e corrige o contraste.
 - Cores por ramo do Builder: `api/_lib/segments.js`. A paleta da IA que não combina com o ramo é trocada, a menos que o cliente tenha pedido a cor.
 - Pedido longo: até 20.000 linhas. `api/_lib/resumo.js` lê tudo em partes e devolve um resumo, que o aparelho guarda. Telefone, preço ou e-mail que não esteja no texto do cliente sai do resumo.

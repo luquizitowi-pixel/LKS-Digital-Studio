@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 009. Elas só acrescentam, e podem ser repetidas. **Todas estão aplicadas no banco real** desde 22/12/2026, e a estrutura foi conferida: é idêntica à do banco de testes.
+Migrações em `supabase/migrations/`, de 002 a 010. Elas só acrescentam, e podem ser repetidas. **De 002 a 009 estão aplicadas no banco real** desde 22/12/2026, e a estrutura foi conferida: é idêntica à do banco de testes. **A 010 ainda não foi aplicada:** espera a autorização do proprietário, e precisa entrar antes de publicar o código novo.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|
@@ -10,6 +10,9 @@ Migrações em `supabase/migrations/`, de 002 a 009. Elas só acrescentam, e pod
 | `lks_deployments` | Publicações e fila | Lê as próprias |
 | `lks_orders` | Pedidos. Valor e dono não mudam; não podem ser apagados | Lê os próprios |
 | `lks_domains` | Domínios próprios | Lê os próprios |
+| `lks_subscriptions` | Renovação automática. Valor e plano não mudam; não pode ser apagada | Lê as próprias, sem o código do provedor |
+| `lks_requests` | Pedidos de devolução e a resposta | Lê os próprios |
+| `lks_prices` | Preços em vigor, uma linha só | Sem acesso direto |
 | `lks_payment_events` | Avisos de pagamento | Sem acesso |
 | `lks_admins` | Equipe e a função de cada pessoa | Sem acesso |
 | `lks_notices` | Avisos por e-mail: o que aconteceu, para quem e se foi enviado. Sem o texto nem o endereço | Sem acesso |
@@ -23,6 +26,8 @@ Migrações em `supabase/migrations/`, de 002 a 009. Elas só acrescentam, e pod
 - As mudanças de situação do site seguem uma lista de caminhos permitidos (`lks_can_move`).
 
 ## Atenção ao aplicar
+
+Sem a 010, a tela Publicação do cliente e os detalhes de um projeto no painel não abrem. Por isso ela vem antes do código.
 
 A 006 dá a função de proprietário a quem já estava em `lks_admins`, porque essas pessoas já podiam tudo. O painel precisa dela: sem a 006, ele não abre.
 

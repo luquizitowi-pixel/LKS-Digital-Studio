@@ -134,6 +134,7 @@
         box.close(); show(null);
         message('Sua conta foi apagada. O que está só neste aparelho continua aqui; para tirar também, use "Apagar tudo".');
         document.getElementById('acc-tab-geral').click();
+        $('lks-auth-status').scrollIntoView({ block: 'center' });
       } catch (error) { bad.textContent = error.message; ok.disabled = false; }
     });
     box.append(ask);

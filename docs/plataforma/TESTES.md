@@ -1,6 +1,6 @@
 # Testes da plataforma
 
-Rodam com **Postgres, login do Supabase e PostgREST de verdade**, e com o motor da Cloudflare (Miniflare). São **simulados**: Mercado Pago, API de certificados da Cloudflare, Resend, Pexels e IA.
+Rodam com **Postgres, login do Supabase e PostgREST de verdade**, e com o motor da Cloudflare (Miniflare). São **simulados**: Mercado Pago (inclusive renovação e devolução), API de certificados da Cloudflare, Resend, Pexels e IA.
 
 Só em Linux x86_64 com PostgreSQL. No Termux, `bash COMECAR.sh` roda os testes que funcionam no celular.
 
@@ -34,6 +34,8 @@ Os últimos quatro usam `pip install playwright`.
 | `banco` | Regras de acesso, limites, versões e auditoria |
 | `publicacao` | Fila, falhas, retomada, fotos e endereço |
 | `pagamentos` | Ensaio antes de cobrar, pedido, assinatura, duplicidade, estorno e vencimento |
+| `comercial`, `comercial_tela` | Preços pelo painel, renovação automática, cancelamento, devolução, arquivos do site e fim da conta |
+| `avancado_tela` | Modo avançado: ver e mudar o código, recusas, desfazer e as 20 versões |
 | `dominios` | Posse, certificado, tomada, abandono, SSRF e consumo |
 | `seguranca` | Varre todas as tabelas, funções e ações do painel; custos e segredos |
 | `equipe` | Funções da equipe, avisos por e-mail e a conferência Pronto para vender, com defeitos provocados em cada item |
