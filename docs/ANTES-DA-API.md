@@ -19,7 +19,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |
 | Limites da IA e segurança | Sim | Sim | Migrações 007 e 008 aplicadas no Supabase real |
-| Loja virtual | Sim | Sim, compra completa sem dinheiro | Não. A migração 012 não foi aplicada |
+| Loja virtual | Sim | Sim, compra completa sem dinheiro | Não. O banco real já está pronto (012 aplicada); falta publicar |
 | Domínio próprio | Sim | Sim, Cloudflare simulada | Não |
 | E-mails | Sim | Sim, Resend simulada | Não |
 | Cópia de segurança | Preparada | Sim, com restauração | Migração 009 aplicada. A cópia não está ligada |
@@ -48,7 +48,6 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
 | Trocar os servidores DNS no registro.br por `eleanor.ns.cloudflare.com` e `johnathan.ns.cloudflare.com` | Grátis (domínio já comprado) | | Você |
-| Aplicar a migração 012 no Supabase real | Grátis | | Eu, com autorização |
 | Registros do domínio na Cloudflare | Grátis | | Conector pronto ([passos](plataforma/CONECTAR-DOMINIO.md)), testado só com Cloudflare simulada |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |
 | Chave do Pexels, para fotos | Grátis | | Você cria |

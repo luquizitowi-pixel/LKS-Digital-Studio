@@ -13,6 +13,11 @@
 - **Painel:** quanto de cada limite grátis já foi usado, com aviso a partir de 80%.
 - **Textos legais** para lojas, pedidos e limites de uso.
 
+## Depois da entrega
+
+- **Migração 012 aplicada no banco real** em 23/12/2026, com backup conferido e restaurado antes. Estrutura idêntica à do ensaio nos 7 grupos comparados; as duas linhas que existiam (preços e limites da IA) não mudaram.
+- **Ambiente de teste isolado** preparado no conector, ainda não ligado: espera a troca dos servidores DNS.
+
 ## Corrigido
 
 | Problema | Encontrado por |
@@ -20,6 +25,7 @@
 | O formulário de compra da loja não abria | Teste de tela |
 | A escolha de e-mails na Minha conta deixou de ser salva quando a opção da loja entrou | Teste de tela |
 | Depois de uma compra, a vitrine podia mostrar estoque antigo por 20 segundos | Teste de tela |
+| O ambiente de teste usaria o banco real, e um registro `*` responderia pelo `www` | Leitura |
 | O assistente dizia que não existe loja | Leitura |
 | Leitura dos itens de pedido dependia só da regra de outra tabela; agora confere o dono direto | Teste de segurança |
 | Suítes em paralelo apagavam a pasta uma da outra | Repetição sob carga |

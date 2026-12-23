@@ -4,8 +4,11 @@
  *
  *   node scripts/conectar-dominio.js                  só olha e diz o que falta (não muda nada)
  *   node scripts/conectar-dominio.js teste --sim      liga em teste.DOMINIO
- *   node scripts/conectar-dominio.js no-ar --sim      liga também o www e o endereço sem www
+ *   node scripts/conectar-dominio.js no-ar --sim      liga o www, o endereço sem www e os sites dos clientes
  *   node scripts/conectar-dominio.js testar [no-ar]   abre os endereços reais e confere
+ *
+ * O teste é separado de tudo: Workers, banco de arquivos e projeto do Supabase próprios, e só endereços exatos. Um registro "*"
+ * responderia também pelo www, então ele só existe no ar.
  *
  * Pode ser repetido: cada passo confere antes e só faz o que falta. Nunca apaga nem troca um registro que não criou,
  * nunca contrata plano, só usa o que é grátis sem cartão, e nunca mostra uma chave. O token vem de CLOUDFLARE_API_TOKEN (ou do segredo de rede do ambiente).
@@ -19,7 +22,19 @@ const { isPublicKey } = require('./preparar-cloudflare');
 
 const ROOT = path.join(__dirname, '..');
 const settings = () => ({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'nuvem/ligar.json'), 'utf8')), ...(process.env.LKS_LIGAR_CONFIG ? JSON.parse(process.env.LKS_LIGAR_CONFIG) : {}) });
-const APP = 'lks-app', SITES = 'lks-sites', BANK = 'lks-sites', NOTE = 'LKS: criado pelo conector';
+const NOTE = 'LKS: criado pelo conector', BANK_REAL = 'lks-sites';
+const parts = (live) => ({ APP: live ? 'lks-app' : 'lks-app-teste', SITES: live ? 'lks-sites' : 'lks-sites-teste', BANK: live ? BANK_REAL : `${BANK_REAL}-teste`, host: live ? 'www' : 'teste', admin: live ? 'hospedagem' : 'hospedagem-teste' });
+/** Os únicos endereços em que um site pode ser publicado durante o teste. */
+const SAMPLES = ['site-teste-1', 'site-teste-2'];
+
+/** Login e banco da fase. O teste nunca usa o projeto real, nem por engano. */
+function phase(cfg, live) {
+  if (live) return cfg;
+  const own = cfg.teste || {}, id = (u) => String(u || '').trim().toLowerCase().replace(/\/+$/, '');
+  if (!own.loginUrl || !own.loginChavePublica) throw new Stop('Falta o banco separado do teste: um projeto grátis do Supabase, preenchido em "teste" no nuvem/ligar.json.');
+  if (id(own.loginUrl) === id(cfg.loginUrl) || own.loginChavePublica === cfg.loginChavePublica) throw new Stop('O teste está apontando para o banco real. Ele precisa de um projeto do Supabase só dele.');
+  return { ...cfg, loginUrl: own.loginUrl, loginChavePublica: own.loginChavePublica };
+}
 
 /** Chaves que só o proprietário tem. Ele preenche no painel da Cloudflare; aqui só se confere se o nome existe. */
 const OWNER_KEYS = [
@@ -53,34 +68,35 @@ function client() {
 const need = (r, what) => { if (!r.ok) throw new Stop(`${what} A Cloudflare respondeu ${r.status}${r.code ? ` (código ${r.code})` : ''}.`); return r.result; };
 
 /** Os registros da fase. O proxy recebe tudo; 100:: é o endereço "vazio" usado quando quem atende é um Worker. */
-const names = (domain, live) => [`*.${domain}`, `hospedagem.${domain}`, `teste.${domain}`, ...(live ? [`www.${domain}`, domain] : [])];
+const names = (domain, live) => (live ? ['*', 'hospedagem', 'www'] : ['teste', 'hospedagem-teste', ...SAMPLES]).map((n) => `${n}.${domain}`).concat(live ? domain : []);
 
 function redirects(domain, live) {
-  const own = [`teste.${domain}`, ...(live ? [`www.${domain}`] : [])].map((h) => `http.host eq "${h}"`).join(' or ');
   const rule = (ref, expression, target) => ({ ref, description: NOTE, expression, enabled: true, action: 'redirect', action_parameters: { from_value: { status_code: 301, preserve_query_string: true, target_url: { expression: target } } } });
   return [
     ...(live ? [rule('lks_sem_www', `(http.host eq "${domain}")`, `concat("https://www.${domain}", http.request.uri.path)`)] : []),
-    rule('lks_https', `(not ssl and (${own}))`, 'concat("https://", http.host, http.request.uri.path)'),
+    rule(live ? 'lks_https' : 'lks_teste_https', `(not ssl and (http.host eq "${parts(live).host}.${domain}"))`, 'concat("https://", http.host, http.request.uri.path)'),
   ];
 }
 
 /** As configurações que vão para o ar: as mesmas dos wrangler.toml, com o domínio, a fase e os valores que não são segredo. */
 function configs(cfg, live, { account, bank }) {
-  const d = cfg.dominio, site = `https://${live ? 'www' : 'teste'}.${d}`;
+  const d = cfg.dominio, { APP, SITES, BANK, host, admin } = parts(live), site = `https://${host}.${d}`;
   const vars = (o) => `[vars]\n${Object.entries(o).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join('\n')}\n`;
   const swap = (text, from, to) => { if (text.split(from).length !== 2) throw new Stop(`O arquivo de configuração mudou e não tem mais "${from.split('\n')[0]}" uma única vez.`); return text.replace(from, () => to); };
   const route = (h) => `[[routes]]\npattern = "${h}/*"\nzone_name = "${d}"\n`;
-  const app = swap(fs.readFileSync(path.join(ROOT, 'nuvem/wrangler.toml'), 'utf8'), '[[routes]]\npattern = "www.lksdigital.com.br/*"\nzone_name = "lksdigital.com.br"\n', [`teste.${d}`, ...(live ? [`www.${d}`] : [])].map(route).join('\n'));
+  let app = swap(fs.readFileSync(path.join(ROOT, 'nuvem/wrangler.toml'), 'utf8'), '[[routes]]\npattern = "www.lksdigital.com.br/*"\nzone_name = "lksdigital.com.br"\n', route(`${host}.${d}`));
+  app = swap(swap(app, 'name = "lks-app"', `name = "${APP}"`), 'service = "lks-app"', `service = "${APP}"`);
   let sites = fs.readFileSync(path.join(ROOT, 'hospedagem/wrangler.toml'), 'utf8');
-  sites = swap(sites, 'zone_name = "lksdigital.com.br"', `zone_name = "${d}"`);
-  sites = swap(sites, 'ADMIN_HOST = "hospedagem.lksdigital.com.br"', `ADMIN_HOST = "hospedagem.${d}"`);
+  sites = swap(sites, '[[routes]]\npattern = "*/*"\nzone_name = "lksdigital.com.br"\n', live ? `[[routes]]\npattern = "*/*"\nzone_name = "${d}"\n` : [admin, ...SAMPLES].map((n) => route(`${n}.${d}`)).join('\n'));
+  sites = swap(swap(sites, '\nname = "lks-sites"', `\nname = "${SITES}"`), 'database_name = "lks-sites"', `database_name = "${BANK}"`);
+  sites = swap(sites, 'ADMIN_HOST = "hospedagem.lksdigital.com.br"', `ADMIN_HOST = "${admin}.${d}"`);
   sites = swap(sites, 'LKS_URL = "https://www.lksdigital.com.br"', 'LKS_URL = ""'); /* o lks-app tem relógio próprio */
   sites = swap(sites, '[triggers]\ncrons = ["* * * * *"]\n', '');
   sites = swap(sites, 'LKS_API = "https://www.lksdigital.com.br"', `LKS_API = "${site}"`);
   sites = swap(sites, 'database_id = "NUMERO-DO-BANCO"', `database_id = "${bank}"`);
   return {
     /* keep_vars: o que o proprietário preencher no painel nunca é apagado por uma publicação */
-    app: `keep_vars = true\n${app}\n${vars({ LKS_PUBLIC_URL: site, ALLOWED_ORIGINS: live ? `${site},https://teste.${d}` : site, LKS_HOSTING_URL: `https://hospedagem.${d}`, LKS_SITES_DOMAIN: d, LKS_CF_ACCOUNT_ID: account, SUPABASE_URL: cfg.loginUrl, SUPABASE_ANON_KEY: cfg.loginChavePublica })}`,
+    app: `keep_vars = true\n${app}\n${vars({ LKS_PUBLIC_URL: site, ALLOWED_ORIGINS: site, LKS_HOSTING_URL: `https://${admin}.${d}`, LKS_SITES_DOMAIN: d, LKS_CF_ACCOUNT_ID: account, SUPABASE_URL: cfg.loginUrl, SUPABASE_ANON_KEY: cfg.loginChavePublica })}`,
     sites: `keep_vars = true\n${sites}`,
   };
 }
@@ -105,11 +121,13 @@ function wrangler(folder, text, secrets, cfg, dry) {
 }
 
 async function connect({ apply, live, dry, say = console.log }) {
-  const cfg = settings(), d = cfg.dominio, cf = client(), missing = [];
-  if (!/^[a-z0-9-]+(\.[a-z]{2,})+$/.test(d) || !isPublicKey(cfg.loginChavePublica)) throw new Stop('nuvem/ligar.json tem domínio ou chave pública inválidos.');
+  const base = settings(), d = base.dominio, cf = client(), missing = [], { APP, SITES, BANK, host } = parts(live);
+  if (!/^[a-z0-9-]+(\.[a-z]{2,})+$/.test(d) || !isPublicKey(base.loginChavePublica)) throw new Stop('nuvem/ligar.json tem domínio ou chave pública inválidos.');
+  const cfg = phase(base, live);
+  if (!isPublicKey(cfg.loginChavePublica)) throw new Stop('A chave pública do banco de teste é inválida.');
   const done = (t) => say(`  pronto   ${t}`), did = (t) => say(`  feito    ${t}`), lack = (t) => { missing.push(t); say(`  falta    ${t}`); };
   const step = async (ready, text, work) => { if (ready) return done(text); if (!apply) return lack(text); await work(); return did(text); };
-  say(`${apply ? 'Conectando' : 'Conferindo (nada será mudado)'}: ${d}${live ? ', com www' : ', só em teste'}\n`);
+  say(`${apply ? 'Conectando' : 'Conferindo (nada será mudado)'}: ${d}${live ? ', no ar' : ', só em teste'}\n`);
 
   const accounts = await cf('GET', '/accounts?per_page=50');
   if (!accounts.ok) throw new Stop('A Cloudflare recusou a chave de acesso. Confira o token e as permissões em docs/plataforma/CONECTAR-DOMINIO.md.');
@@ -133,12 +151,12 @@ async function connect({ apply, live, dry, say = console.log }) {
     await step(same.length, `DNS ${name}`, async () => need(await cf('POST', `/zones/${zone.id}/dns_records`, { type: 'AAAA', name, content: '100::', proxied: true, ttl: 1, comment: NOTE }), `Não deu para criar ${name}.`));
   }
 
-  const phase = `/zones/${zone.id}/rulesets/phases/http_request_dynamic_redirect/entrypoint`, current = await cf('GET', phase);
+  const entry = `/zones/${zone.id}/rulesets/phases/http_request_dynamic_redirect/entrypoint`, current = await cf('GET', entry);
   if (!current.ok && current.status !== 404) need(current, 'Não deu para ler os desvios.');
-  const existing = (current.ok && current.result.rules) || [], wanted = redirects(d, live), others = existing.filter((r) => !String(r.ref).startsWith('lks_'));
+  const existing = (current.ok && current.result.rules) || [], wanted = redirects(d, live), others = existing.filter((r) => !wanted.some((w) => w.ref === r.ref));
   const key = (r) => JSON.stringify([r.ref, r.expression, r.enabled, r.action_parameters?.from_value?.target_url?.expression]);
   await step(wanted.every((w) => existing.some((r) => key(r) === key(w))), 'Desvios para o endereço seguro', async () =>
-    need(await cf('PUT', phase, { rules: [...others.map(({ version, last_updated, ...r }) => r), ...wanted] }), 'Não deu para criar os desvios.'));
+    need(await cf('PUT', entry, { rules: [...others.map(({ version, last_updated, ...r }) => r), ...wanted] }), 'Não deu para criar os desvios.'));
 
   if (zone.status !== 'active') {
     if (apply) await cf('PUT', `/zones/${zone.id}/activation_check`);
@@ -163,7 +181,7 @@ async function connect({ apply, live, dry, say = console.log }) {
   if (apply) {
     const text = configs(cfg, live, { account, bank: bank.uuid }), some = (o) => (Object.keys(o).length ? o : null);
     wrangler('hospedagem', text.sites, some(forSites), cfg, dry); did(dry ? 'Pacote da hospedagem montado (ensaio: nada foi publicado)' : 'Hospedagem dos clientes publicada');
-    wrangler('nuvem', text.app, some(forApp), cfg, dry); did(dry ? 'Pacote do site montado (ensaio: nada foi publicado)' : `Site da LKS publicado em ${live ? 'www' : 'teste'}.${d}`);
+    wrangler('nuvem', text.app, some(forApp), cfg, dry); did(dry ? 'Pacote do site montado (ensaio: nada foi publicado)' : `Site da LKS publicado em ${host}.${d}`);
   } else {
     sites.exists ? done('Hospedagem dos clientes') : lack('Publicar a hospedagem dos clientes');
     app.exists ? done('Site da LKS na Cloudflare') : lack('Publicar o site da LKS');
@@ -171,23 +189,27 @@ async function connect({ apply, live, dry, say = console.log }) {
 
   say(`\nChaves que só você tem (painel da Cloudflare > Workers > ${APP} > Settings > Variables and Secrets, tipo Secret):`);
   for (const [name, use, required] of OWNER_KEYS) say(`  ${app.names.has(name) ? 'pronto  ' : required ? 'falta   ' : 'opcional'} ${name}: ${use}`);
-  const site = `https://${live ? 'www' : 'teste'}.${d}`;
+  const site = `https://${host}.${d}`;
+  if (!live) say('\nNo teste: só credenciais de TESTE do Mercado Pago, e a SUPABASE_SERVICE_ROLE_KEY do projeto de teste. Nada das chaves reais.');
   say(`\nEndereços para preencher uma vez:\n  Supabase > Authentication > URL Configuration: ${site}  (e liberar ${site}/?conta=senha e ${site}/?conta=confirmada)\n  Mercado Pago > Webhooks: ${site}/api/pagamentos?origem=mercadopago`);
   return { missing, stage: 'conectado', ownerKeys: OWNER_KEYS.filter(([n, , r]) => r && !app.names.has(n)).map(([n]) => n) };
 }
 
 /** Abre os endereços de verdade, como um visitante. */
 async function check(live, say = console.log) {
-  const { dominio: d } = settings(), site = `https://${live ? 'www' : 'teste'}.${d}`;
+  const { dominio: d } = settings(), { host, admin } = parts(live), site = `https://${host}.${d}`, real = settings().loginUrl;
   const get = (url) => fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
   const tests = [
     ['a página inicial abre', async () => { const r = await get(`${site}/`); return r.status === 200 && (await r.text()).includes('LKS Digital Studio') && !!r.headers.get('content-security-policy'); }],
     ['a parte que atende pedidos responde, com os preços certos', async () => { const t = await (await get(`${site}/api/publicacao?acao=config`)).text(); return ['2990', '1200', '7990'].every((p) => t.includes(p)); }],
     ['página que não existe mostra o aviso', async () => (await get(`${site}/nada-aqui`)).status === 404],
     ['arquivo interno não abre', async () => (await get(`${site}/package.json`)).status === 404],
-    ['a hospedagem recusa quem não tem a chave', async () => (await get(`https://hospedagem.${d}/_lks/hosts/x`)).status === 401],
-    ['endereço de cliente que não existe mostra o aviso', async () => (await get(`https://endereco-${crypto.randomBytes(4).toString('hex')}.${d}/`)).status === 404],
+    ['a hospedagem recusa quem não tem a chave', async () => (await get(`https://${admin}.${d}/_lks/hosts/x`)).status === 401],
     ['http vai para o endereço seguro', async () => { const r = await get(`${site.replace('https', 'http')}/`); return r.status === 301 && r.headers.get('location').startsWith('https://'); }],
+    ...(live ? [['endereço de cliente que não existe mostra o aviso', async () => (await get(`https://endereco-${crypto.randomBytes(4).toString('hex')}.${d}/`)).status === 404]] : [
+      ['o login do teste não usa o banco real', async () => { const t = await (await get(`${site}/js/auth-config.js`)).text(); return t.includes('.supabase.co') && !t.includes(real); }],
+      ['buscadores não mostram o teste', async () => /noindex/.test((await get(`${site}/`)).headers.get('x-robots-tag') || '')],
+    ]),
     ...(live ? [['sem www vai para o www', async () => { const r = await get(`https://${d}/`); return r.status === 301 && r.headers.get('location').startsWith(site); }]] : []),
   ];
   let bad = 0;
@@ -207,4 +229,4 @@ async function main(args) {
 }
 
 if (require.main === module) main(process.argv.slice(2)).catch((e) => { console.error(e instanceof Stop ? `\nPAROU: ${e.message}` : e); process.exit(2); });
-module.exports = { connect, configs, redirects, names, check, Stop };
+module.exports = { connect, configs, redirects, names, phase, check, Stop };
