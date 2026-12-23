@@ -149,9 +149,9 @@
     return new Blob(out.concat(index, record(22, [[0, 32, 0x06054b50], [8, 16, files.length], [10, 16, files.length], [12, 32, size], [16, 32, at]])), { type: 'application/zip' });
   }
   async function html(project) {
-    var used = {}, made = await parts(project, function (name) { used[name] = ''; return '@foto:' + name + '@'; }), root = made.root, look = made.look;
+    var used = {}, made = await parts(project, function (name) { used[name] = ''; return 'data:,foto:' + name + '@'; }), root = made.root, look = made.look;
     await Promise.all(Object.keys(used).map(async function (name) { used[name] = 'data:image/webp;base64,' + await load('assets/modelos/' + name + '.webp', true); }));
-    var page = root.outerHTML.replace(/@foto:([a-z]+-\d)@/g, function (_, name) { return used[name]; });
+    var page = root.outerHTML.replace(/data:,foto:([a-z]+-\d)@/g, function (_, name) { return used[name]; });
     /* as letras vão dentro do próprio arquivo */
     var fonts = await Promise.all(look.fonts.map(async function (f) {
       return LKS.pagina.fontRule(f, 'data:font/' + f.path.split('.').pop() + ';base64,' + await load(f.path, true));

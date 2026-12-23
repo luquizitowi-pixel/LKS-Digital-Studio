@@ -14,6 +14,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
 | Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
 | Preços pelo painel | Sim | Sim | Banco pronto no Supabase real. A tela ainda não está no ar |
+| Compra de modelos (R$ 3 e R$ 5) | Sim | Sim, Mercado Pago simulado | Não. A migração 011 espera autorização |
 | Confirmação segura do pagamento | Sim | Sim, avisos falsos, repetidos e recusados | Não |
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |
@@ -31,8 +32,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 32 de 32 | 894 passaram, 0 falharam |
-| Cloudflare simulada | 32 de 32 | 893 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
+| Atual (Node) | 34 de 34 | 968 passaram, 0 falharam |
+| Cloudflare simulada | 34 de 34 | 967 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
 
 O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "não sei", criar, mudar, criar a conta, confirmar pelo link do e-mail, escolher o endereço, ver o preço, ter o pagamento recusado, pagar, publicar sozinho, abrir em outro aparelho e voltar para mudar o site.
 

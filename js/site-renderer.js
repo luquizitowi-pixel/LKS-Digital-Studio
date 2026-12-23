@@ -245,7 +245,8 @@
       var img = el('img', 'site-art site-photo is-sample'), name = M.photo(about, n);
       img.alt = '';
       site.samples += 1;
-      img.onerror = function () { img.replaceWith(art(design.motif, seeded(design.seed + n))); };
+      /* fora da tela (arquivo pronto) o endereço da foto só vale depois: não trocar por desenho */
+      if (!(opts && opts.detached)) img.onerror = function () { img.replaceWith(art(design.motif, seeded(design.seed + n))); };
       img.src = opts && opts.photo ? opts.photo(name) : 'assets/modelos/' + name + '.webp';
       return img;
     }
@@ -270,7 +271,7 @@
       if (photo) {
         node = el('img', 'site-art site-photo');
         node.alt = photo.alt || '';
-        node.onerror = function () { var d = draw(); node.replaceWith(d); slot.node = d; slot.photo = null; credits(site); };
+        if (!(opts && opts.detached)) node.onerror = function () { var d = draw(); node.replaceWith(d); slot.node = d; slot.photo = null; credits(site); };
         node.src = photo.src;
       } else node = draw();
       slot.node = node;

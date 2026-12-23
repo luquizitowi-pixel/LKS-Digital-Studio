@@ -141,7 +141,7 @@ const server = http.createServer((req, res) => {
       assert(!db.sql('select o::text from public.lks_ai_ops o').includes('203.0.113.1'), 'o endereço de internet não é guardado');
     });
     await t('40 pedidos ao mesmo tempo nunca passam do orçamento', async () => {
-      clean(); provider.wait = 400;
+      clean(); provider.wait = 2500; /* bem mais que o tempo de chegarem os 40, mesmo com o computador ocupado: todos ficam abertos juntos */
       const hold = db.one("select 0.001185::float as x").x; /* só para calcular o tamanho do teste */
       set(`max_open = 500, visitor_percent = 100, visitor_day_usd = 100, day_usd = ${hold * 7.5}`);
       const all = await Promise.all(Array.from({ length: 40 }, () => send(oi(), { ip: newIp(), keep: true })));
