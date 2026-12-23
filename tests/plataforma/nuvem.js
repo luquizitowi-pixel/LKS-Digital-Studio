@@ -18,7 +18,8 @@ const stats = { outbound: 0 };
 const walk = (dir, base = dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name), base) : [path.relative(base, path.join(dir, e.name))]));
 function bundle(entry, out) {
   /* flock: cada montagem refaz nuvem/publico, então uma espera a outra */
-  execFileSync('flock', [path.join(require('os').tmpdir(), 'lks-montagem.lock'), path.join(ROOT, 'hospedagem/node_modules/.bin/wrangler'), 'deploy', ...(entry ? [entry] : []), '-c', 'wrangler.toml', '--dry-run', '--outdir', out], { cwd: path.join(ROOT, 'nuvem'), stdio: 'pipe', env: { ...process.env, NODE_OPTIONS: '', WRANGLER_SEND_METRICS: 'false' } });
+  /* a cópia sai ainda com a trava: outra suíte pode refazer a pasta enquanto esta lê as fotos */
+  execFileSync('flock', [path.join(require('os').tmpdir(), 'lks-montagem.lock'), 'sh', '-c', '"$@" && cp -r publico "$COPIA"', 'sh', path.join(ROOT, 'hospedagem/node_modules/.bin/wrangler'), 'deploy', ...(entry ? [entry] : []), '-c', 'wrangler.toml', '--dry-run', '--outdir', out], { cwd: path.join(ROOT, 'nuvem'), stdio: 'pipe', env: { ...process.env, COPIA: `${out}-publico`, NODE_OPTIONS: '', WRANGLER_SEND_METRICS: 'false' } });
 }
 
 /* A "internet" dos testes: o DNS simulado e os servidores deste computador. Pede sem compressão: por este caminho o simulador perde o aviso de que a resposta vem comprimida. */
@@ -42,17 +43,18 @@ async function internet(request) {
   });
 }
 async function doh(url, Response) {
-  const name = url.searchParams.get('name'), type = url.searchParams.get('type'), number = { A: 1, NS: 2, CNAME: 5, TXT: 16, AAAA: 28 }[type];
+  const name = url.searchParams.get('name'), type = url.searchParams.get('type'), number = { A: 1, NS: 2, CNAME: 5, MX: 15, TXT: 16, AAAA: 28 }[type];
   const r = new (require('dns').promises.Resolver)({ timeout: 1500, tries: 1 });
   if (process.env.LKS_DNS_SERVER) r.setServers([process.env.LKS_DNS_SERVER]);
   const json = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/dns-json' } });
-  try { return json({ Status: 0, Answer: (await r.resolve(name, type)).map((v) => ({ name, type: number, TTL: 5, data: type === 'TXT' ? `"${v.join('')}"` : v })) }); } catch (e) { return json({ Status: e.code === 'ENOTFOUND' ? 3 : e.code === 'ENODATA' ? 0 : 2 }); }
+  try { return json({ Status: 0, Answer: (await r.resolve(name, type)).map((v) => ({ name, type: number, TTL: 5, data: type === 'TXT' ? `"${v.join('')}"` : type === 'MX' ? `${v.priority} ${v.exchange}` : v })) }); } catch (e) { return json({ Status: e.code === 'ENOTFOUND' ? 3 : e.code === 'ENODATA' ? 0 : 2 }); }
 }
 
-let engine;
+let engine, folder;
 async function boot() {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-nuvem-'));
-  process.on('exit', () => fs.rmSync(out, { recursive: true, force: true }));
+  process.on('exit', () => { for (const d of [out, `${out}-publico`]) fs.rmSync(d, { recursive: true, force: true }); });
+  folder = `${out}-publico`;
   bundle(path.join(__dirname, 'nuvem-entrada.mjs'), out);
   const main = 'nuvem-entrada.js', { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
   const mf = new Miniflare(convertV4MiniflareOptions({
@@ -65,7 +67,7 @@ async function boot() {
 }
 
 async function publicFolder(request) {
-  const { Response } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare')), base = path.join(ROOT, 'nuvem/publico'), name = path.join(base, path.normalize(new URL(request.url).pathname));
+  const { Response } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare')), base = folder, name = path.join(base, path.normalize(new URL(request.url).pathname));
   return name.startsWith(base + path.sep) && fs.existsSync(name) ? new Response(fs.readFileSync(name)) : new Response('não existe', { status: 404 });
 }
 

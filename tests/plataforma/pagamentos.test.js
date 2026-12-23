@@ -109,7 +109,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
     await t('plano com domínio: pagar publica sozinho; renovar o ano não cobra a publicação de novo', async () => {
       const x = await novo(bia, 'loja-anual'), first = (await buy(bia, x, 'dominio')).json.order; assert.deepEqual([first.kind, first.amount_cents], ['publicacao_dominio', 10980]);
       await L.notify(mp.pay(first.id, 79.9)); assert.equal(L.site(x).status, 'aguardando_pagamento', 'o valor sem a publicação não libera');
-      const paid = mp.pay(first.id, 109.8); await L.notify(paid); await L.queue(); assert.equal(L.site(x).status, 'publicado'); assert.equal((await L.visit(L.host('loja-anual'))).status, 200); assert(days(x) >= 364 && days(x) <= 366);
+      const paid = mp.pay(first.id, 109.8); await L.notify(paid); await L.queue(); await L.queue(); /* na Cloudflare sai um site por minuto */ assert.equal(L.site(x).status, 'publicado'); assert.equal((await L.visit(L.host('loja-anual'))).status, 200); assert(days(x) >= 364 && days(x) <= 366);
       const next = (await buy(bia, x, 'dominio')).json.order; assert.deepEqual([next.kind, next.amount_cents], ['dominio', 7990]); await L.notify(mp.pay(next.id, 79.9)); assert(days(x) >= 729);
       mp.set(paid, { status: 'refunded', transaction_amount_refunded: 109.8 }); await L.notify(paid); assert.equal(L.site(x).setup_paid_at, null); assert.equal(L.site(x).status, 'publicado', 'o ano renovado continua valendo');
     });
@@ -121,7 +121,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       assert.deepEqual((await list(bia, x)).map((o) => o.status), ['pendente', 'cancelado']); await L.notify(mp.pay(a, 41.9)); assert.equal(L.site(x).plan, 'mensal'); assert.equal(L.site(x).status, 'aguardando_processamento');
     });
     await t('estorno parcial só avisa; estorno total tira o período e suspende sem apagar', async () => {
-      const x = await novo(bia, 'loja-estorno'), o = (await buy(bia, x, 'mensal')).json.order.id, p = mp.pay(o, 41.9); await L.notify(p); await L.queue(); assert.equal(L.site(x).status, 'publicado');
+      const x = await novo(bia, 'loja-estorno'), o = (await buy(bia, x, 'mensal')).json.order.id, p = mp.pay(o, 41.9); await L.notify(p); await L.queue(); await L.queue(); /* na Cloudflare sai um site por minuto */ assert.equal(L.site(x).status, 'publicado');
       mp.set(p, { transaction_amount_refunded: 10 }); await L.notify(p); assert.equal(L.site(x).status, 'publicado');
       mp.set(p, { status: 'refunded', transaction_amount_refunded: 41.9 }); await L.notify(p); const s = L.site(x);
       assert.equal(s.status, 'suspenso'); assert.equal(s.suspended_reason, 'pagamento'); assert.equal(s.setup_paid_at, null); assert.equal((await list(bia, x))[0].status, 'estornado');

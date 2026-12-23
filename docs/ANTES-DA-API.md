@@ -1,6 +1,6 @@
 # Antes de pagar a API
 
-Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 2026. O relatório completo está em [RELATORIO-FINAL.md](RELATORIO-FINAL.md).
+Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
 
 > **Ainda não é hora de comprar créditos de IA.** Restam pendências que se resolvem sem eles.
 
@@ -19,6 +19,9 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |
 | Limites da IA e segurança | Sim | Sim | Migrações 007 e 008 aplicadas no Supabase real |
+| Loja virtual | Sim | Sim, compra completa sem dinheiro | Não. A migração 012 não foi aplicada |
+| Domínio próprio | Sim | Sim, Cloudflare simulada | Não |
+| E-mails | Sim | Sim, Resend simulada | Não |
 | Cópia de segurança | Preparada | Sim, com restauração | Migração 009 aplicada. A cópia não está ligada |
 | Testes sem API | Sim | Ver "Testes" | Não se aplica |
 
@@ -44,17 +47,18 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
-| Domínio `.com.br` | R$ 40 por ano | Não há: cada cliente precisa de um endereço próprio dentro dele, e os endereços grátis não permitem isso | Você compra |
-| DNS do domínio na Cloudflare | Grátis | | Conector pronto ([passos](plataforma/CONECTAR-DOMINIO.md)), testado só com Cloudflare simulada |
+| Trocar os servidores DNS no registro.br por `eleanor.ns.cloudflare.com` e `johnathan.ns.cloudflare.com` | Grátis (domínio já comprado) | | Você |
+| Aplicar a migração 012 no Supabase real | Grátis | | Eu, com autorização |
+| Registros do domínio na Cloudflare | Grátis | | Conector pronto ([passos](plataforma/CONECTAR-DOMINIO.md)), testado só com Cloudflare simulada |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |
 | Chave do Pexels, para fotos | Grátis | | Você cria |
-| Conta na Resend, para os e-mails de confirmação | Grátis no começo. Precisa do domínio | | Juntos |
-| Hospedagem na Cloudflare real | Grátis para testar; exige cadastrar um meio de pagamento para o armazenamento | | Eu publico, com autorização |
+| Conta na Resend, para os e-mails de confirmação | Grátis até 100 por dia. Precisa do domínio | | Juntos |
+| Hospedagem na Cloudflare real | Grátis, sem cartão | | Eu publico, com autorização |
 | LKS nova em endereço de teste, com o login ligado | Grátis para testar | | Eu publico, com autorização |
 | Venda de teste com o Mercado Pago de teste | Grátis | | Eu, com autorização |
 | Ligar a cópia de segurança | Grátis | | Juntos |
 
-**Workers pago (US$ 5 por mês):** só antes de vender. O [plano grátis](https://developers.cloudflare.com/workers/platform/limits/) permite 100 mil acessos por dia, 50 chamadas externas por pedido e 10 milésimos de segundo de processamento. Publicar um site com 16 fotos usa 47 chamadas, perto demais do limite. O tempo de processamento ainda não foi medido na Cloudflare real: se o teste grátis esbarrar nele, eu aviso antes de propor o gasto.
+**Workers pago:** saiu do plano. A publicação e a fila foram refeitas para caber no grátis. O tempo de processamento (10 milésimos de segundo por pedido) ainda não foi medido na Cloudflare real. Se não couber, eu mudo o código ou explico o limite, sem contratar nada.
 
 ## O que vai depender só da API
 
