@@ -1,7 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
-      "claude/jolly-babbage-cwgk3e": false
+      "claude/jolly-babbage-cwgk3e": true
     }
   },
   "cleanUrls": true,

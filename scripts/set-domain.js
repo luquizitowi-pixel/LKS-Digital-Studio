@@ -7,13 +7,12 @@
  */
 const fs = require('fs');
 const path = require('path');
-const root = path.resolve(__dirname, '..');
-const arg = process.argv[2];
-if (!arg || !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(arg.replace(/\/$/, ''))) {
-  console.error('Informe o domínio com https, por exemplo: node scripts/set-domain.js https://www.seudominio.com.br');
-  process.exit(1);
-}
-const site = arg.replace(/\/$/, '');
+const HTTPS = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i;
+
+/** Escreve o endereço nos arquivos da pasta: o repositório (pela linha de comando) ou a cópia que vai para a Cloudflare. */
+function apply(root, address) {
+const site = address.replace(/\/$/, '');
+if (!HTTPS.test(site)) throw new Error('endereço inválido');
 const file = path.join(root, 'index.html');
 let html = fs.readFileSync(file, 'utf8');
 const abs = (p) => `${site}/${p}`;
@@ -35,4 +34,13 @@ fs.writeFileSync(path.join(root, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 let robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8').replace(/^Sitemap:.*\n?/gm, '');
 fs.writeFileSync(path.join(root, 'robots.txt'), `${robots.trimEnd()}\nSitemap: ${site}/sitemap.xml\n`);
-console.log(`Domínio configurado: ${site}`);
+return site;
+}
+
+if (require.main === module) {
+  try { console.log(`Domínio configurado: ${apply(path.resolve(__dirname, '..'), process.argv[2] || '')}`); } catch (_) {
+    console.error('Informe o domínio com https, por exemplo: node scripts/set-domain.js https://www.seudominio.com.br');
+    process.exit(1);
+  }
+}
+module.exports = { apply };

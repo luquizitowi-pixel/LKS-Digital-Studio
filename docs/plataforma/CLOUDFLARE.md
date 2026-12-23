@@ -33,6 +33,8 @@ As páginas públicas e os cabeçalhos de segurança saem de `.vercelignore` e `
 
 ## Fazer a troca
 
+**Caminho curto:** `scripts/conectar-dominio.js` faz sozinho os passos 2, 3, 5, 7, 8 e 10 ([CONECTAR-DOMINIO.md](CONECTAR-DOMINIO.md)). O passo a passo abaixo é o caminho manual.
+
 Precisa de computador, de um domínio com DNS na Cloudflare, do plano Workers Paid e de a hospedagem dos clientes já estar ligada ([CONFIGURAR.md](CONFIGURAR.md)).
 
 1. Confira o pacote, sem publicar: `cd hospedagem && npm install && npm run conferir:app`.
