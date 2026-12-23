@@ -31,8 +31,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 31 de 31 | 877 passaram, 0 falharam |
-| Cloudflare simulada | 31 de 31 | 876 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
+| Atual (Node) | 32 de 32 | 894 passaram, 0 falharam |
+| Cloudflare simulada | 32 de 32 | 893 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
 
 O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "não sei", criar, mudar, criar a conta, confirmar pelo link do e-mail, escolher o endereço, ver o preço, ter o pagamento recusado, pagar, publicar sozinho, abrir em outro aparelho e voltar para mudar o site.
 
@@ -41,7 +41,7 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
 | Domínio `.com.br` | R$ 40 por ano | Não há: cada cliente precisa de um endereço próprio dentro dele, e os endereços grátis não permitem isso | Você compra |
-| DNS do domínio na Cloudflare | Grátis | | Juntos |
+| DNS do domínio na Cloudflare | Grátis | | Conector pronto ([passos](plataforma/CONECTAR-DOMINIO.md)), testado só com Cloudflare simulada |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |
 | Chave do Pexels, para fotos | Grátis | | Você cria |
 | Conta na Resend, para os e-mails de confirmação | Grátis no começo. Precisa do domínio | | Juntos |
