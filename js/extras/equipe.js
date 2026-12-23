@@ -256,17 +256,19 @@
   }
   function go(step) {
     clearTimeout(timer);
-    s.step = step; save(); draw(); paint('');
+    s.step = step; save(); draw(); paint(''); reach();
+  }
+  function reach() {
     /* a corrente e a pergunta ficam juntas na tela: dá para ver a luz passar de uma para a outra */
     box.scrollIntoView({ behavior: still.matches || root.classList.contains('reduce-motion') ? 'auto' : 'smooth', block: 'start' });
   }
   function reset() { s = fresh(); from = 0; try { localStorage.removeItem(KEY); } catch (e) { /* sem armazenamento */ } }
 
-  var s = remember();
+  var s = remember(), arriving = false;
   draw(true);
   /* o site só é desenhado quando a pessoa chega aqui */
   function enter() { if (!view.hidden) paint(); }
-  document.addEventListener('lks:view', function (e) { if (e.detail.view === 'ias') requestAnimationFrame(enter); });
+  document.addEventListener('lks:view', function (e) { if (e.detail.view !== 'ias') return; requestAnimationFrame(function () { enter(); if (arriving) { arriving = false; reach(); } }); });
   document.addEventListener('lks:vitrine', function () { draw(true); });
   requestAnimationFrame(enter);
   if ('IntersectionObserver' in window) new IntersectionObserver(function (l) { stage.classList.toggle('is-seen', l[l.length - 1].isIntersecting); }).observe(stage);
@@ -278,7 +280,7 @@
 
   LKS.equipe = {
     /* vindo do catálogo, com o modelo já escolhido */
-    start: function (key) { s.model = key; s.fixed = true; s.mood = ''; location.hash = 'ias'; setTimeout(function () { go(!s.name ? 'name' : !s.type ? 'type' : 'parts'); }, 60); },
+    start: function (key) { s.model = key; s.fixed = true; s.mood = ''; s.step = !s.name ? 'name' : !s.type ? 'type' : 'parts'; save(); draw(true); arriving = true; location.hash = 'ias'; },
     forget: function () { reset(); draw(true); paint(); }
   };
 })();

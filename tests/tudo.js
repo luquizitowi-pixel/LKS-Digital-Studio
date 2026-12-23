@@ -13,8 +13,9 @@ const MOTOR = process.env.LKS_MOTOR === 'cloudflare' ? { NODE_OPTIONS: `-r ${pat
 /* [nome, comando, servidores próprios, sozinha: não divide a máquina com ninguém] */
 const SUITES = [
   ['api', 'node tests/api.test.js'], ['auth', 'node tests/plano-02-auth.test.js'], ['ensaio_ia', 'node scripts/testar-ia.js --ensaio'], ['design', 'node tests/design.test.js'], ['deploy', 'node tests/deploy.test.js'], ['estrutura', 'bash scripts/testar.sh .'],
-  ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'modelos', 'comercial', 'dominios', 'equipe', 'seguranca', 'painel', 'backup', 'nuvem'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
-  ['conectar', 'node tests/plataforma/conectar.test.js', 0, true], /* sozinha: usa a mesma pasta nuvem/publico da suíte nuvem */
+  ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'modelos', 'comercial', 'dominios', 'equipe', 'seguranca', 'painel', 'backup'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
+  ['nuvem', 'node tests/plataforma/nuvem.test.js', 0, true], /* sozinha: confere a pasta nuvem/publico, que cada suíte no motor da Cloudflare refaz ao ligar */
+  ['conectar', 'node tests/plataforma/conectar.test.js', 0, true], /* sozinha: usa a mesma pasta nuvem/publico */
   ['hospedagem', 'node tests/plataforma/hospedagem.test.mjs'], ['montar', `${PY} tests/plataforma/montar.test.py`],
   ['construtor', `${PY} tests/e2e_construtor.py`, 100], ['estudio', `${PY} tests/e2e_estudio.py`, 200], ['e2e', `${PY} tests/e2e.py`, 300],
   ...['conta_tela', 'projetos_tela', 'admin_tela', 'publicar_tela', 'comercial_tela', 'modelos_tela', 'avancado_tela', 'jornada'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),
