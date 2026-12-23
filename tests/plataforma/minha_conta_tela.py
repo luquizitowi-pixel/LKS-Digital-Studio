@@ -2,7 +2,13 @@
 import json
 from playwright.sync_api import sync_playwright
 from tela import *
+from tela import page as open_page
 
+# Com a máquina cheia, o Playwright repete o toque e rola até o botão. A rolagem suave do site deixaria esse movimento correndo durante as medidas.
+def page(*a):
+    pg = open_page(*a); quiet = "document.documentElement.style.scrollBehavior = 'auto'"
+    pg.add_init_script("addEventListener('DOMContentLoaded', () => { " + quiet + " })"); pg.evaluate(quiet)
+    return pg
 def toast(pg, text): until(pg, "t => [...document.querySelectorAll('.st-toast')].some(n => n.textContent.includes(t) && n.checkVisibility())", text)
 def go(pg, tab): pg.click('#acc-tab-' + tab); pg.wait_for_selector('#acc-' + tab, state='visible')
 def yes(pg): pg.click('.st-ask .btn-primary')
@@ -18,7 +24,9 @@ with Plataforma() as P, sync_playwright() as pw:
 
     print('\nPerfil')
     go(pg, 'perfil'); check('salvar só acende quando algo muda', pg.is_disabled('#c-perfil-salvar') and pg.is_hidden('#c-foto-tirar'))
-    pg.fill('#p-nome', 'Ana Flor'); pg.fill('#p-telefone', '(14) 99999-0000'); pg.fill('#p-cidade', 'Bauru'); pg.select_option('#p-fuso', 'America/Manaus'); check('avisa que não foi salvo', 'não salvas' in text(pg, '#c-perfil-aviso')); shot(pg, 'mc-perfil')
+    pg.fill('#p-nome', 'Ana Flor'); pg.fill('#p-telefone', '(14) 99999-0000'); pg.fill('#p-cidade', 'Bauru'); pg.select_option('#p-fuso', 'America/Manaus'); check('avisa que não foi salvo', 'não salvas' in text(pg, '#c-perfil-aviso')); pg.wait_for_timeout(300); shot(pg, 'mc-perfil')
+    check('Cancelar e Salvar ficam livres, sem nada por cima', all(pg.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); return [.1, .5, .97].every(f => { const t = document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2); return !!t && !!t.closest(s); }); }", s) for s in ('#c-perfil-cancelar', '#c-perfil-salvar')))
+    pg.evaluate("scrollTo({ top: 400, behavior: 'instant' })"); pg.wait_for_timeout(900); at = pg.evaluate('scrollY'); pg.evaluate("document.querySelector('#acc-perfil h2').click()"); pg.wait_for_timeout(700); check('tocar na página não a faz rolar sozinha', abs(pg.evaluate('scrollY') - at) <= 3, [at, pg.evaluate('scrollY')])
     pg.click('#acc-tab-ajuda'); pg.click('.st-ask .btn-ghost'); check('trocar de seção com algo por salvar pergunta antes', pg.is_visible('#acc-perfil') and pg.input_value('#p-cidade') == 'Bauru')
     pg.click('#c-perfil-salvar'); toast(pg, 'Perfil salvo'); check('o nome muda no topo sem recarregar', text(pg, '#lks-account-name') == 'Ana Flor' and pg.is_disabled('#c-perfil-salvar'))
     pg.fill('#p-cidade', 'Outra'); pg.click('#c-perfil-cancelar'); check('cancelar volta ao que estava salvo', pg.input_value('#p-cidade') == 'Bauru')
@@ -75,7 +83,9 @@ with Plataforma() as P, sync_playwright() as pw:
     pg.fill('.acc-dialog input', '000000'); pg.click('.acc-dialog .btn-primary'); until(pg, "() => document.querySelector('.acc-dialog .sp-error').textContent.includes('Código errado')"); check('código errado não liga', P.cmd('sql', 'select count(*) from public.lks_accounts where two_step') == '0')
     pg.fill('.acc-dialog input', totp(secret)); pg.click('.acc-dialog .btn-primary'); toast(pg, 'Código no celular ligado'); check('duas etapas ligadas, proteção forte', text(pg, '#c-etapas') == 'Desligar' and pg.evaluate("document.getElementById('c-selo').textContent") == 'Forte')
     pg.fill('#lks-me-old', SENHA); pg.fill('#lks-me-new', 'senha-nova-de-teste'); pg.click('#lks-me-password .btn'); until(pg, "() => document.getElementById('lks-me-say').textContent === 'Senha trocada.'"); check('trocar a senha não derruba quem já digitou o código', text(pg, '#c-etapas') == 'Desligar'); pg.evaluate("p => LKS.nuvem.api('GET', 'conta', { acao: 'ver' })", None)
-    x = page(b, P); x.evaluate("location.hash='conta'"); x.wait_for_selector('#lks-auth-form:not([hidden])'); x.fill('#lks-auth-email', 'ana@teste.dev'); x.fill('#lks-auth-password', 'senha-nova-de-teste'); x.click('#lks-auth-login'); x.wait_for_selector('#lks-auth-step', state='visible'); shot(x, 'mc-codigo')
+    x = page(b, P); x.evaluate("location.hash='conta'"); x.wait_for_selector('#lks-auth-form:not([hidden])'); x.fill('#lks-auth-email', 'ana@teste.dev'); x.fill('#lks-auth-password', 'senha-nova-de-teste'); x.click('#lks-auth-login'); x.wait_for_selector('#lks-auth-step', state='visible'); x.wait_for_timeout(300); shot(x, 'mc-codigo')
+    seen = "s => { const r = document.querySelector(s).getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && !!t.closest(s); }"
+    check('o campo do código fica à vista', x.evaluate(seen, '#lks-auth-step-code'))
     check('só com a senha, a conta não abre', text(x, '#lks-account-name') == 'Visitante' and x.is_hidden('#lks-auth-form') and x.is_hidden('#c-resumo')); x.reload(); x.wait_for_selector('#lks-auth-step', state='visible'); check('recarregar não pula o código', True)
     x.fill('#lks-auth-step-code', '111111'); x.click('#lks-auth-step .btn-primary'); until(x, "() => document.getElementById('lks-auth-status').textContent.includes('Código errado')"); x.fill('#lks-auth-step-code', totp(secret)); x.click('#lks-auth-step .btn-primary'); until(x, "() => document.getElementById('lks-account-name').textContent === 'Ana Flor'"); check('com o código, abre', True)
     go(x, 'seguranca'); x.click('#c-etapas'); x.fill('.acc-dialog input', totp(secret)); x.click('.acc-dialog .btn-primary'); toast(x, 'Código no celular desligado'); check('desligar também pede o código', text(x, '#c-etapas').startswith('Ligar') and P.cmd('sql', 'select count(*) from auth.mfa_factors') == '0')
@@ -91,7 +101,7 @@ with Plataforma() as P, sync_playwright() as pw:
         x.set_viewport_size({'width': w, 'height': 860})
         for k in ('perfil', 'ajuda', 'geral', 'planos', 'seguranca'):
             x.evaluate("scrollTo({ top: 1e5, behavior: 'instant' })"); x.evaluate("k => document.getElementById('acc-tab-' + k).click()", k); x.wait_for_timeout(250)
-            if not x.evaluate("k => { const r = document.querySelector('#acc-' + k + ' h2').getBoundingClientRect(), t = document.elementFromPoint(r.left + 5, r.top + r.height / 2); return r.top > 0 && r.bottom < innerHeight && !!t && t.closest('#acc-' + k) !== null; }", k): hid.append((w, k, x.evaluate("k => { const r = document.querySelector('#acc-' + k + ' h2').getBoundingClientRect(), t = document.elementFromPoint(r.left + 5, r.top + r.height / 2); return [r.top, scrollY, document.querySelector('.acc-tabs').getBoundingClientRect().bottom, t && t.outerHTML.slice(0, 120), document.querySelector('.account-page').dataset.aba, [...document.querySelectorAll('dialog[open]')].length]; }", k)))
+            if not x.evaluate("k => { const r = document.querySelector('#acc-' + k + ' h2').getBoundingClientRect(), t = document.elementFromPoint(r.left + 5, r.top + r.height / 2); return r.top > 0 && r.bottom < innerHeight && !!t && t.closest('#acc-' + k) !== null; }", k): hid.append((w, k, x.evaluate("k => { const r = document.querySelector('#acc-' + k + ' h2').getBoundingClientRect(), t = document.elementFromPoint(r.left + 5, r.top + r.height / 2); return [r.top, scrollY, document.querySelector('.acc-tabs').getBoundingClientRect().bottom, t && t.outerHTML.slice(0, 120), document.querySelector('.account-page').dataset.secao, [...document.querySelectorAll('dialog[open]')].length]; }", k)))
     check('com a página rolada, a nova seção começa pelo título', not hid, hid)
     wide = []
     for w in (360, 390, 768, 1280):

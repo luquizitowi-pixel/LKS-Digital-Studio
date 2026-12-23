@@ -69,7 +69,10 @@
     form.hidden = google.hidden = true;
     stepForm.hidden = false;
     $('lks-auth-title').textContent = 'Digite o código do celular';
-    if ($('view-conta').classList.contains('is-active')) $('lks-auth-step-code').focus();
+    if ($('view-conta').classList.contains('is-active')) {
+      stepForm.scrollIntoView({ block: 'center', behavior: 'instant' });
+      $('lks-auth-step-code').focus({ preventScroll: true });
+    }
   }
   stepForm.addEventListener('submit', (e) => {
     e.preventDefault();

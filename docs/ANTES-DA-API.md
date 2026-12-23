@@ -32,10 +32,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 39 de 39 | 1213 passaram, 0 falharam |
-| Cloudflare simulada | 39 de 39 | 1212 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
-
-Uma verificação de `minha_conta_tela` (a nova seção começa pelo título, no celular) falhou uma vez em 23/12/2026 e não se repetiu em 5 execuções seguidas nem na bateria seguinte. A causa não foi encontrada; o teste agora registra os detalhes se acontecer de novo.
+| Atual (Node) | 39 de 39 | 1216 passaram, 0 falharam |
+| Cloudflare simulada | 39 de 39 | 1215 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
 
 O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, rascunho montado por regras prontas e pedido pelo formulário.
 

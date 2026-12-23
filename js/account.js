@@ -9,7 +9,7 @@
     if (open !== tab) document.dispatchEvent(new CustomEvent('lks:aba', { detail: { aba: tab.id.slice(8) } }));
     open = tab;
     var top = strip.getBoundingClientRect().top;
-    strip.closest('.account-page').dataset.aba = tab.id.slice(8);
+    strip.closest('.account-page').dataset.secao = tab.id.slice(8);
     tabs.forEach(function (t) {
       var on = t === tab;
       t.setAttribute('aria-selected', String(on));
