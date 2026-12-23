@@ -175,6 +175,7 @@
       img.alt = photo.alt || '';
       img.onerror = function () { resolve(false); };
       img.onload = function () {
+        if (slot.node.classList.contains('is-sample')) site.samples -= 1;
         slot.node.replaceWith(img);
         slot.node = img;
         slot.photo = photo;
@@ -188,7 +189,8 @@
   }
   function credits(site) {
     var stock = site.slots.map(function (s) { return s.photo; }).filter(function (p) { return p && p.link; });
-    site.credit.hidden = !stock.length;
+    site.credit.hidden = !stock.length && !site.samples;
+    if (!stock.length) return site.credit.replaceChildren('Fotos ilustrativas');
     site.credit.replaceChildren('Fotos ilustrativas do ', link('https://www.pexels.com', 'Pexels'), ': ');
     stock.forEach(function (p, i) { site.credit.append(i ? ', ' : '', link(p.link, p.author)); });
   }
@@ -215,14 +217,15 @@
   }
 
   /* ---------- Site ---------- */
-  var drawn = 0;
   function look(root, design) {
     root.className = ['builder-preview', 'site', design.dark ? 'is-dark' : 'is-light'].concat(
       CHOICES.map(function (k) { return k + '-' + design[k]; })).join(' ');
     COLORS.forEach(function (k) { root.style.setProperty('--s-' + k, design.colors[k]); });
     root.style.setProperty('--s-angle', design.angle + 'deg');
     var model = P.modelOf({ design: design });
-    if (model) ['has-model', 'model-' + model.key, 'tier-' + model.tier].concat(design.scene ? 'has-scene' : []).forEach(function (c) { root.classList.add(c); });
+    if (!model) return;
+    ['has-model', 'model-' + model.key, 'tier-' + model.tier, 'pages-' + model.pages].concat(design.scene ? ['has-cover', 'cover-' + model.cover].concat(model.other ? 'cover-b' : []) : []).forEach(function (c) { root.classList.add(c); });
+    if (design.scene) root.classList.remove('hero-' + design.hero);
   }
 
   /* opts.thumb: miniatura só com menu e abertura. opts.detached: site inteiro para exportar.
@@ -231,16 +234,20 @@
     var thumb = Boolean(opts && opts.thumb);
     var design = project.design, contact = readContact(project.contact);
     var pages = project.pages, targets = {}, nodes = [], tabs = [];
-    var site = { slots: [], credit: el('small', 'site-credit'), project: project, page: 0 };
+    var site = { slots: [], credit: el('small', 'site-credit'), project: project, page: 0, samples: 0 };
     root.replaceChildren();
     look(root, design);
     root.classList.toggle('is-calm', Boolean(opts && opts.calm));
     if (thumb) root.classList.add('is-thumb');
-    /* Modelos: cada site na mesma tela tem a sua numeração; o publicado, que é um só, fica sem número. */
-    var model = design.model || '', copyNumber = opts && opts.detached ? 0 : ++drawn, based = false;
-    function detail(at) {
-      if (!based) { based = true; root.append(M.base(document, model, copyNumber)); }
-      return M.detail(document, model, copyNumber, at);
+    /* Modelos: capa própria e fotos ilustrativas do ramo. opts.photo diz de onde vem cada foto; no servidor, do próprio site publicado. */
+    var model = P.modelOf(project), covered = Boolean(model) && design.scene, about = model ? M.theme(project) : '', turn = covered ? 3 : 0;
+    function sample(n) {
+      var img = el('img', 'site-art site-photo is-sample'), name = M.photo(about, n);
+      img.alt = '';
+      site.samples += 1;
+      img.onerror = function () { img.replaceWith(art(design.motif, seeded(design.seed + n))); };
+      img.src = opts && opts.photo ? opts.photo(name) : 'assets/modelos/' + name + '.webp';
+      return img;
     }
 
     /* Liga o elemento ao campo do projeto: é por aqui que a edição de texto salva. */
@@ -249,19 +256,17 @@
     /* Foto do cliente, foto já escolhida do Pexels ou desenho, nesta ordem. O desenho de cada espaço é sempre o mesmo. */
     function picture(section, index, item, label, className) {
       var own = item === null ? section.img : section.imgs[item];
-      /* a abertura do modelo é a cena; foto do próprio cliente sempre vale mais */
-      var scene = Boolean(model) && design.scene && section.type === 'hero' && !own;
-      var photo = scene ? null : own ? { src: own, alt: label } : item === null ? section.stock : section.stocks[item];
+      var photo = own ? { src: own, alt: label } : item === null ? section.stock : section.stocks[item];
       var number = (item === null ? 0 : item + 1) + index * 17;
       var motif = number % 2 ? design.motifAlt : design.motif, node;
       function draw() {
         if (section.type === 'team') { var face = el('span', 'site-art site-initials', initials(section.items[item] || '')); face.setAttribute('aria-hidden', 'true'); return face; }
-        if (scene) return M.hero(document, model, copyNumber);
-        if (model) return detail(number);
+        /* a primeira foto do ramo é da abertura; as seguintes, na ordem das seções */
+        if (model) return sample(section.type === 'hero' ? 0 : turn++);
         return art(motif, seeded(design.seed + number * 7919), className);
       }
       var slot = { site: site, section: section, item: item, label: label, photo: photo || null,
-        query: scene ? null : (item === null ? section.photo : section.photos[item]) || null };
+        query: (item === null ? section.photo : section.photos[item]) || null };
       if (photo) {
         node = el('img', 'site-art site-photo');
         node.alt = photo.alt || '';
@@ -435,8 +440,18 @@
       var action = callToAction();
       if (action) copy.appendChild(action);
       var visual = el('div', 'site-visual');
-      visual.appendChild(picture(section, index, null, 'Capa'));
-      if (design.hero === 'mosaic') {
+      if (covered) {
+        visual.appendChild(M.cover(document, model, project.title, function (n) {
+          if (!n) return picture(section, index, null, 'Capa');
+          var other = thumb ? null : extraPhoto(n - 1);
+          if (!other) return sample(n);
+          var img = el('img', 'site-art site-photo');
+          img.alt = '';
+          img.src = other;
+          return img;
+        }));
+      } else visual.appendChild(picture(section, index, null, 'Capa'));
+      if (!covered && design.hero === 'mosaic') {
         /* mais duas fotos do próprio site; sem elas, desenhos */
         [1, 2].forEach(function (n) {
           var other = thumb ? null : extraPhoto(n - 1);
@@ -445,7 +460,7 @@
             tile = el('img', 'site-art site-photo');
             tile.alt = '';
             tile.src = other;
-          } else tile = model ? detail(n) : art(n % 2 ? design.motifAlt : design.motif, seeded(design.seed + n * 104729));
+          } else tile = model ? sample(n) : art(n % 2 ? design.motifAlt : design.motif, seeded(design.seed + n * 104729));
           visual.appendChild(tile);
         });
       }

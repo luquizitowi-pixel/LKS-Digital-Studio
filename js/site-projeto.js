@@ -265,39 +265,47 @@
   });
 
 
-  /* Modelos: cena ilustrada própria (js/site-modelos.js), cores próprias e acabamento animado.
-     Grátis ou da coleção especial; o preço de cada faixa está no servidor (api/_lib/modelos.js) e em js/config.js. */
+  /* Modelos no estilo de catálogo impresso e portfólio: capa própria com fotos (js/site-modelos.js e css/site.css), cores próprias e páginas numeradas.
+     Grátis ou de uma das coleções pagas; o preço de cada faixa está no servidor (api/_lib/modelos.js) e em js/config.js. */
   const TIERS = ['gratis', 'especial', 'premium'];
   const MODELS = [
-    /* chave, nome, faixa, cores (as cinco), depois como em LOOKS a partir do estilo; por fim divisa, títulos e frase */
-    ['alvorada', 'Alvorada', 0, '#2f4a6d #c65f45 #f4b860 #fff8ef #fbe9d6', 'cinematic', 'fraunces', 'full', 'left', 'pill', 'elevated', 'round', 'waves', 'columns', 'glow', 'natural', 'rise', 'airy', 'base surface primary', 'turismo agro imoveis', 'wave', 'left', 'Montanhas ao nascer do sol, com névoa e pássaros'],
-    ['fornada', 'Fornada', 0, '#5a3018 #a5622f #e8a94a #fdf6e9 #f5e4c8', 'organic', 'fraunces', 'overlap', 'center', 'pill', 'tint', 'round', 'leaves', 'columns', 'plain', 'arch', 'rise', 'regular', 'base surface primary', 'padaria confeitaria restaurante hamburgueria', 'curve', 'center', 'Forno aceso, pão quente e trigo balançando'],
-    ['mare', 'Maré', 0, '#0f5f7a #2f8fa3 #f2a65a #f5fbfc #dcf0f2', 'organic', 'outfit', 'full', 'floating', 'pill', 'elevated', 'round', 'waves', 'band', 'plain', 'natural', 'slide', 'regular', 'base surface gradient', 'turismo sorveteria saude', 'wave', 'left', 'Veleiro no mar, com ondas que se mexem'],
-    ['folhagem', 'Folhagem', 0, '#24563f #4f8059 #e0a458 #f8f6ec #e7ecd8', 'organic', 'lora', 'split', 'center', 'soft', 'flat', 'round', 'leaves', 'columns', 'glow', 'arch', 'soft', 'airy', 'base surface primary', 'beleza agro saude eventos', 'curve', 'left', 'Folhas grandes à luz da manhã'],
-    ['pulso', 'Pulso', 0, '#1c1f2e #4b5478 #ff5a36 #0d0e14 #1a1c27', 'bold', 'bebas', 'full', 'left', 'cut', 'line', 'sharp', 'diagonals', 'band', 'glow', 'natural', 'zoom', 'regular', 'base surface gradient', 'academia', 'slant', 'left', 'Energia, luz e batimento para quem treina'],
-    ['corte', 'Corte fino', 0, '#3a2418 #8c2f2b #cf9b57 #17110d #261c15', 'classic', 'playfair', 'split', 'center', 'outline', 'bordered', 'soft', 'lines', 'simple', 'glow', 'framed', 'soft', 'regular', 'base surface', 'barbearia', 'straight', 'center', 'Poste girando, tesoura e navalha em latão'],
-    ['aconchego', 'Aconchego', 0, '#3f2a22 #8a5a3c #e2a35c #fbf4ea #efe0cd', 'boutique', 'dmserif', 'overlap', 'left', 'pill', 'elevated', 'round', 'rings', 'columns', 'plain', 'natural', 'soft', 'airy', 'base surface primary', 'cafeteria padaria confeitaria', 'curve', 'left', 'Café com vapor e chuva na janela'],
-    ['patas', 'Patas', 0, '#2f7a68 #3d8ba0 #f29c4b #fffaf1 #fdecd2', 'startup', 'outfit', 'overlap', 'pills', 'pill', 'tint', 'round', 'dots', 'band', 'plain', 'natural', 'rise', 'regular', 'base surface primary', 'pet infantil', 'wave', 'center', 'Cachorro e gato no jardim, com bola pulando'],
-    ['cuidar', 'Bem cuidar', 0, '#1f7a8c #4c9a93 #f28482 #f7fcfc #e2f3f2', 'corporate', 'sora', 'split', 'floating', 'soft', 'elevated', 'round', 'orbs', 'columns', 'glow', 'natural', 'soft', 'airy', 'base surface primary', 'saude beleza', 'curve', 'left', 'Saúde com leveza, bolhas e batimento'],
-    ['medida', 'Justa medida', 0, '#22304a #5b6b88 #c29a52 #f8f5ee #e9e1d1', 'classic', 'cormorant', 'full', 'center', 'square', 'line', 'sharp', 'lines', 'columns', 'plain', 'natural', 'soft', 'airy', 'base surface primary', 'juridico imoveis', 'straight', 'left', 'Balança em equilíbrio entre colunas de pedra'],
-    ['planta', 'Planta viva', 0, '#1d3f63 #4f7ba3 #f2a53a #f5f8fb #dfe9f2', 'corporate', 'grotesk', 'split', 'bar', 'soft', 'bordered', 'soft', 'grid', 'columns', 'dotted', 'natural', 'slide', 'regular', 'base surface primary', 'imoveis tecnologia', 'slant', 'left', 'Prédio subindo sobre a planta da obra'],
-    ['conexao', 'Conexão', 0, '#23265c #5b6ee1 #3ee0c0 #0c0e22 #181b3a', 'futuristic', 'grotesk', 'split', 'floating', 'gradient', 'glass', 'round', 'grid', 'simple', 'mesh', 'natural', 'zoom', 'regular', 'base surface gradient', 'tecnologia', 'straight', 'left', 'Dados correndo entre plataformas de luz'],
-    ['confete', 'Confete', 0, '#7b3fa0 #c74a78 #ffc145 #fffaf6 #ffe9ee', 'bold', 'outfit', 'overlap', 'pills', 'pill', 'gradient', 'round', 'dots', 'band', 'plain', 'natural', 'zoom', 'regular', 'base surface gradient', 'eventos infantil confeitaria sorveteria', 'zigzag', 'center', 'Bolo, balões e confete caindo'],
-    ['cabide', 'Cabide', 0, '#4a3a46 #a9677a #c79a5b #fdf9f6 #f2e6e1', 'ecommerce', 'cormorant', 'mosaic', 'center', 'square', 'flat', 'soft', 'arcs', 'simple', 'glow', 'natural', 'soft', 'airy', 'base surface', 'moda beleza', 'straight', 'center', 'Arara de roupas em vitrine iluminada'],
-    ['motor', 'Motor', 0, '#1e2a3d #a83232 #ff8f3f #0e1218 #1b222d', 'cinematic', 'archivo', 'full', 'left', 'cut', 'elevated', 'sharp', 'diagonals', 'band', 'glow', 'natural', 'slide', 'regular', 'base surface gradient', 'automotivo', 'slant', 'left', 'Carro na avenida à noite, com faróis e velocidade'],
-    ['dourada', 'Hora dourada', 1, '#3d3550 #9c5640 #f0a94e #fdf6ec #f3e0c8', 'cinematic', 'cormorant', 'full', 'center', 'pill', 'elevated', 'round', 'waves', 'columns', 'glow', 'natural', 'soft', 'airy', 'base surface primary', 'turismo eventos agro imoveis', 'curve', 'left', 'Lago no fim da tarde, com reflexo e barco'],
-    ['ceramica', 'Cerâmica', 1, '#5c5f45 #a07c5c #b9623f #faf3ea #ecdccb', 'boutique', 'fraunces', 'split', 'left', 'soft', 'elevated', 'round', 'arcs', 'simple', 'glow', 'arch', 'soft', 'airy', 'base surface primary', 'restaurante moda confeitaria beleza', 'curve', 'left', 'Barro, luz de janela e sombra de folhas'],
-    ['recife', 'Recife', 1, '#0d4a63 #2b8797 #f27f5f #f4fbfb #d9efee', 'organic', 'outfit', 'full', 'floating', 'pill', 'glass', 'round', 'waves', 'band', 'glow', 'natural', 'rise', 'airy', 'base surface gradient', 'turismo infantil pet saude', 'wave', 'left', 'Fundo do mar com raios de sol e peixes'],
-    ['metropole', 'Noite na cidade', 1, '#2a2f55 #7a5a8c #f0a35e #0d0f1d #1a1d33', 'cinematic', 'syne', 'full', 'minimal', 'gradient', 'glass', 'soft', 'blocks', 'columns', 'mesh', 'natural', 'zoom', 'regular', 'base surface gradient', 'hamburgueria imoveis tecnologia restaurante automotivo eventos', 'straight', 'left', 'Prédios acesos e reflexo na água'],
-    ['seda', 'Seda', 2, '#7a2140 #b0526c #d9ae6a #fdf6f4 #f5e1df', 'luxury', 'playfair', 'overlap', 'center', 'square', 'line', 'soft', 'waves', 'simple', 'glow', 'natural', 'soft', 'airy', 'base surface primary', 'joalheria beleza moda eventos', 'curve', 'left', 'Tecido em movimento e joia com fio de ouro'],
-    ['marmore', 'Mármore e latão', 2, '#23403a #6d7d75 #c39a4e #faf8f4 #ebe7df', 'luxury', 'cormorant', 'split', 'center', 'outline', 'bordered', 'sharp', 'rings', 'simple', 'plain', 'framed', 'soft', 'airy', 'base surface primary', 'joalheria juridico imoveis moda saude', 'straight', 'left', 'Pedra com veios, latão polido e luz da janela'],
-    ['boreal', 'Aurora boreal', 2, '#1f4a5c #5f7fc4 #4fd8a4 #0b1420 #152335', 'cinematic', 'sora', 'full', 'floating', 'gradient', 'glass', 'round', 'waves', 'columns', 'mesh', 'natural', 'zoom', 'airy', 'base surface gradient', 'tecnologia turismo academia sorveteria', 'wave', 'left', 'Aurora sobre as montanhas, neve e chalé'],
-    ['estufa', 'Jardim de inverno', 2, '#1f4d3c #5f8f5a #e9a85c #0e1a17 #182a24', 'luxury', 'fraunces', 'full', 'center', 'pill', 'elevated', 'round', 'leaves', 'columns', 'glow', 'arch', 'soft', 'airy', 'base surface primary', 'restaurante eventos beleza cafeteria agro', 'curve', 'center', 'Estufa à noite, lampiões e vaga-lumes'],
+    /* chave, nome, faixa, cores (as cinco), capa, páginas (a: blocos fortes, b: portfólio, c: elegante), estilo, letras, menu, botões, cartões, cantos, rodapé, movimento, espaço, tons, ramos, frase */
+    ['rubro', 'Rubro', 0, '#b8142a #17171a #d7263d #ffffff #f2f2f3', 'corte', 'a', 'corporate', 'outfit', 'left', 'square', 'flat', 'sharp', 'band', 'slide', 'regular', 'base surface primary', 'automotivo academia', 'Cortes diagonais em vermelho e preto sobre a foto'],
+    ['folio', 'Fólio', 0, '#151515 #3a3a3a #ffc60b #ffffff #f4f4f1', 'bloco', 'b', 'minimalist', 'outfit', 'left', 'square', 'flat', 'sharp', 'columns', 'rise', 'regular', 'base surface', 'eventos moda', 'Portfólio com bloco amarelo, cantoneiras e páginas numeradas'],
+    ['colecao', 'Coleção', 0, '#191919 #4a4a4a #b8733a #ffffff #f5f2ee', 'trio', 'c', 'editorial', 'playfair', 'center', 'square', 'line', 'sharp', 'columns', 'soft', 'regular', 'base surface', 'imoveis', 'Três fotos atravessam a divisa entre o preto e o branco'],
+    ['colmeia', 'Colmeia', 0, '#14304f #0c1c30 #f08a24 #ffffff #edf2f7', 'hexa', 'a', 'corporate', 'sora', 'left', 'soft', 'elevated', 'sharp', 'columns', 'rise', 'regular', 'base surface primary', 'imoveis tecnologia', 'Hexágonos azul-marinho e laranja, com cara de engenharia'],
+    ['arcada', 'Arcada', 0, '#8a4b3c #5b2f28 #d9a28b #fffaf5 #f6e8de', 'arco', 'c', 'minimalist', 'fraunces', 'center', 'pill', 'tint', 'round', 'simple', 'soft', 'airy', 'base surface', 'beleza', 'Arcos e cápsulas em terracota e creme'],
+    ['compasso', 'Compasso', 0, '#16181d #2b2f38 #ff5a1f #ffffff #f1f1f2', 'paralelo', 'a', 'corporate', 'archivo', 'left', 'cut', 'ink', 'sharp', 'band', 'slide', 'compact', 'base primary surface', 'academia', 'Fotos inclinadas em movimento, preto e laranja'],
+    ['orbe', 'Orbe', 0, '#0f6b78 #0a4450 #ff8a73 #ffffff #e9f4f4', 'curva', 'a', 'minimalist', 'outfit', 'left', 'pill', 'elevated', 'round', 'columns', 'soft', 'airy', 'base surface', 'saude', 'Curvas grandes e foto redonda, limpo e tranquilo'],
+    ['lombada', 'Lombada', 0, '#121317 #2d3038 #ff6b1a #ffffff #f3f3f4', 'vertical', 'b', 'minimalist', 'grotesk', 'left', 'square', 'bordered', 'sharp', 'band', 'slide', 'regular', 'base surface primary', 'tecnologia', 'Nome em pé na faixa preta, como lombada de livro'],
+    ['mostruario', 'Mostruário', 0, '#23252b #494d57 #f2c12e #ffffff #f3f3f0', 'grade', 'a', 'ecommerce', 'outfit', 'bar', 'square', 'bordered', 'sharp', 'columns', 'zoom', 'regular', 'base surface', 'moda', 'Grade de produtos em grafite e amarelo'],
+    ['balcao', 'Balcão', 0, '#2e2a27 #6b4a33 #c98a3c #fffdf9 #f3ece2', 'mesa', 'c', 'minimalist', 'dmserif', 'left', 'soft', 'elevated', 'soft', 'columns', 'soft', 'regular', 'base surface primary', 'cafeteria restaurante', 'Bloco café com foto larga, como capa de revista'],
+    ['cardapio', 'Cardápio', 0, '#7c1c22 #1d1514 #e0a23a #fffaf3 #f6eadb', 'faixa', 'a', 'corporate', 'bebas', 'left', 'square', 'flat', 'sharp', 'band', 'rise', 'regular', 'base surface primary', 'hamburgueria restaurante', 'Faixas cor de vinho e mostarda em volta da foto'],
+    ['bolhas', 'Bolhas', 0, '#6a2c91 #d63f7f #ffb629 #ffffff #fbf0f7', 'circulos', 'b', 'minimalist', 'outfit', 'pills', 'pill', 'tint', 'round', 'band', 'zoom', 'regular', 'base surface primary', 'eventos infantil sorveteria', 'Fotos em círculos coloridos que flutuam'],
+    ['quintal', 'Quintal', 0, '#1f4d36 #3b7a57 #8ccf6d #ffffff #eff6ec', 'bloco b', 'b', 'minimalist', 'sora', 'left', 'soft', 'flat', 'soft', 'columns', 'rise', 'regular', 'base surface primary', 'pet agro', 'Portfólio verde, com foto sobre bloco de cor'],
+    ['parecer', 'Parecer', 0, '#1b2a4a #0f1a30 #b98a3e #ffffff #eff1f6', 'corte b', 'c', 'minimalist', 'lora', 'bar', 'square', 'bordered', 'sharp', 'columns', 'soft', 'regular', 'base surface', 'juridico', 'Corte diagonal azul-marinho com fio dourado'],
+    ['fermento', 'Fermento', 0, '#5a3420 #8a5a34 #e3a24a #fffaf2 #f7ead6', 'arco b', 'c', 'minimalist', 'fraunces', 'left', 'pill', 'elevated', 'round', 'columns', 'rise', 'regular', 'base surface primary', 'padaria confeitaria', 'Fotos em arco, tons de pão e trigo'],
+
+    ['mostarda', 'Mostarda', 1, '#1c1a18 #4a3a26 #c9801d #ffffff #f7f1e6', 'vertical b', 'c', 'editorial', 'playfair', 'left', 'square', 'flat', 'sharp', 'columns', 'soft', 'airy', 'base surface primary', 'imoveis moda', 'Catálogo de móveis: mostarda queimada, preto e serifa'],
+    ['litoral', 'Litoral', 1, '#0e4a5c #072c3a #e8b27a #fdfcf9 #ecf3f3', 'curva b', 'c', 'minimalist', 'dmserif', 'floating', 'pill', 'elevated', 'round', 'columns', 'soft', 'airy', 'base surface primary', 'turismo', 'Azul profundo e areia, com a foto em grande curva'],
+    ['atelie', 'Ateliê de papel', 1, '#5b6652 #8f7a66 #c98f7c #fbf8f3 #efe8dd', 'grade b', 'c', 'editorial', 'cormorant', 'center', 'outline', 'line', 'soft', 'simple', 'soft', 'airy', 'base surface', 'moda confeitaria beleza eventos', 'Mosaico em sálvia, barro e rosa queimado'],
+    ['laminas', 'Lâminas', 1, '#12343b #0a1f24 #c77b43 #ffffff #edf1f0', 'janela', 'a', 'corporate', 'sora', 'left', 'square', 'elevated', 'sharp', 'columns', 'rise', 'airy', 'base surface primary', 'imoveis tecnologia', 'Uma só foto cortada em lâminas, petróleo e cobre'],
+
+    ['relojoaria', 'Relojoaria', 2, '#0e0e10 #2a2621 #c6a15b #121214 #1b1a1c', 'noite', 'c', 'editorial', 'cormorant', 'center', 'outline', 'line', 'sharp', 'simple', 'soft', 'airy', 'base surface', 'joalheria barbearia', 'Preto profundo, fio de ouro e foto em tela cheia'],
+    ['casanobre', 'Casa Nobre', 2, '#14332b #0b1f1a #b8935a #fbf9f4 #efeae0', 'trio b', 'c', 'editorial', 'playfair', 'center', 'square', 'line', 'sharp', 'columns', 'soft', 'airy', 'base surface primary', 'restaurante eventos cafeteria', 'Verde-garrafa e latão, três fotos em alturas diferentes'],
+    ['revista', 'Revista', 2, '#5e1224 #2a0b13 #c79a6b #fffdfa #f5ece6', 'livro', 'c', 'editorial', 'dmserif', 'left', 'square', 'elevated', 'sharp', 'columns', 'soft', 'airy', 'base surface primary', 'moda beleza joalheria', 'Uma revista aberta, com páginas em profundidade'],
+    ['cobre', 'Concreto e cobre', 2, '#24272b #3c4046 #b4693c #f7f6f4 #e7e5e1', 'livro b', 'a', 'corporate', 'grotesk', 'left', 'square', 'elevated', 'sharp', 'columns', 'rise', 'airy', 'base surface primary', 'imoveis juridico tecnologia automotivo', 'Pilha de catálogos em grafite e cobre'],
   ].map((l) => {
-    const design = { style: l[4], divider: l[19], align: l[20], size: 'regular' };
-    ['type', 'hero', 'header', 'buttons', 'cards', 'corners', 'motif', 'footer', 'backdrop', 'images', 'motion', 'space'].forEach((k, i) => { design[k] = l[5 + i]; });
-    return { key: l[0], name: l[1], tier: TIERS[l[2]], about: l[21], palette: [l[1]].concat(l[3].split(' ')), design, tones: l[17].split(' '), segments: l[18].split(' ') };
+    const design = { style: l[6], divider: 'straight', align: l[8] === 'center' && l[5] === 'c' ? 'center' : 'left', size: 'regular', hero: 'split', motif: 'blocks', backdrop: 'plain', images: 'natural' };
+    ['type', 'header', 'buttons', 'cards', 'corners', 'footer', 'motion', 'space'].forEach((k, i) => { design[k] = l[7 + i]; });
+    return { key: l[0], name: l[1], tier: TIERS[l[2]], about: l[17], palette: [l[1]].concat(l[3].split(' ')), cover: l[4].split(' ')[0], other: l[4].includes(' '), pages: l[5], design, tones: l[15].split(' '), segments: l[16].split(' ') };
   });
+  /* Formatos de seção que combinam com cada tipo de página; os outros continuam no painel. */
+  const PAGE_LAYOUTS = {
+    a: { about: ['panel'], features: ['grid', 'numbered', 'panel'], steps: ['grid', 'timeline'], catalog: ['grid', 'showcase'], gallery: ['mosaic'], prices: ['cards'], testimonials: ['grid'], cta: ['band'] },
+    b: { about: ['panel'], features: ['numbered', 'rows', 'panel'], steps: ['rows', 'timeline'], catalog: ['showcase', 'grid'], gallery: ['mosaic'], prices: ['table'], testimonials: ['large', 'grid'], cta: ['band'] },
+    c: { about: ['panel'], features: ['rows', 'panel'], steps: ['timeline', 'rows'], catalog: ['grid'], gallery: ['strip', 'mosaic'], prices: ['table'], testimonials: ['large'], cta: ['band'] },
+  };
   const findLook = (key) => LOOKS.concat(MODELS).find((l) => l.key === key);
   /** O modelo do projeto, ou undefined. */
   const modelOf = (project) => MODELS.find((m) => m.key === project.design.model);
@@ -398,7 +406,7 @@
     d.dark = luminance(base.background) < 0.18;
     for (const k of Object.keys(OPTIONS)) d[k] = OPTIONS[k].includes(raw[k]) ? raw[k] : OLD[k] || OPTIONS[k][0];
     d.motifAlt = OPTIONS.motif.includes(raw.motifAlt) && raw.motifAlt !== d.motif ? raw.motifAlt : OPTIONS.motif[(OPTIONS.motif.indexOf(d.motif) + 4) % OPTIONS.motif.length];
-    /* scene: desenho animado na abertura. Desligado, entra a foto. Projeto sem modelo não ganha campo novo. */
+    /* scene: a capa do modelo na abertura. Desligada, vale a abertura escolhida no painel. Projeto sem modelo não ganha campo novo. */
     if (MODELS.some((m) => m.key === raw.model)) { d.model = raw.model; d.scene = raw.scene !== false; }
     return d;
   }
@@ -509,7 +517,8 @@
     project.sections.forEach((s) => {
       if (s.type === 'hero') return;
       s.tone = look.tones[n++ % look.tones.length];
-      s.layout = LAYOUTS[s.type][Math.floor(random() * LAYOUTS[s.type].length)];
+      const fit = (look.pages && PAGE_LAYOUTS[look.pages][s.type]) || LAYOUTS[s.type];
+      s.layout = fit[Math.floor(random() * fit.length)];
     });
   }
   function newSection(type) {

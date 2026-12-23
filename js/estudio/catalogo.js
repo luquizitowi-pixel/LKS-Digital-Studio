@@ -7,32 +7,32 @@
   var el = T.el, button = T.button;
   /* Exemplo de cada modelo: nome, título, frase e três itens. Só aparece na prévia; o site da pessoa tem os textos dela. */
   var SAMPLES = {
-    alvorada: ['Trilha da Serra', 'O dia começa mais bonito aqui em cima', 'Passeios guiados com café da manhã no mirante.', 'Trilha do mirante|Passeio a cavalo|Café na montanha'],
-    fornada: ['Pão da Vila', 'Pão quentinho, do forno para a sua mesa', 'Fermentação natural e receita de família, todos os dias.', 'Pão francês|Bolo de fubá|Sonho de creme'],
-    mare: ['Vento Mar', 'Um mergulho longe da rotina', 'Passeios de barco para famílias e grupos pequenos.', 'Passeio de veleiro|Mergulho livre|Pôr do sol no mar'],
-    folhagem: ['Casa Folha', 'Plantas que deixam a casa viva', 'Escolhidas uma a uma, com orientação de cuidado.', 'Plantas de sombra|Vasos de barro|Montagem de jardim'],
-    pulso: ['Pulso Treino', 'Seu ritmo. Sua força.', 'Treino acompanhado de perto, para qualquer nível.', 'Musculação|Funcional|Treino em dupla'],
-    corte: ['Barbearia do Largo', 'Corte na régua, conversa boa', 'Tesoura, navalha e toalha quente, com hora marcada.', 'Corte|Barba na navalha|Corte e barba'],
-    aconchego: ['Café da Esquina', 'Um café para ficar mais um pouco', 'Grãos torrados na semana e doces da casa.', 'Café coado|Bolo do dia|Pão de queijo'],
-    patas: ['Quintal dos Bichos', 'Eles merecem um dia feliz', 'Banho, tosa e muito carinho, no tempo de cada um.', 'Banho e tosa|Creche|Passeio no parque'],
-    cuidar: ['Clínica Bem Cuidar', 'Cuidado que escuta você', 'Consultas com calma, em um lugar tranquilo.', 'Primeira consulta|Acompanhamento|Atendimento em casa'],
-    medida: ['Escritório Medida', 'Clareza para decidir com segurança', 'Orientação direta, em linguagem simples.', 'Contratos|Família|Empresas'],
-    planta: ['Traço Obras', 'Do primeiro traço à entrega da chave', 'Projeto e obra acompanhados pela mesma equipe.', 'Projeto|Reforma|Construção'],
-    conexao: ['Nó Sistemas', 'Tecnologia que trabalha por você', 'Sistemas simples para o dia a dia da empresa.', 'Sistemas|Suporte|Integrações'],
-    confete: ['Oba Festas', 'Festa boa é festa cheia de cor', 'Decoração completa, da mesa do bolo aos balões.', 'Mesa do bolo|Arco de balões|Lembrancinhas'],
-    cabide: ['Ateliê Cabide', 'Roupas com a sua cara', 'Peças escolhidas à mão, novidades toda semana.', 'Vestidos|Camisaria|Ajustes sob medida'],
-    motor: ['Garagem Norte', 'Seu carro pronto para a estrada', 'Revisão completa e orçamento explicado item por item.', 'Revisão|Freios e suspensão|Polimento'],
-    dourada: ['Pousada do Lago', 'Fique até a luz ficar dourada', 'Chalés de frente para a água, a passos do trapiche.', 'Chalé do trapiche|Passeio de barco|Jantar no deque'],
-    ceramica: ['Ateliê Barro', 'Feito à mão, queimado no tempo certo', 'Peças únicas para a mesa e para a casa.', 'Pratos e tigelas|Vasos|Oficina de torno'],
-    recife: ['Azul Fundo', 'Um mundo inteiro debaixo da água', 'Mergulhos guiados para iniciantes e certificados.', 'Primeiro mergulho|Curso completo|Saída noturna'],
-    metropole: ['Terraço 21', 'A cidade acende, a noite começa', 'Mesa com vista, cozinha aberta até tarde.', 'Menu da noite|Reservas|Eventos no terraço'],
-    seda: ['Maison Fio', 'O brilho está nos detalhes', 'Joias desenhadas para uma única pessoa.', 'Alianças|Peças sob medida|Restauração'],
-    marmore: ['Estúdio Pedra e Luz', 'Espaços feitos para durar', 'Interiores em pedra, metal e luz natural.', 'Interiores|Consultoria|Acompanhamento'],
-    boreal: ['Chalés do Norte', 'Durma sob um céu que dança', 'Chalés aquecidos longe das luzes da cidade.', 'Chalé com vista|Trilha na neve|Noite de observação'],
-    estufa: ['Jardim de Vidro', 'Jantar entre folhas e lampiões', 'Uma estufa antiga aberta para poucas mesas por noite.', 'Jantar na estufa|Casamentos|Brunch de domingo']
+    rubro: ['Garagem Norte', 'Seu carro pronto para a estrada', 'Revisão completa e orçamento explicado item por item.', 'Troca de óleo|Lavagem|Revisão'],
+    folio: ['Luz de Agosto', 'Fotografias que contam a sua história', 'Ensaios, casamentos e marcas, com entrega em álbum.', 'Produtos e marcas|Ambientes|Álbum impresso'],
+    colecao: ['Casa Linho', 'Móveis para viver bem todos os dias', 'Sofás, poltronas e mesas feitos sob medida.', 'Sala de estar|Sofás|Poltronas'],
+    colmeia: ['Traço Obras', 'Do primeiro traço à entrega da chave', 'Projeto e obra acompanhados pela mesma equipe.', 'Construção|Casas|Prédios'],
+    arcada: ['Estúdio Flor de Sal', 'Beleza com calma e cuidado', 'Tratamentos de pele, massagens e maquiagem.', 'Massagem|Limpeza de pele|Maquiagem'],
+    compasso: ['Pulso Treino', 'Seu ritmo. Sua força.', 'Treino acompanhado de perto, para qualquer nível.', 'Sala completa|Treino livre|Musculação'],
+    orbe: ['Clínica Bem Cuidar', 'Saúde que começa por escutar você', 'Consultas com calma, em um lugar tranquilo.', 'Exames|Repouso|Consultas'],
+    lombada: ['Nó Sistemas', 'Tecnologia que trabalha por você', 'Sistemas simples para o dia a dia da empresa.', 'Consultoria|Sistemas|Manutenção'],
+    mostruario: ['Loja Varal', 'Roupa boa, sem complicação', 'Peças novas toda semana, para usar muito.', 'Camisetas|Camisas|Casacos'],
+    balcao: ['Café da Esquina', 'Um café para ficar mais um pouco', 'Grãos torrados na semana, coados na hora.', 'Café em grãos|Café com leite|Café para viagem'],
+    cardapio: ['Brasa 21', 'Hambúrguer no ponto, do seu jeito', 'Pão da casa, carne fresca e batata crocante.', 'Batata frita|Minis da casa|Hambúrguer clássico'],
+    bolhas: ['Oba Festas', 'Festa boa é festa cheia de cor', 'Decoração completa, da mesa aos balões.', 'Jantares|Shows|Balões'],
+    quintal: ['Quintal dos Bichos', 'Eles merecem um dia feliz', 'Banho, tosa e creche para cachorro e gato.', 'Filhotes|Gatos|Cachorros'],
+    parecer: ['Moraes & Lima', 'Clareza para decidir com segurança', 'Advocacia próxima, em linguagem simples.', 'Contratos|Empresas|Família'],
+    fermento: ['Pão da Vila', 'Pão quentinho, do forno para a mesa', 'Fermentação natural e receita de família.', 'Doces da vitrine|Pão de campanha|Croissant'],
+    mostarda: ['Oficina Jatobá', 'Móveis com história e madeira boa', 'Peças de marcenaria para sala, quarto e varanda.', 'Sala de estar|Sofás|Poltronas'],
+    litoral: ['Pousada Maré Mansa', 'Acorde de frente para o mar', 'Quartos a poucos passos da praia.', 'Trilha da serra|Passeio de barco|Piscina'],
+    atelie: ['Ateliê Dona Rosa', 'Bolos que viram lembrança', 'Doces e bolos feitos à mão, um de cada vez.', 'Taças de morango|Bolo de festa|Bolo de chocolate'],
+    laminas: ['Prumo Arquitetura', 'Casas que abrem espaço para a luz', 'Arquitetura e obra do início ao fim.', 'Obras|Casas|Prédios'],
+    relojoaria: ['Aurum', 'O tempo, bem guardado', 'Joias e relógios escolhidos um a um.', 'Colares|Cronógrafos|Relógios clássicos'],
+    casanobre: ['Restaurante Jardim', 'Mesa posta, noite sem pressa', 'Cozinha autoral para poucas mesas por noite.', 'Prato da noite|Mesas no deque|Para dividir'],
+    revista: ['Maison Clara', 'A coleção que você vai querer guardar', 'Moda feita em pequenas quantidades.', 'Camisetas|Camisas|Casacos'],
+    cobre: ['Vértice Engenharia', 'Construção com precisão e palavra', 'Prédios, casas e galpões entregues no prazo.', 'Obras|Casas|Prédios']
   };
   var FILTERS = [['', 'Todos'], ['gratis', 'Gratuitos'], ['especial', 'Coleção especial'], ['premium', 'Coleção premium']];
-  var TITLES = { gratis: ['Gratuitos', 'Pode usar e publicar sem pagar nada pelo modelo.'], especial: ['Coleção especial', 'Cores tiradas de lugares de verdade: fim de tarde, barro, mar e cidade à noite.'], premium: ['Coleção premium', 'As cenas mais trabalhadas, com luz, profundidade e materiais como seda, mármore e vidro.'] };
+  var TITLES = { gratis: ['Gratuitos', 'Pode usar e publicar sem pagar nada pelo modelo.'], especial: ['Coleção especial', 'Paletas de materiais reais: mostarda queimada, areia, sálvia e cobre.'], premium: ['Coleção premium', 'O acabamento mais trabalhado: fio de ouro, revista aberta em profundidade e luz de estúdio.'] };
   var money = function (c) { return 'R$ ' + (c / 100).toFixed(2).replace('.', ','); };
   function price(model) { return (LKS.precos.modelos || {})[model.tier] || 0; }
 
@@ -53,7 +53,8 @@
   function sample(model) {
     var s = SAMPLES[model.key], items = s[3].split('|');
     var p = P.clean({ title: s[0], tagline: '', design: { seed: P.hash(model.key), angle: 135, colors: P.asPalette(model.palette) }, sections: [
-      { type: 'hero', heading: s[1], body: s[2] }, { type: 'features', heading: 'O que você encontra aqui', body: '', items: items },
+      { type: 'hero', heading: s[1], body: s[2] }, { type: 'catalog', heading: 'Nosso catálogo', body: '', items: items },
+      { type: 'features', heading: 'Por que escolher a gente', body: '', items: ['Atendimento próximo', 'Feito com capricho', 'Prazo combinado'] },
       { type: 'about', heading: 'Conte aqui a sua história', body: 'Este espaço é para o seu texto: como tudo começou, quem faz e o que você quer que as pessoas sintam.' }, { type: 'cta', heading: 'Vamos conversar?', body: 'Aqui entram os seus contatos.' }] });
     P.applyLook(p, model.key, false);
     return p;
@@ -189,7 +190,7 @@
   /* ---------- Vitrine na página inicial ---------- */
   var home = document.getElementById('view-inicio');
   if (home) {
-    var shelf = el('section', 'ct-home container'), row = el('ul', 'ct-row'), chosen = ['fornada', 'alvorada', 'marmore', 'patas', 'recife', 'corte', 'boreal', 'confete'];
+    var shelf = el('section', 'ct-home container'), row = el('ul', 'ct-row'), chosen = ['rubro', 'colecao', 'folio', 'relojoaria', 'compasso', 'revista', 'litoral', 'colmeia'];
     shelf.setAttribute('aria-labelledby', 'ct-home-title');
     var h = el('h2', 'section-title', 'Modelos que já nascem bonitos'), all = button('Ver todos os modelos', function () { open(); }, 'btn btn-ghost');
     h.id = 'ct-home-title';

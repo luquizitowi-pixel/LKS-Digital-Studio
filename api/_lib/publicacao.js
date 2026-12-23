@@ -62,7 +62,7 @@ async function run(job) {
   };
   try {
     await Models.need(job.data, (await D.select(`lks_sites?project_id=eq.${job.project_id}&select=owner_id`))[0].owner_id);
-    const site = build(job.data);
+    const site = await build(job.data);
     await step('publicando');
     const confirmed = await send(job.site, job.release, site), rev = await step('verificando');
     const target = await D.rpc('lks_target', { p_project: job.project_id });
@@ -118,7 +118,7 @@ async function rehearse(projectId) {
   if (!site.slug) throw new D.AppError('slug_missing');
   if (site.live_release) return; /* já está no ar: renovar não depende de nada disto */
   await Models.need(row.project_data, site.owner_id);
-  const made = build(row.project_data);
+  const made = await build(row.project_data);
   let problem = '';
   try {
     if (!(await alive())) problem = 'fila_parada';

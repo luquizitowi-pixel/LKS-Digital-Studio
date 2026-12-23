@@ -107,14 +107,14 @@
       box.append(g);
     });
   }
-  /* Modelos prontos, com desenho animado. A compra só é pedida para publicar. */
+  /* Modelos prontos, com capa própria. A compra só é pedida para publicar. */
   function drawModelo(p) {
-    var now = P.modelOf(p), box = group('Modelos prontos', now ? 'Este site usa o modelo ' + now.name + '.' : 'Sites com desenho animado na abertura: quinze são gratuitos.');
+    var now = P.modelOf(p), box = group('Modelos prontos', now ? 'Este site usa o modelo ' + now.name + '.' : 'Sites no estilo de catálogo impresso: quinze são gratuitos.');
     if (now) {
       var keep = el('label', 'sp-check'), on = el('input');
       on.type = 'checkbox'; on.checked = p.design.scene; on.dataset.k = 'scene';
-      on.addEventListener('change', function () { change(function (q) { q.design.scene = on.checked; }); note(on.checked ? 'Desenho animado ligado na abertura.' : 'Agora a abertura mostra uma foto.'); });
-      keep.append(on, 'Desenho animado na abertura');
+      on.addEventListener('change', function () { change(function (q) { q.design.scene = on.checked; }); note(on.checked ? 'Capa do modelo ligada.' : 'Agora vale a abertura escolhida mais abaixo.'); });
+      keep.append(on, 'Capa do modelo na abertura');
       box.append(keep);
     }
     box.append(button('Ver todos os modelos', function () { LKS.catalogo.open(); }, 'sp-wide'));

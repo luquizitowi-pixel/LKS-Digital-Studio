@@ -63,7 +63,7 @@ module.exports = D.route({
       await D.limit(`arquivos:${user.id}`, 20, 3600);
       const data = (await D.select(`lks_projects?id=eq.${id}&select=project_data`, user))[0].project_data;
       await Models.need(data, user.id);
-      const made = require('./_lib/montar').build(data);
+      const made = await require('./_lib/montar').build(data);
       const near = (f) => (f.name === made.index ? { name: 'index.html', data: Buffer.from(f.data.toString('utf8').replaceAll('"/a/', '"a/')).toString('base64') } : { name: `a/${f.name}`, data: f.data.toString('base64') });
       return { files: made.files.map(near), photos: made.assets };
     },

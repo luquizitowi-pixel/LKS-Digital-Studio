@@ -112,9 +112,10 @@
     for (var i = 0; i < bytes.length; i += 8192) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     return btoa(text);
   }
-  async function parts(project) {
+  /* photo: onde fica cada foto ilustrativa do modelo no arquivo pronto */
+  async function parts(project, photo) {
     var root = document.createElement('main');
-    LKS.site.render(root, project, { detached: true });
+    LKS.site.render(root, project, { detached: true, photo: photo });
     root.classList.remove('builder-preview');
     var look = LKS.pagina.styles(project.design, await load('css/styles.css'), await load('css/site.css'));
     look.css += P.compileCss(project.css, '.site.site');
@@ -122,7 +123,7 @@
   }
   /* Para ler no modo avançado: os três arquivos separados, com as fotos pelo apelido. */
   async function source(project) {
-    var n = 0, made = await parts(P.mapPhotos(project, function () { n += 1; return 'fotos/foto-' + n + '.jpg'; }));
+    var n = 0, made = await parts(P.mapPhotos(project, function () { n += 1; return 'fotos/foto-' + n + '.jpg'; }), function (name) { return 'fotos/' + name + '.webp'; });
     return { html: LKS.pagina.html(project, made.root.outerHTML.replace(/></g, '>\n<'), { icon: 'icone.svg', head: '<link rel="stylesheet" href="estilos.css">', end: '<script src="site.js"></' + 'script>' }),
       estilos: made.look.fonts.map(function (f) { return LKS.pagina.fontRule(f, 'letras/' + f.path.split('/').pop()); }).join('\n') + made.look.css.replace(/\}(?=\S)/g, '}\n'), script: LKS.pagina.SCRIPT.replace(/;(?=\S)/g, ';\n') };
   }
@@ -148,12 +149,14 @@
     return new Blob(out.concat(index, record(22, [[0, 32, 0x06054b50], [8, 16, files.length], [10, 16, files.length], [12, 32, size], [16, 32, at]])), { type: 'application/zip' });
   }
   async function html(project) {
-    var made = await parts(project), root = made.root, look = made.look;
+    var used = {}, made = await parts(project, function (name) { used[name] = ''; return '@foto:' + name + '@'; }), root = made.root, look = made.look;
+    await Promise.all(Object.keys(used).map(async function (name) { used[name] = 'data:image/webp;base64,' + await load('assets/modelos/' + name + '.webp', true); }));
+    var page = root.outerHTML.replace(/@foto:([a-z]+-\d)@/g, function (_, name) { return used[name]; });
     /* as letras vão dentro do próprio arquivo */
     var fonts = await Promise.all(look.fonts.map(async function (f) {
       return LKS.pagina.fontRule(f, 'data:font/' + f.path.split('.').pop() + ';base64,' + await load(f.path, true));
     }));
-    return LKS.pagina.html(project, root.outerHTML, { icon: icon(project), head: '<style>\n' + fonts.join('\n') + look.css + '</style>', end: '<script>' + LKS.pagina.SCRIPT + '</' + 'script>' });
+    return LKS.pagina.html(project, page, { icon: icon(project), head: '<style>\n' + fonts.join('\n') + look.css + '</style>', end: '<script>' + LKS.pagina.SCRIPT + '</' + 'script>' });
   }
   /* O arquivo pronto é a ferramenta da equipe da LKS para publicar; só aparece no computador que roda o projeto. */
   var team = ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0;

@@ -13,6 +13,18 @@ A publicação é cobrada uma única vez por site. Quem já publicou e troca par
 
 Os valores iniciais estão em `api/_lib/planos.js` e `js/config.js`, e só valem enquanto o banco não tem a migração 010. Um teste falha se ficarem diferentes.
 
+## Modelos de site
+
+23 modelos: 15 gratuitos, 4 da coleção especial (R$ 3,00) e 4 da premium (R$ 5,00). Preços em `api/_lib/modelos.js` e `js/config.js`; um teste falha se ficarem diferentes. Eles não mudam pelo painel.
+
+- Compra única por conta: vale para todos os sites da pessoa.
+- Montar e editar com um modelo pago é livre. A compra é pedida antes de publicar.
+- O modelo só é liberado quando a LKS consulta o Mercado Pago e o pagamento está aprovado. Voltar da página de pagamento não libera.
+- Devolvido o dinheiro, o modelo sai da conta. O site que já está no ar continua, e a próxima publicação pede o modelo de novo.
+- As vendas aparecem no painel, seção **Modelos**, separadas do valor recebido com os planos.
+- Precisa da migração 011. Sem ela a tela avisa que a compra ainda não abriu.
+- Origem das fotos ilustrativas: [FOTOS.md](FOTOS.md).
+
 ## Renovação automática
 
 - É opcional, no **cartão de crédito**. No Pix o cliente renova pela tela a cada período.

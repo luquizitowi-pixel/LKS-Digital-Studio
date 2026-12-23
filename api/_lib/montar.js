@@ -15,6 +15,8 @@ const { AppError } = require('./plataforma');
 const ROOT = path.join(__dirname, '..', '..');
 const cache = new Map();
 const file = (name) => { if (!cache.has(name)) cache.set(name, fs.readFileSync(path.join(ROOT, name))); return cache.get(name); };
+/* As fotos ilustrativas são muitas para caber no programa da Cloudflare: lá quem as entrega é a pasta pública (nuvem/entrada.mjs). */
+const picture = async (name) => { const where = `assets/modelos/${name}.webp`; return globalThis.LKS_ARQUIVO ? globalThis.LKS_ARQUIVO(where) : file(where); };
 let site = null;
 function renderer() {
   if (!site) { const window = { LKS: { projeto: P, modelos: require('../../js/site-modelos') } }; require('../../js/site-renderer')(window, document); site = window.LKS.site; }
@@ -23,7 +25,7 @@ function renderer() {
 const named = (data, ext) => ({ data: Buffer.from(data), name: `${crypto.createHash('sha256').update(data).digest('hex')}.${ext}` });
 
 /** Devolve { index, files: [{ name, data }], assets: [nome das fotos] }. */
-function build(raw) {
+async function build(raw) {
   const project = P.clean(raw);
   if (!project) throw new AppError('invalid_project');
   if (!project.sections.some((s) => !s.off)) throw new AppError('empty_site');
@@ -32,7 +34,10 @@ function build(raw) {
   if (photos.some((v) => !P.isAsset(v))) throw new AppError('photos_not_sent');
 
   const ready = P.mapPhotos(project, (v) => `/a/${v.slice(4)}`), root = document.createElement('main');
-  renderer().render(root, ready, { detached: true });
+  /* As fotos ilustrativas do modelo vão junto com o site: ele não depende da LKS para continuar no ar. */
+  const samples = new Map();
+  renderer().render(root, ready, { detached: true, photo: (name) => { samples.set(name, null); return `@foto:${name}@`; } });
+  await Promise.all([...samples.keys()].map(async (name) => samples.set(name, named(await picture(name), 'webp'))));
   root.classList.remove('builder-preview');
   /* A política de segurança do site não aceita estilo dentro da página: as cores vão para o arquivo de estilos. */
   const colors = root.attributes.get('style');
@@ -43,10 +48,10 @@ function build(raw) {
   const css = named(`${fonts.map((f) => page.fontRule(f.font, f.name)).join('\n')}${look.css}.site{${colors}}\n${P.compileCss(project.css, '.site.site')}`, 'css');
   const js = named(page.SCRIPT, 'js');
   const icon = project.icon ? null : named(page.iconSvg(project), 'svg');
-  const html = named(page.html(project, root.outerHTML, {
+  const html = named(page.html(project, root.outerHTML.replace(/src="@foto:([a-z]+-\d)@"/g, (_, name) => `src="/a/${samples.get(name).name}"`), {
     icon: icon ? `/a/${icon.name}` : ready.icon,
     head: `<link rel="stylesheet" href="/a/${css.name}">`, end: `<script src="/a/${js.name}"></script>`,
   }), 'html');
-  return { index: html.name, files: [html, css, js, ...(icon ? [icon] : []), ...fonts].map(({ name, data }) => ({ name, data })), assets: photos.map((v) => v.slice(4)) };
+  return { index: html.name, files: [html, css, js, ...(icon ? [icon] : []), ...fonts, ...samples.values()].map(({ name, data }) => ({ name, data })), assets: photos.map((v) => v.slice(4)) };
 }
 module.exports = { build };

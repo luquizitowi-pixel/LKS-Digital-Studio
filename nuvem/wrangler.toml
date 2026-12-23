@@ -25,6 +25,7 @@ command = "node ../scripts/preparar-cloudflare.js"
 
 [assets]
 directory = "publico"
+binding = "PUBLICO"
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
 run_worker_first = ["/api/*"]

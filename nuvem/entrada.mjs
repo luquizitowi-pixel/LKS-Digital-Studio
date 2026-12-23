@@ -13,10 +13,18 @@ import publicacao from '../api/publicacao.js';
 import pagamentos from '../api/pagamentos.js';
 import admin from '../api/admin.js';
 import processar from '../api/processar.js';
+import { env } from 'cloudflare:workers';
 import vercel from '../vercel.json';
 
 /* Na Cloudflare só a borda dela diz quem é o visitante. Fica no código para não depender de alguém lembrar de configurar. */
 process.env.LKS_PROXY = 'cloudflare';
+
+/* Fotos ilustrativas dos modelos: lidas da pasta pública, para não pesarem dentro do programa. */
+globalThis.LKS_ARQUIVO = async (name) => {
+  const response = await env.PUBLICO.fetch(`https://publico.interno/${name}`);
+  if (!response.ok) throw new Error(`arquivo ausente: ${name}`);
+  return Buffer.from(await response.arrayBuffer());
+};
 
 const ROUTES = new Map(Object.entries({ chat, contact, builder, photos, conversa, auth, projetos, publicacao, pagamentos, admin, processar }));
 /* As proteções do navegador têm uma lista só: a do vercel.json. */

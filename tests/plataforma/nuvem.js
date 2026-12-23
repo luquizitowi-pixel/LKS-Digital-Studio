@@ -56,9 +56,16 @@ async function boot() {
   const main = 'nuvem-entrada.js', { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: [{ type: 'ESModule', path: main, contents: fs.readFileSync(path.join(out, main), 'utf8') }, ...walk(out).filter((f) => /\.(css|woff2?|otf)$/.test(f)).map((f) => ({ type: 'Data', path: f, contents: fs.readFileSync(path.join(out, f)) }))],
+    /* A pasta pública de verdade, a mesma que o preparo escreve. */
+    serviceBindings: { PUBLICO: publicFolder },
     compatibilityDate: '2026-08-01', compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'], host: '127.0.0.1', port: 0, outboundService: internet, unsafeTriggerHandlers: true,
   }));
   return { mf, port: Number((await mf.ready).port) };
+}
+
+async function publicFolder(request) {
+  const { Response } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare')), base = path.join(ROOT, 'nuvem/publico'), name = path.join(base, path.normalize(new URL(request.url).pathname));
+  return name.startsWith(base + path.sep) && fs.existsSync(name) ? new Response(fs.readFileSync(name)) : new Response('não existe', { status: 404 });
 }
 
 let reset = false;

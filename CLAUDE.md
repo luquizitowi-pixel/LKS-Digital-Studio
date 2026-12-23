@@ -29,7 +29,7 @@ Diferencie sempre: funcionalidade implementada, teste automatizado, teste com se
 - Migração no Supabase real, publicação, contratação, exclusão de dados e operação financeira: só com autorização específica para aquela ação.
 - Nunca exponha chaves, tokens, números ou endereços pessoais em código, registros, relatórios ou commits.
 - Não remova funcionalidades nem enfraqueça proteções ou testes para conseguir aprovação. Não crie funcionalidades que não foram pedidas.
-- Não mude os preços: R$ 29,90 para publicar, R$ 12,00 por mês ou R$ 79,90 por ano com domínio próprio.
+- Não mude os preços: R$ 29,90 para publicar, R$ 12,00 por mês ou R$ 79,90 por ano com domínio próprio. Modelos pagos: R$ 3,00 e R$ 5,00, compra única.
 - A IA do produto é a configurada em `api/_lib/ia-config.js`. Não troque sem autorização.
 
 ## Testes
