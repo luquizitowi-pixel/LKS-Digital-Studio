@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 011. Elas só acrescentam, e podem ser repetidas. **As de 002 a 010 estão aplicadas no banco real** desde 23/12/2026, e a estrutura foi conferida: é idêntica à do banco de testes. **A 011 (compra de modelos) ainda não foi aplicada**: espera autorização do proprietário.
+Migrações em `supabase/migrations/`, de 002 a 010. Elas só acrescentam, e podem ser repetidas. **Todas estão aplicadas no banco real** desde 23/12/2026, e a estrutura foi conferida: é idêntica à do banco de testes.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|
@@ -9,7 +9,6 @@ Migrações em `supabase/migrations/`, de 002 a 011. Elas só acrescentam, e pod
 | `lks_assets` | Fotos | Lê as próprias |
 | `lks_deployments` | Publicações e fila | Lê as próprias |
 | `lks_orders` | Pedidos. Valor e dono não mudam; não podem ser apagados | Lê os próprios |
-| `lks_model_orders` | Compras de modelos (011) | Lê as próprias |
 | `lks_domains` | Domínios próprios | Lê os próprios |
 | `lks_subscriptions` | Renovação automática. Valor e plano não mudam; não pode ser apagada | Lê as próprias, sem o código do provedor |
 | `lks_requests` | Pedidos de devolução e a resposta | Lê os próprios |

@@ -13,7 +13,7 @@
   var config = null;
   function setup() {
     if (!config) config = !auth.isConfigured() ? Promise.resolve({ enabled: false }) :
-      fetch('api/publicacao?acao=config').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (c) { if (c.prices) LKS.mudarPrecos(c.prices, c.models); return c; }).catch(function () { config = null; return { enabled: false, failed: true }; }); /* failed: não deu para saber; a próxima ação pergunta de novo */
+      fetch('api/publicacao?acao=config').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (c) { if (c.prices) LKS.mudarPrecos(c.prices); return c; }).catch(function () { config = null; return { enabled: false, failed: true }; }); /* failed: não deu para saber; a próxima ação pergunta de novo */
     return config;
   }
   /* Só carrega a biblioteca de login se já houve uma entrada neste navegador. */

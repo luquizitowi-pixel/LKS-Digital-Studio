@@ -11,7 +11,6 @@
   var KIND = { publicacao: 'Primeira publicação', atualizacao: 'Atualização', recuperacao: 'Volta de versão' };
   var WHY = {
     hosting_down: 'A hospedagem não respondeu.', hosting_refused: 'A hospedagem recusou os arquivos.', not_reachable: 'O endereço não abriu com a versão nova a tempo.', asset_missing: 'Uma foto do site não foi encontrada. Troque a foto e publique de novo.',
-    model_required: 'O modelo deste site é pago e ainda não é seu. Compre o modelo ou troque por um gratuito e publique de novo.',
     empty_site: 'O site está sem nenhuma seção visível.', sensitive_form: 'Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo e publique de novo.', photos_not_sent: 'As fotos ainda não foram enviadas. Salve o projeto e publique de novo.', invalid_project: 'O projeto não pôde ser lido.', interrompida: 'A publicação foi interrompida várias vezes.'
   };
   var money = function (c) { return 'R$ ' + (c / 100).toFixed(2).replace('.', ','); };
@@ -86,20 +85,6 @@
     body.append(top);
     if (s.status === 'suspenso') body.append(el('p', 'pb-warn', s.suspended_reason === 'pagamento' ? 'O site está fora do ar porque o plano venceu ou o pagamento foi devolvido. Nada foi apagado: pague abaixo e ele volta sozinho.' : 'O site foi suspenso pela equipe da LKS. Nada foi apagado. Fale com a LKS para resolver.'));
   }
-  /* Modelo pago que ainda não é da pessoa: comprar ou trocar, antes de qualquer outra cobrança */
-  function drawModel() {
-    var m = data.model_owed, box = block('Modelo do site');
-    box.append(el('p', 'pb-warn', 'Este site usa o modelo ' + m.name + ', que custa ' + money(m.amount_cents) + ', uma única vez. Ele vale para todos os sites da sua conta.'));
-    box.append(T.button('Comprar o modelo por ' + money(m.amount_cents), function () {
-      run('Abrindo o Mercado Pago...', async function () { await LKS.catalogo.buy(m.key, id); return new Promise(function () { /* a página está saindo para o Mercado Pago */ }); });
-    }, 'btn btn-primary'), T.button('Trocar por um gratuito', async function () {
-      var chat = S.current();
-      if (!chat || !chat.cloud || chat.cloud.id !== id) try { await N.open(id); } catch (e) { say.textContent = e.message; return; }
-      dialog.close();
-      location.hash = 'builder';
-      LKS.catalogo.open('gratis');
-    }, 'btn btn-ghost'));
-  }
   function drawSlug() {
     var s = data.site, box = block('1. Endereço do site');
     if (s.slug && !slugOpen) {
@@ -157,7 +142,6 @@
       box.append(T.button('Já paguei, conferir', function () { check(); }, 'btn btn-ghost'));
     }
     if (!s.slug) { box.append(el('p', 'st-small', 'Escolha o endereço primeiro.')); return; }
-    if (data.model_owed && !s.live) { box.append(el('p', 'st-small', 'Resolva o modelo do site primeiro. O plano vem depois.')); return; }
     var first = !s.setup_paid_at, values = { mensal: first ? PRICE.publicacao + PRICE.hospedagemMes : PRICE.hospedagemMes, dominio: (first ? PRICE.publicacao : 0) + PRICE.dominioAno };
     var choices = { mensal: ['Hospedagem mensal', first ? money(PRICE.publicacao) + ' para publicar, uma única vez, e ' + money(PRICE.hospedagemMes) + ' por mês.' : money(PRICE.hospedagemMes) + ' por mês.'],
       dominio: ['Domínio próprio, sem mensalidade', (first ? money(PRICE.publicacao) + ' para publicar, uma única vez, e ' : '') + money(PRICE.dominioAno) + ' por ano.'] };
@@ -251,7 +235,6 @@
     }
     if (s.status === 'falha' && last) box.append(el('p', 'pb-warn', why(last.error_code) + (s.retrying ? ' Vamos tentar de novo sozinhos até dar certo; você não precisa fazer nada.' : '') + (s.live ? ' A versão anterior continua no ar.' : '')));
     var missing = [];
-    if (data.model_owed) missing.push('comprar o modelo ou trocar por um gratuito');
     if (!s.slug) missing.push('escolher o endereço');
     if (!s.paid) missing.push(s.paid_until ? 'renovar o plano' : 'pagar o plano');
     if (s.status === 'suspenso') missing.push('resolver a suspensão');
@@ -383,9 +366,7 @@
     body.querySelectorAll('details').forEach(function (d) { opened[name(d)] = d.open; });
     var typing = document.activeElement && document.activeElement.id === 'pb-slug' ? document.activeElement.value : null;
     body.replaceChildren();
-    drawTop();
-    if (data.model_owed) drawModel();
-    drawSlug(); drawPay(); drawPublish();
+    drawTop(); drawSlug(); drawPay(); drawPublish();
     drawDomain();
     drawHistory();
     body.querySelectorAll('details').forEach(function (d) { d.open = Boolean(opened[name(d)]); });

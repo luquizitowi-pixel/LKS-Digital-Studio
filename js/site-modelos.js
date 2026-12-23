@@ -7,22 +7,30 @@
   'use strict';
 
   /* capa -> [molduras de foto, blocos de cor] */
-  var COVERS = { corte: [1, 4], bloco: [2, 5], trio: [3, 3], hexa: [2, 5], arco: [2, 4], paralelo: [3, 4], curva: [2, 4], vertical: [1, 4], grade: [3, 4], mesa: [1, 4], faixa: [1, 4], circulos: [3, 5], janela: [1, 4], noite: [1, 4], livro: [3, 6] };
+  var COVERS = { corte: [1, 4], bloco: [2, 5], trio: [3, 3], hexa: [2, 5], arco: [2, 4], paralelo: [3, 4], curva: [2, 4], vertical: [1, 4], grade: [3, 4], mesa: [1, 4], faixa: [1, 4], circulos: [3, 5], janela: [1, 4], noite: [1, 4], livro: [3, 6],
+    quadro: [1, 4], coluna: [3, 3], esquadro: [2, 4], dobra: [3, 5], chanfro: [1, 4], setor: [2, 3], seta: [1, 3], prateleira: [3, 4], tarja: [2, 3], moldura: [2, 4], capa: [2, 5], escada: [3, 4], suico: [2, 4], diagonal: [1, 3] };
 
   /* Ramo -> palavras que o identificam no texto do próprio site. As fotos são assets/modelos/<ramo>-1 a 5. A primeira palavra encontrada decide. */
   var THEMES = [
+    ['japones', 'sushi|japon|temaki|sashimi|yakisoba|oriental'], ['carne', 'churrasc|parrill|carnes?\\b|a[çc]oug|steak|costela|picanha|grelhad'], ['vinho', 'vinh|vin[ií]col|adega|enotec|sommelier|wine|uvas?\\b'], ['bar', 'bar\\b|drink|coquet|cervej|chopp|pub\\b|whisk'],
+    ['odonto', 'odont|dentist|dental|ortodon|implante|sorriso|clareamento'], ['optica', '[oó]p?tica|[oó]culos|lentes?\\b|eyewear'], ['alfaiate', 'alfaiat|ternos?\\b|camisaria|smoking'], ['calcado', 'cal[çc]ad|sapat|t[eê]nis\\b|sand[aá]li|botas?\\b|shoe'],
+    ['planejado', 'planejad|sob medida para cozinha|modulad|arm[aá]rio|closet'], ['luz', 'ilumina[çc]|lumin[aá]ri|lustre|abajur|lighting'], ['imovel', 'im[oó]ve|imobili|corretor|apartament|condom[ií]nio|loteament|real estate'],
+    ['ensino', 'cursos?\\b|col[eé]gio|faculdade|universid|ensino|aulas?\\b|idioma|ingl[eê]s|vestibular'], ['financas', 'financ|finan[çc]a|cont[aá]bil|contador|investiment|seguros?\\b|tribut|imposto'], ['musica', 'm[uú]sic|viol[ãa]o|piano|guitarra'],
+    ['yoga', 'yoga|ioga|pilates|medita[çc]'], ['hotel', 'hotel|hot[eé]is|resort|su[ií]te|hosped'], ['nautica', 'n[aá]utic|barco|lancha|iate|veleiro|mergulho'], ['moto', 'motos?\\b|motoc'], ['flores', 'flores\\b|floric|florist|buqu[eê]|arranjo'],
+    ['energia', 'energia|solar\\b|fotovolta|e[oó]lic|eletricist'], ['logistica', 'log[ií]stic|transport|fretes?\\b|cargas?\\b|mudan[çc]as\\b|armaz[eé]m|armazenage'], ['industria', 'ind[uú]stri|metal[uú]rg|usinage|solda|caldeir|f[aá]brica'], ['limpeza', 'limpeza predial|higieniza|faxin|diarista|limpeza|cleaning'],
+    ['audio', 'eletr[oô]nic|fones?\\b|caixa de som|gadget|smartwatch|assist[eê]ncia t[eé]cnica|headphone'],
     ['burger', 'hamb[uú]rg|burger|lanch|pizza|batata frita|hot ?dog|fast food'], ['sorvete', 'sorvet|gelat|a[çc]a[ií]|ice cream|milk ?shake'],
     ['doces', 'confeit|doce|bolo|brigadeir|cupcake|cake|dessert|sobremesa'], ['padaria', 'padar|p[ãa]o|p[ãa]es|bakery|bread|croissant|fermenta'],
-    ['cafe', 'caf[eé]|cafeteria|coffee|espresso|barista'], ['restaurante', 'restaurant|gastronom|cozinha|chef|almo[çc]o|jantar|marmit|prato|food|bistr[oô]|churrasc'],
+    ['cafe', 'caf[eé]|cafeteria|coffee|espresso|barista'], ['restaurante', 'restaurant|gastronom|cozinha|chef|almo[çc]o|jantar|marmit|prato|food|bistr[oô]'],
     ['barba', 'barb|navalha|corte masculino'], ['joia', 'joia|joalher|rel[oó]gio|relojoar|alian[çc]a|jewel|watch|semijoia'],
-    ['beleza', 'beleza|est[eé]tic|sal[ãa]o|cabel|manicure|unha|maqui|skin|spa\\b|massag|beauty|c[ií]lio|sobrancelha'], ['academia', 'academia|muscula|treino|fitness|crossfit|pilates|personal|gym|esporte'],
-    ['pet', 'pet\\b|pet ?shop|cachorr|gato|veterin|banho e tosa|dog|puppy'], ['saude', 'sa[uú]de|cl[ií]nic|m[eé]dic|odont|dentist|psic[oó]|fisio|nutri|health|enferm|consult[oó]rio'],
-    ['juridico', 'advoca|advogad|jur[ií]dic|direito|contab|cont[aá]bil|law|cart[oó]rio'], ['infantil', 'infantil|crian[çc]a|escola|creche|brinqued|beb[eê]|kids|toys'],
+    ['beleza', 'beleza|est[eé]tic|sal[ãa]o|cabel|manicure|unha|maqui|skin|spa\\b|massag|beauty|c[ií]lio|sobrancelha'], ['academia', 'academia|muscula|treino|fitness|crossfit|personal|gym|esporte'],
+    ['pet', 'pet\\b|pet ?shop|cachorr|gato|veterin|banho e tosa|dog|puppy'], ['saude', 'sa[uú]de|cl[ií]nic|m[eé]dic|psic[oó]|fisio|nutri|health|enferm|consult[oó]rio'],
+    ['juridico', 'advoca|advogad|jur[ií]dic|direito|law|cart[oó]rio'], ['infantil', 'infantil|crian[çc]a|escola|creche|brinqued|beb[eê]|kids|toys'],
     ['festa', 'festa|evento|casament|bal[ãa]o|bal[õo]es|buffet|anivers[aá]rio|wedding|party|decora[çc][ãa]o de'], ['foto', 'fotogr|photograph|filmag|audiovisual|ensaio|c[aâ]mera'],
-    ['carro', 'carro|auto\\b|automo|oficina|mec[aâ]nic|ve[ií]cul|lava ?jato|pneu|moto|car\\b|garage'], ['casa', 'm[oó]ve[il]|sof[aá]|interior|decora|marcenar|cortina|estofad|furniture|colch|planejad'],
-    ['moda', 'moda|roupa|loja de|vestid|boutique|camis|cal[çc]ad|bolsa|fashion|clothes|t[eê]nis|brech[oó]|costur'],
-    ['obra', 'im[oó]ve|imobili|constru|engenhar|arquitet|obra|reforma|pedreir|real estate|building|house|empreiteir'], ['viagem', 'viage|viajar|turism|pousada|hotel|praia|passeio|trilha|travel|beach|chal[eé]|hosped'],
-    ['agro', 'agro|fazend|s[ií]tio|horta|planta|jardin|jardim|flor|colheita|farm|hortifruti|org[aâ]nic|rural|garden'],
+    ['carro', 'carro|auto\\b|automo|oficina|mec[aâ]nic|ve[ií]cul|lava ?jato|pneu|car\\b|garage'], ['casa', 'm[oó]ve[il]|sof[aá]|interior|decora|marcenar|cortina|estofad|furniture|colch'],
+    ['moda', 'moda|roupa|loja de|vestid|boutique|camis|bolsa|fashion|clothes|brech[oó]|costur'],
+    ['obra', 'constru|engenhar|arquitet|obra|reforma|pedreir|building|house|empreiteir'], ['viagem', 'viage|viajar|turism|pousada|praia|passeio|trilha|travel|beach|chal[eé]'],
+    ['agro', 'agro|fazend|s[ií]tio|horta|planta|jardin|jardim|colheita|farm|hortifruti|org[aâ]nic|rural|garden'],
     ['tec', 'tecnolog|software|sistema|inform[aá]tic|aplicativo|computador|celular|site|digital|laptop|technology|internet'],
   ].map(function (t) { return [t[0], new RegExp('(?:^|[^a-zà-ú])(?:' + t[1] + ')', 'gi')]; });
   var HOW_MANY = 5;

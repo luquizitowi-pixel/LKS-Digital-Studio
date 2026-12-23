@@ -6,7 +6,6 @@ window.LKS = (function () {
   var PRECOS = {
     publicacao: 2990,      /* R$ 29,90, uma única vez por site, nos dois planos */
     hospedagemMes: 1200,   /* R$ 12,00 por mês */
-    modelos: { especial: 300, premium: 500 }, /* modelos de site pagos: R$ 3,00 e R$ 5,00, uma única vez por conta */
     dominioAno: 7990       /* R$ 79,90 por ano com domínio próprio, no lugar da mensalidade */
   };
   /* project: projeto do estúdio que segue junto com a mensagem */
@@ -18,6 +17,6 @@ window.LKS = (function () {
     return false;
   }
   /* o painel mudou os preços: a tela acompanha */
-  function mudar(p, modelos) { PRECOS.publicacao = p.publicacao; PRECOS.hospedagemMes = p.mes; PRECOS.dominioAno = p.ano; if (modelos) PRECOS.modelos = modelos; document.dispatchEvent(new CustomEvent('lks:precos')); }
+  function mudar(p) { PRECOS.publicacao = p.publicacao; PRECOS.hospedagemMes = p.mes; PRECOS.dominioAno = p.ano; document.dispatchEvent(new CustomEvent('lks:precos')); }
   return { mudarPrecos: mudar, pixChave: PIX_CHAVE, precos: PRECOS, contato: contato };
 })();

@@ -19,7 +19,6 @@
   var el = T.el, icon = T.icon, iconButton = T.iconButton;
 
   /* ---------- Conversas ---------- */
-  var loaded = Promise.resolve();
   function blank() {
     return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), title: '', at: 0, msgs: [], questions: null, index: 0,
       answers: [], next: null, ask: null, offer: false, project: null, cloud: null, siteAt: 0, version: 0, versions: [], look: null, request: '' };
@@ -302,8 +301,6 @@
     keep: function (label) { keepVersion(chat, label); save(chat); changed(); },
     restore: restore,
     chats: function () { return chats; },
-    /* Reabre uma conversa guardada, assim que a memória do aparelho carregar */
-    reopen: function (id) { return loaded.then(function () { var c = chats.find(function (x) { return x.id === id; }); if (c && c !== chat) show(c); return Boolean(c); }); },
     current: function () { return chat; },
     /* Guarda a conversa sem mudar a data nem redesenhar a lista */
     store: function (c) { if (chats.indexOf(c) >= 0) LKS.memoria.put(c).catch(function () { /* já avisado ao salvar */ }); },
@@ -810,7 +807,7 @@
   show(blank());
   drawFacts();
   closeSide();
-  loaded = LKS.memoria.all().then(function (saved) {
+  LKS.memoria.all().then(function (saved) {
     chats = saved.map(upgrade).filter(function (c) { return !chats.some(function (n) { return n.id === c.id; }); }).concat(chats);
     drawList();
   }).catch(function () { note.textContent = 'Este navegador não permite guardar conversas. Elas somem ao fechar a página.'; });

@@ -8,11 +8,10 @@ const Mail = require('./_lib/avisos');
 const { diagnose } = require('./_lib/diagnostico');
 const Panel = require('./_lib/painel');
 const Plans = require('./_lib/planos');
-const Models = require('./_lib/modelos');
 
 /* O que cada função pode. O proprietário pode tudo; a tela só mostra o que a pessoa pode, mas quem decide é esta lista. */
 const SUPPORT = ['eu', 'codigo_novo', 'codigo', 'acessos', 'acesso_encerrar', 'projetos', 'clientes', 'projeto', 'publicacoes', 'dominios', 'tentar_de_novo', 'conferir_pagamento'];
-const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar', 'ia', 'ia_liberar', 'assinaturas', 'devolucoes', 'parar_renovacao', 'modelos'];
+const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar', 'ia', 'ia_liberar', 'assinaturas', 'devolucoes', 'parar_renovacao'];
 const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar', 'equipe_celular', 'ia_mudar', 'precos', 'precos_mudar', 'devolver', 'devolucao_recusar'];
 const CAN = { proprietario: OWNER, equipe: TEAM, suporte: SUPPORT };
 
@@ -69,7 +68,6 @@ module.exports = D.route({
       return { por_pagina: PER, ...found };
     },
     precos: async () => Plans.load(true),
-    modelos: async () => D.rpc('lks_admin_models').catch((e) => { if (Models.missing(e)) return { vendidos: 0, recebido_centavos: 0, pedidos: [], conferir: [], fechado: true }; throw e; }),
     assinaturas: async ({ situacao, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_subscriptions', { p_filter: text(situacao, 20), p_offset: page(pagina) })) }),
     devolucoes: async ({ situacao, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_requests', { p_filter: text(situacao, 20), p_offset: page(pagina) })) }),
     projeto: async ({ id }) => details(id),

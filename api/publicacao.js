@@ -5,7 +5,6 @@ const M = require('./_lib/publicacao');
 const MP = require('./_lib/mercadopago');
 const Domains = require('./_lib/dominios');
 const Plans = require('./_lib/planos');
-const Models = require('./_lib/modelos');
 
 const MESSAGES = {
   suspended: [409, 'Este site está suspenso. Fale com a LKS para reativar.'],
@@ -13,7 +12,6 @@ const MESSAGES = {
   files_need_plan: [402, 'Os arquivos do site são liberados junto com o plano. Publique e baixe quando quiser.'],
   invalid_project: [409, 'O projeto não pôde ser lido.'], empty_site: [409, 'O site está sem nenhuma seção visível.'], photos_not_sent: [409, 'Uma foto ainda não foi enviada. Salve o projeto e tente de novo.'], sensitive_form: [409, 'O formulário não pode pedir senha nem dados de cartão. Tire esse campo e tente de novo.'],
   slug_missing: [409, 'Escolha o endereço do site antes de publicar.'],
-  model_required: [402, 'O modelo deste site é pago e ainda não é seu. Compre o modelo ou troque por um gratuito.'],
   slug_invalid: [409, 'Esse endereço não pode ser usado. Escolha outro.'],
   already_publishing: [409, 'Já existe uma publicação em andamento para este site.'],
   too_many_publications: [429, 'Este site chegou ao limite de publicações de hoje. Tente amanhã.'],
@@ -30,18 +28,17 @@ const slug = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 
 async function situation(id, user) {
   const [rows, deployments, versions, domains] = await Promise.all([
-    D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id,title,business_name,current_version,updated_at,modelo:project_data->design->>model,lks_sites(status,slug,plan,setup_paid_at,paid_until,cancel_asked_at,live_version,live_deployment_id,suspended_reason)`, user),
+    D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id,title,business_name,current_version,updated_at,lks_sites(status,slug,plan,setup_paid_at,paid_until,cancel_asked_at,live_version,live_deployment_id,suspended_reason)`, user),
     D.select(`lks_deployments?project_id=eq.${id}&select=id,version_number,kind,status,attempts,error_code,files,bytes,url,created_at,finished_at&order=created_at.desc&limit=20`, user),
     D.select(`lks_project_versions?project_id=eq.${id}&select=version_number,label,created_at&order=version_number.desc&limit=50`, user),
     D.select(`lks_domains?project_id=eq.${id}&select=id,host,token,needs_registration,status,error_code,created_at,active_at,expires_at&order=created_at`, user),
   ]);
   if (!rows.length) throw new D.AppError('not_found');
-  const { lks_sites: site, modelo, ...project } = rows[0];
-  const model = await Models.owed({ design: { model: modelo } }, user.id);
+  const { lks_sites: site, ...project } = rows[0];
   const paid = Boolean(site.paid_until && Date.parse(site.paid_until) > Date.now());
   const live = site.live_version !== null, last = deployments[0];
   return {
-    project, model_owed: model && { key: model.key, name: model.name, amount_cents: Models.price(model) }, site: { ...site, live, paid, url: site.slug ? M.publicUrl(M.slugHost(site.slug)) : null,
+    project, site: { ...site, live, paid, url: site.slug ? M.publicUrl(M.slugHost(site.slug)) : null,
       retrying: site.status === 'falha' && paid && Boolean(last) && !M.isFinal(last.error_code) }, /* a fila tenta de novo sozinha */
     changed: live && project.current_version !== site.live_version,
     deployments, versions,
@@ -51,7 +48,7 @@ async function situation(id, user) {
     }),
   };
 }
-const config = async () => { const { publicacao, mes, ano } = await Plans.show(); return { prices: { publicacao, mes, ano }, models: Models.PRICES, enabled: D.configured(), payments: MP.configured(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null }; };
+const config = async () => { const { publicacao, mes, ano } = await Plans.show(); return { prices: { publicacao, mes, ano }, enabled: D.configured(), payments: MP.configured(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null }; };
 
 module.exports = D.route({
   GET: {
@@ -62,7 +59,6 @@ module.exports = D.route({
       if (!(await situation(id, user)).site.paid) throw new D.AppError('files_need_plan');
       await D.limit(`arquivos:${user.id}`, 20, 3600);
       const data = (await D.select(`lks_projects?id=eq.${id}&select=project_data`, user))[0].project_data;
-      await Models.need(data, user.id);
       const made = await require('./_lib/montar').build(data);
       const near = (f) => (f.name === made.index ? { name: 'index.html', data: Buffer.from(f.data.toString('utf8').replaceAll('"/a/', '"a/')).toString('base64') } : { name: `a/${f.name}`, data: f.data.toString('base64') });
       return { files: made.files.map(near), photos: made.assets };
@@ -86,9 +82,7 @@ module.exports = D.route({
     },
     publicar: async ({ id, numero }, user) => {
       await D.limit(`publicar:${user.id}`, 30, 3600);
-      const version = Number.isInteger(numero) ? await D.select(`lks_project_versions?project_id=eq.${D.needId(id)}&version_number=eq.${numero}&select=project_data`, user) : await D.select(`lks_projects?id=eq.${D.needId(id)}&select=project_data`, user);
-      if (version.length) await Models.need(version[0].project_data, user.id);
-      await D.rpc('lks_enqueue', { p_project: id, p_actor: user.id, p_kind: 'cliente', p_version: Number.isInteger(numero) ? numero : null });
+      await D.rpc('lks_enqueue', { p_project: D.needId(id), p_actor: user.id, p_kind: 'cliente', p_version: Number.isInteger(numero) ? numero : null });
       return situation(id, user);
     },
     /* A tela chama enquanto espera. Se a página fechar, a fila continua pelo /api/processar. */

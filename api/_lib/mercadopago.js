@@ -30,7 +30,7 @@ async function call(method, path, body, key, refused) {
 }
 
 async function createCheckout(order) {
-  const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, ''), back = (result) => `${home}/?pagamento=${result}&${order.back || `projeto=${order.project_id}#conta`}`;
+  const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, ''), back = (result) => `${home}/?pagamento=${result}&projeto=${order.project_id}#conta`;
   const data = await call('POST', '/checkout/preferences', {
     items: [{ id: order.kind, title: order.description, description: order.project_title, quantity: 1, currency_id: 'BRL', unit_price: order.amount_cents / 100 }],
     external_reference: order.id,

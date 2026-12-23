@@ -11,7 +11,6 @@ const Mail = require('./_lib/avisos');
 const grace = () => { const n = D.env('LKS_GRACE_DAYS'); return /^\d{1,2}$/.test(n) ? Number(n) : 7; };
 const STEPS = [
   ['pagamentos', async () => { if (MP.configured()) await require('./pagamentos').check(); }],
-  ['modelos', async () => { if (MP.configured()) await require('./_lib/modelos').check(); }],
   ['renovacoes', async () => { if (MP.configured()) for (const id of await require('./pagamentos').checkRenewals()) await M.syncSite(id); }],
   ['vencimentos', async () => { for (const id of await D.rpc('lks_due', { p_grace_days: grace() })) await M.syncSite(id); }],
   ['sincronizar', async () => { for (const id of await D.rpc('lks_unsynced')) await M.syncSite(id); }],

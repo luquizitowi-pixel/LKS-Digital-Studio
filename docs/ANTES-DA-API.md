@@ -14,7 +14,6 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
 | Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
 | Preços pelo painel | Sim | Sim | Banco pronto no Supabase real. A tela ainda não está no ar |
-| Compra de modelos (R$ 3 e R$ 5) | Sim | Sim, Mercado Pago simulado | Não. A migração 011 espera autorização |
 | Confirmação segura do pagamento | Sim | Sim, avisos falsos, repetidos e recusados | Não |
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |

@@ -5,7 +5,6 @@ const D = require('./_lib/plataforma');
 const MP = require('./_lib/mercadopago');
 const M = require('./_lib/publicacao');
 const PLANS = require('./_lib/planos');
-const Models = require('./_lib/modelos');
 
 const COLUMNS = 'id,subscription_id,kind,amount_cents,description,status,checkout_url,payment_method,refunded_cents,period_from,period_to,paid_at,expires_at,created_at';
 async function orders(id, user) {
@@ -59,7 +58,7 @@ async function syncOrder(id) {
 }
 
 const client = D.route({
-  GET: { pedidos: async ({ id }, user) => orders(id, user), modelos: async (_, user) => Models.list(user) },
+  GET: { pedidos: async ({ id }, user) => orders(id, user) },
   POST: {
     criar: async ({ id, plano }, user) => {
       await mine(id, user);
@@ -75,16 +74,6 @@ const client = D.route({
         url = made.url;
       }
       return { url, order: { id: order.id, kind: order.kind, amount_cents: order.amount_cents } };
-    },
-    /* Modelo de site pago: compra única, para todos os sites da conta */
-    comprar_modelo: async ({ modelo, site }, user) => {
-      if (!MP.configured()) throw new D.AppError('payment_not_configured');
-      await D.limit(`pedido:${user.id}`, 20, 3600);
-      return { url: await Models.buy(String(modelo || ''), site, user) };
-    },
-    conferir_modelos: async (_, user) => {
-      if (MP.configured()) await Models.check(user.id);
-      return Models.list(user);
     },
     /* O cliente voltou do pagamento: confere no provedor sem esperar o aviso. */
     conferir: async ({ id }, user) => {
@@ -127,10 +116,6 @@ const client = D.route({
   payment_down: [503, 'O Mercado Pago não respondeu agora. Nada foi cobrado. Tente de novo em instantes.'],
   domain_not_configured: [503, 'O plano com domínio próprio ainda não está ligado. Fale com a LKS.'],
   slug_missing: [409, 'Escolha o endereço do site antes de pagar.'],
-  model_required: [402, 'O modelo deste site é pago e ainda não é seu. Compre o modelo ou troque por um gratuito. Nada foi cobrado.'],
-  model_unknown: [404, 'Este modelo não existe ou é gratuito.'],
-  model_owned: [409, 'Este modelo já é seu. É só usar.'],
-  models_closed: [503, 'A venda de modelos ainda não abriu. Os gratuitos já podem ser usados.'],
   publishing_paused: [503, 'A publicação está em manutenção agora. Nada foi cobrado e a equipe já foi avisada. Tente de novo em alguns minutos.'],
   empty_site: [409, 'O site está sem nenhuma seção visível. Mostre pelo menos uma em Personalizar, salve e pague depois. Nada foi cobrado.'],
   photos_not_sent: [409, 'Uma foto ainda não foi enviada. Salve o projeto e tente de novo. Nada foi cobrado.'],
@@ -167,10 +152,7 @@ async function notice(req, res, url) {
     /* o conteúdo do aviso não é usado: o pagamento é consultado no provedor. Cobrança automática já registrada é achada pelo número. */
     const [known] = await D.select(`lks_orders?payment_id=eq.${id}&select=id&limit=1`), payment = await MP.getPayment(id, known && known.id);
     if (!payment) return res.status(200).json({ ignored: true });
-    if (!known && !(await D.select(`lks_orders?id=eq.${payment.order}&select=id`)).length) {
-      if (await Models.notice(payment)) return res.status(200).json({ ok: true });
-      return await renewed(res, `id=eq.${payment.order}`);
-    }
+    if (!known && !(await D.select(`lks_orders?id=eq.${payment.order}&select=id`)).length) return await renewed(res, `id=eq.${payment.order}`);
     const result = await MP.apply(payment);
     if (result === 'liberado' || result === 'retirado') await syncOrder(payment.order);
     return res.status(200).json({ ok: true });

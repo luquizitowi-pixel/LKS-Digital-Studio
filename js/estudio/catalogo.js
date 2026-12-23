@@ -1,5 +1,4 @@
-/* Catálogo de modelos prontos: gratuitos e pagos, com prévia em movimento.
-   Qualquer pessoa experimenta e edita qualquer modelo; o pago só precisa ser comprado para publicar. Quem confere isso é o servidor. */
+/* Catálogo de modelos prontos, com prévia em movimento. Todos estão incluídos: nenhum é cobrado à parte. */
 (function () {
   'use strict';
   var LKS = window.LKS, P = LKS.projeto, T = LKS.tela, S = LKS.estudio;
@@ -18,7 +17,7 @@
     mostruario: ['Loja Varal', 'Roupa boa, sem complicação', 'Peças novas toda semana, para usar muito.', 'Camisetas|Camisas|Casacos'],
     balcao: ['Café da Esquina', 'Um café para ficar mais um pouco', 'Grãos torrados na semana, coados na hora.', 'Café em grãos|Café com leite|Café para viagem'],
     cardapio: ['Brasa 21', 'Hambúrguer no ponto, do seu jeito', 'Pão da casa, carne fresca e batata crocante.', 'Batata frita|Minis da casa|Hambúrguer clássico'],
-    bolhas: ['Oba Festas', 'Festa boa é festa cheia de cor', 'Decoração completa, da mesa aos balões.', 'Jantares|Shows|Balões'],
+    bolhas: ['Salão Aurora', 'O seu evento, do convite ao brinde', 'Festas e casamentos com equipe própria do início ao fim.', 'Jantares|Shows|Decoração'],
     quintal: ['Quintal dos Bichos', 'Eles merecem um dia feliz', 'Banho, tosa e creche para cachorro e gato.', 'Filhotes|Gatos|Cachorros'],
     parecer: ['Moraes & Lima', 'Clareza para decidir com segurança', 'Advocacia próxima, em linguagem simples.', 'Contratos|Empresas|Família'],
     fermento: ['Pão da Vila', 'Pão quentinho, do forno para a mesa', 'Fermentação natural e receita de família.', 'Doces da vitrine|Pão de campanha|Croissant'],
@@ -29,25 +28,63 @@
     relojoaria: ['Aurum', 'O tempo, bem guardado', 'Joias e relógios escolhidos um a um.', 'Colares|Cronógrafos|Relógios clássicos'],
     casanobre: ['Restaurante Jardim', 'Mesa posta, noite sem pressa', 'Cozinha autoral para poucas mesas por noite.', 'Prato da noite|Mesas no deque|Para dividir'],
     revista: ['Maison Clara', 'A coleção que você vai querer guardar', 'Moda feita em pequenas quantidades.', 'Camisetas|Camisas|Casacos'],
-    cobre: ['Vértice Engenharia', 'Construção com precisão e palavra', 'Prédios, casas e galpões entregues no prazo.', 'Obras|Casas|Prédios']
+    cobre: ['Vértice Engenharia', 'Construção com precisão e palavra', 'Prédios, casas e galpões entregues no prazo.', 'Obras|Casas|Prédios'],
+    vertice: ['Porto Sul Transportes', 'Sua carga no destino, no prazo combinado', 'Transporte, armazenagem e entrega com rastreio.', 'Portos|Armazenagem|Frota própria'],
+    carbono: ['Rota 7 Motos', 'Motos revisadas, prontas para a estrada', 'Venda, troca e oficina no mesmo endereço.', 'Esportivas|Custom|Clássicas'],
+    memorial: ['Prado & Reis Advocacia', 'Orientação jurídica com clareza e presença', 'Direito civil, empresarial e de família.', 'Contratos|Empresas|Família'],
+    residencial: ['Morada Imóveis', 'O endereço certo para a sua próxima fase', 'Apartamentos, casas e terrenos com visita marcada.', 'Apartamentos|Decorados|Casas'],
+    colunata: ['Lume Iluminação', 'Luz desenhada para cada ambiente', 'Luminárias, pendentes e projeto completo.', 'Linha branca|Sala de jantar|Pendentes'],
+    persiana: ['Instituto Saber', 'Cursos que abrem a próxima porta', 'Turmas pequenas, professores presentes e certificado.', 'Graduação|Aulas presenciais|Grupos de estudo'],
+    esquadro: ['Horizonte Solar', 'Energia solar que se paga com o tempo', 'Projeto, instalação e acompanhamento da geração.', 'Energia eólica|Usinas|Telhado solar'],
+    gabarito: ['Metalúrgica Forja', 'Peças sob medida, com tolerância conferida', 'Usinagem, solda e montagem industrial.', 'Peças usinadas|Projetos|Tubulação'],
+    triptico: ['Vinícola Serra Alta', 'Vinhos com o sotaque da nossa terra', 'Visita às videiras e degustação guiada.', 'Colheita|Degustação|Rosés'],
+    prospecto: ['Sorriso Pleno Odontologia', 'Seu sorriso cuidado em cada detalhe', 'Dentistas de todas as especialidades em um só lugar.', 'Avaliação|Clareamento|Implantes'],
+    bisel: ['Eixo Eletrônicos', 'Som e imagem no seu melhor', 'Fones, câmeras e assistência técnica própria.', 'Câmeras|Fones sem fio|Fones de estúdio'],
+    facetado: ['Fogo Alto Churrascaria', 'Carne no ponto, brasa de verdade', 'Cortes nobres assados devagar na lenha.', 'Contrafilé|Tábua para dividir|Costela'],
+    quadrante: ['Estúdio Equilíbrio Yoga', 'Mais fôlego para o seu dia', 'Aulas de yoga e pilates em turmas pequenas.', 'Meditação|Yoga ao ar livre|Alongamento'],
+    hemisferio: ['Marés Náutica', 'O mar mais perto de você', 'Lanchas, veleiros e passeios com tripulação.', 'Lanchas|Passeios|Veleiros'],
+    vetor: ['Expresso Atlas Logística', 'Do armazém à porta do cliente', 'Frota própria e entrega em todo o estado.', 'Portos|Armazenagem|Frota própria'],
+    rumo: ['Campo Forte Agro', 'Tecnologia que rende mais por hectare', 'Sementes, insumos e agrônomo ao seu lado.', 'Mudas|Orgânicos|Colheita'],
+    prateleira: ['Óptica Clara', 'Óculos que combinam com o seu rosto', 'Armações, lentes e exame com hora marcada.', 'Solares|Esportivos|Armações de metal'],
+    indice: ['Couro Nobre Calçados', 'Sapatos feitos para durar', 'Couro legítimo e solado que se troca.', 'Sapatos de festa|Linha casual|Botas'],
+    tarja: ['Balanço Certo Contabilidade', 'Contas em dia, decisões melhores', 'Contabilidade e finanças para pequenas empresas.', 'Investimentos|Planejamento|Consultoria'],
+    painel: ['Brilho Limpeza Predial', 'Ambientes limpos, rotina sem preocupação', 'Equipe treinada para empresas e condomínios.', 'Carpetes|Vidros|Pisos'],
+    suico: ['Estúdio Grade', 'Projeto claro, resultado exato', 'Sistemas e sites com desenho cuidadoso.', 'Consultoria|Sistemas|Manutenção'],
+    reticula: ['Olhar Direto Fotografia', 'Imagens que explicam a sua marca', 'Fotografia de produto, retrato e arquitetura.', 'Produtos e marcas|Ambientes|Álbum impresso'],
+    degraus: ['Colégio Avançar', 'Ensino que acompanha cada aluno', 'Do fundamental ao vestibular, com reforço incluído.', 'Graduação|Aulas presenciais|Grupos de estudo'],
+    dossie: ['Casa Alta Imóveis', 'Imóveis escolhidos com critério', 'Curadoria de casas e apartamentos na cidade.', 'Apartamentos|Decorados|Casas'],
+    passe: ['Jardim de Inverno', 'Flores para dizer o que importa', 'Buquês e arranjos montados na hora.', 'Girassóis|Presentes|Tulipas'],
+    diptico: ['Pele & Calma Estética', 'Cuidado de pele com tempo e técnica', 'Tratamentos pensados para cada pessoa.', 'Massagem|Limpeza de pele|Maquiagem'],
+    encadernado: ['Marcenaria Veio', 'Ambientes planejados até o último detalhe', 'Cozinhas planejadas e closets sob medida.', 'Cozinhas|Banheiros|Cozinha com ilha'],
+    edicao: ['Loja Trama', 'A nova coleção chegou', 'Roupas de corte limpo, em tecido natural.', 'Camisetas|Camisas|Casacos'],
+    oliva: ['Sítio Boa Terra', 'Da horta para a sua mesa', 'Orgânicos colhidos no dia e entregues em casa.', 'Mudas|Orgânicos|Colheita'],
+    cais: ['Marina Azul Passeios', 'Um dia no mar, sem pressa', 'Passeios de barco com tripulação e almoço a bordo.', 'Trilha da serra|Passeio de barco|Piscina'],
+    hospede: ['Hotel Alameda', 'Durma bem no centro de tudo', 'Quartos silenciosos e café da manhã completo.', 'Piscina|Suíte master|Quarto duplo'],
+    tabua: ['Casa da Costela', 'Assado lento, mesa cheia', 'Costela de doze horas e cortes na tábua.', 'Contrafilé|Tábua para dividir|Costela'],
+    partitura: ['Escola Compasso de Música', 'Música para tocar de verdade', 'Aulas de piano, violão e gravação em estúdio.', 'Gravação|Violão|Piano'],
+    lapidado: ['Joalheria Quartzo', 'Peças que atravessam gerações', 'Joias e alianças feitas sob encomenda.', 'Colares|Cronógrafos|Relógios clássicos'],
+    arquivo: ['Lacerda Cartório', 'Documentos resolvidos com segurança', 'Registros, escrituras e direito imobiliário.', 'Contratos|Empresas|Família'],
+    terracota: ['Barro Vivo Interiores', 'Móveis que aquecem a casa', 'Peças de decoração feitas por artesãos.', 'Sala de estar|Sofás|Poltronas'],
+    torra: ['Torra Clara Café', 'Café de origem, torrado na semana', 'Grãos selecionados e barista na casa.', 'Café em grãos|Café com leite|Café para viagem'],
+    obsidiana: ['Ateliê Lustre', 'Luz como peça de arte', 'Luminárias de autor para casas e hotéis.', 'Linha branca|Sala de jantar|Pendentes'],
+    alfaiataria: ['Alfaiataria Souto', 'O terno feito para o seu corpo', 'Sob medida, com três provas e tecido italiano.', 'Camisas|Linho|Ternos'],
+    garrafeira: ['Adega Dom Lobo', 'Rótulos raros, conversa boa', 'Vinhos escolhidos por sommelier, taça a taça.', 'Colheita|Degustação|Rosés'],
+    cobertura: ['Vista Alta Imóveis', 'Coberturas com a cidade aos pés', 'Imóveis de alto padrão, visita com hora marcada.', 'Apartamentos|Decorados|Casas'],
+    penumbra: ['Bar Penumbra', 'Coquetéis para noites longas', 'Drinks clássicos e carta de whisky.', 'Coquetéis|Gim-tônica|Whisky'],
+    omakase: ['Sushi Kaze', 'Peixe fresco, corte preciso', 'Balcão japonês para doze pessoas por noite.', 'Barca|Uramaki|Salmão'],
+    timoneiro: ['Iates do Atlântico', 'Navegar é uma arte', 'Lanchas e iates com tripulação completa.', 'Lanchas|Passeios|Veleiros'],
+    grandhotel: ['Grand Hotel Imperial', 'A cidade recebe você de braços abertos', 'Suítes, spa e jantar à luz de velas.', 'Piscina|Suíte master|Quarto duplo'],
+    capital: ['Lastro Investimentos', 'Patrimônio cuidado com método', 'Consultoria financeira independente para famílias.', 'Investimentos|Planejamento|Consultoria'],
+    exposicao: ['Ateliê Norte Arquitetura', 'Espaços feitos de luz e silêncio', 'Arquitetura residencial do estudo à obra.', 'Obras|Casas|Prédios'],
+    aco: ['Usina Prisma', 'Precisão industrial em cada peça', 'Usinagem e soldagem para grandes projetos.', 'Peças usinadas|Projetos|Tubulação'],
+    veludo: ['Espaço Âmbar', 'Beleza em tempo de spa', 'Massagens, estética e dia da noiva.', 'Massagem|Limpeza de pele|Maquiagem'],
+    consultorio: ['Clínica Vértebra', 'Medicina com tempo para ouvir', 'Consultas longas e acompanhamento de perto.', 'Exames|Repouso|Consultas']
   };
-  var FILTERS = [['', 'Todos'], ['gratis', 'Gratuitos'], ['especial', 'Coleção especial'], ['premium', 'Coleção premium']];
-  var TITLES = { gratis: ['Gratuitos', 'Pode usar e publicar sem pagar nada pelo modelo.'], especial: ['Coleção especial', 'Paletas de materiais reais: mostarda queimada, areia, sálvia e cobre.'], premium: ['Coleção premium', 'O acabamento mais trabalhado: fio de ouro, revista aberta em profundidade e luz de estúdio.'] };
-  var money = function (c) { return 'R$ ' + (c / 100).toFixed(2).replace('.', ','); };
-  function price(model) { return (LKS.precos.modelos || {})[model.tier] || 0; }
-
-  /* ---------- O que já é da pessoa ---------- */
-  var shop = { enabled: false, open: false, owned: [], pending: [] };
-  function keep(r) { shop = { enabled: true, open: r.open, owned: r.owned, pending: r.pending }; return shop; }
-  async function ask(check) {
-    var N = LKS.nuvem;
-    if (!N) return shop;
-    var config = await N.setup();
-    shop.enabled = Boolean(config.enabled && config.payments);
-    if (!config.enabled || !(await N.me().catch(function () { return null; }))) return shop;
-    return keep(await (check ? N.api('POST', 'pagamentos', { acao: 'conferir_modelos' }) : N.api('GET', 'pagamentos', { acao: 'modelos' })));
-  }
-  function has(model) { return shop.owned.indexOf(model.key) >= 0; }
+  /* Tipo de negócio -> ramos dos modelos que combinam com ele */
+  var AREAS = [['', 'Todos os negócios', ''], ['comida', 'Comida e bebida', 'padaria confeitaria cafeteria hamburgueria sorveteria restaurante'], ['moda', 'Moda, joias e beleza', 'moda joalheria barbearia beleza'], ['saude', 'Saúde, esporte e pet', 'saude academia pet'],
+    ['casa', 'Imóveis, casa e obra', 'imoveis'], ['empresa', 'Empresas, direito e finanças', 'juridico tecnologia'], ['auto', 'Veículos e oficina', 'automotivo'], ['ensino', 'Escolas e cursos', 'infantil'], ['eventos', 'Eventos e viagens', 'eventos turismo'], ['campo', 'Campo e natureza', 'agro']];
+  var FILTERS = [['', 'Todos'], ['classico', 'Clássicos'], ['especial', 'Coleção especial'], ['premium', 'Coleção premium']];
+  var TITLES = { classico: ['Clássicos', 'Catálogos, portfólios e vitrines para todo tipo de negócio.'], especial: ['Coleção especial', 'Paletas de materiais reais: mostarda queimada, areia, sálvia e cobre.'], premium: ['Coleção premium', 'O acabamento mais trabalhado: fio de ouro, revista aberta em profundidade e luz de estúdio.'] };
 
   /* ---------- Amostras ---------- */
   function sample(model) {
@@ -59,37 +96,38 @@
     P.applyLook(p, model.key, false);
     return p;
   }
-  function badge(model) {
-    var free = !price(model), mine = !free && has(model);
-    return el('span', 'ct-badge' + (free ? ' is-free' : mine ? ' is-mine' : ' is-' + model.tier), free ? 'Grátis' : mine ? 'Já é seu' : money(price(model)));
-  }
   function card(model) {
     var li = el('li', 'sp-look ct-card ct-' + model.tier), b = button(model.name, function () { show(model); }), now = S.project() && P.modelOf(S.project());
     b.setAttribute('aria-pressed', String(Boolean(now && now.key === model.key)));
     b.setAttribute('aria-describedby', 'ct-' + model.key);
     var about = el('p', 'st-small', model.about);
     about.id = 'ct-' + model.key;
-    li.append(T.thumb(function () { return sample(model); }), badge(model), b, about);
+    li.append(T.thumb(function () { return sample(model); }), b, about);
     return li;
   }
 
   /* ---------- Catálogo ---------- */
-  var box = null, list = null, filter = '';
+  var box = null, list = null, filter = '', area = '';
   function drawList() {
     if (!box) return;
     list.replaceChildren();
+    var fits = AREAS.find(function (a) { return a[0] === area; })[2].split(' '), total = 0;
     P.TIERS.forEach(function (tier) {
       if (filter && filter !== tier) return;
-      var models = P.MODELS.filter(function (m) { return m.tier === tier; }), g = el('section', 'sp-group ct-group'), cost = price(models[0]), ul = el('ul', 'sp-looks');
-      g.append(el('h3', '', TITLES[tier][0] + (cost ? ': ' + money(cost) + ' cada' : ' (' + models.length + ')')), el('p', 'st-small', TITLES[tier][1]));
+      var models = P.MODELS.filter(function (m) { return m.tier === tier && (!area || m.segments.some(function (s) { return fits.indexOf(s) >= 0; })); }), g = el('section', 'sp-group ct-group'), ul = el('ul', 'sp-looks');
+      if (!models.length) return;
+      total += models.length;
+      g.append(el('h3', '', TITLES[tier][0] + ' (' + models.length + ')'), el('p', 'st-small', TITLES[tier][1]));
       models.forEach(function (m) { ul.append(card(m)); });
       g.append(ul);
       list.append(g);
     });
+    if (!total) list.append(el('p', 'st-small', 'Nenhum modelo desta coleção é próprio para esse negócio. Toque em "Todos" para ver os outros.'));
   }
   function open(only) {
     if (box) box.close();
     filter = only || '';
+    area = '';
     var mine = el('dialog', 'st-dialog ct'), head = el('div', 'st-dialog-head'), body = el('div', 'st-dialog-body'), row = el('div', 'sp-chips');
     box = mine;
     list = el('div', 'ct-list');
@@ -105,14 +143,17 @@
       b.setAttribute('aria-pressed', String(f[0] === filter));
       row.append(b);
     });
+    var pickArea = el('label', 'ct-area', 'Tipo de negócio'), select = el('select');
+    AREAS.forEach(function (a) { var o = el('option', '', a[1]); o.value = a[0]; select.append(o); });
+    select.addEventListener('change', function () { area = select.value; drawList(); body.scrollTop = 0; });
+    pickArea.append(select);
     head.append(el('h2', '', 'Modelos de site'), T.iconButton('i-close', 'Fechar', function () { mine.close(); }));
-    body.append(el('p', 'st-small', 'Toque em um modelo para ver em movimento. Os pagos são comprados uma única vez e valem para todos os sites da sua conta. Você pode montar e editar antes de comprar.'), row, list);
+    body.append(el('p', 'st-small', 'Toque em um modelo para ver em movimento. Todos estão incluídos, sem custo a mais.'), pickArea, row, list);
     mine.append(head, body);
     mine.addEventListener('close', function () { mine.remove(); if (box === mine) box = null; });
     document.body.append(mine);
     mine.showModal();
     drawList();
-    ask().then(function () { if (box === mine && shop.owned.length) drawList(); }, function () { /* sem resposta, os preços continuam certos e o servidor confere na compra */ });
   }
 
   /* ---------- Um modelo ---------- */
@@ -129,83 +170,36 @@
     location.hash = 'builder';
     document.getElementById('builder-prompt').focus(); /* o nome do modelo fica logo acima, com o X para tirar */
   }
-  /* Leva para o Mercado Pago. site: projeto na conta que está esperando este modelo para publicar. */
-  async function buy(key, site) {
-    var r = await LKS.nuvem.api('POST', 'pagamentos', Object.assign({ acao: 'comprar_modelo', modelo: key }, site ? { site: site } : {}));
-    try { sessionStorage.setItem('lks-modelo-volta', S.current().id); } catch (e) { /* sem isto, a pessoa reabre o site pela lista de conversas */ }
-    location.assign(r.url);
-  }
-  /* back: { site } quando a pessoa acabou de voltar do pagamento */
-  function show(model, back) {
-    var win = el('dialog', 'st-dialog ct-show ct-' + model.tier), head = el('div', 'st-dialog-head'), title = el('div', 'ct-title'), stage = el('div', 'ct-stage'), page = el('div'), foot = el('div', 'ct-foot'), say = el('p', 'pb-say'), acts = el('div', 'ct-acts');
-    say.setAttribute('role', 'status');
+  function show(model) {
+    var win = el('dialog', 'st-dialog ct-show ct-' + model.tier), head = el('div', 'st-dialog-head'), stage = el('div', 'ct-stage'), page = el('div'), foot = el('div', 'ct-foot'), acts = el('div', 'ct-acts'), project = S.project();
     stage.tabIndex = 0;
     stage.setAttribute('role', 'region');
     stage.setAttribute('aria-label', 'Prévia do modelo ' + model.name);
     page.inert = true;
     stage.append(page);
-    function close() { win.close(); if (box) box.close(); }
-    function actions() {
-      title.replaceChildren(el('h2', '', model.name), badge(model));
-      acts.replaceChildren();
-      var project = S.project(), cost = price(model), mine = has(model);
-      if (back && mine && back.site && LKS.publicar) acts.append(button('Continuar a publicação', function () { close(); LKS.publicar.open(back.site); }, 'btn btn-primary'));
-      acts.append(button(project ? 'Usar neste site' : cost && !mine ? 'Experimentar' : 'Usar este modelo', function () { close(); use(model); }, 'btn ' + (acts.children.length ? 'btn-ghost' : 'btn-primary')));
-      if (project) acts.append(button('Começar outro site', function () { close(); use(model, true); }, 'btn btn-ghost'));
-      if (cost && !mine) {
-        if (shop.enabled && (shop.open || !LKS.nuvem.known())) acts.append(button('Comprar por ' + money(cost), async function (e) {
-          var b = e.currentTarget;
-          if (!LKS.nuvem.known()) { close(); location.hash = 'conta'; document.getElementById('lks-auth-status').textContent = 'Entre ou crie sua conta para comprar o modelo ' + model.name + '. Ele fica guardado nela.'; return; }
-          b.disabled = true;
-          say.textContent = 'Abrindo o Mercado Pago...';
-          try { await buy(model.key); } catch (error) { say.textContent = error.message; b.disabled = false; if (error.code === 'model_owned') ask().then(actions, function () { /* a mensagem já explica */ }); }
-        }, 'btn btn-ghost'));
-        if (!say.textContent) say.textContent = shop.enabled && (shop.open || !LKS.nuvem.known()) ? 'Experimente e edite à vontade. Você só precisa comprar para publicar. Compra única por Pix ou cartão no Mercado Pago, com 7 dias para desistir falando com a LKS.' : 'Experimente e edite à vontade. A compra deste modelo ainda não abriu, e ele só pode ser publicado depois dela.';
-      }
-    }
-    head.append(title, T.iconButton('i-close', 'Fechar', function () { win.close(); }));
-    foot.append(say, acts);
+    function pick(text, look, fresh) { return button(text, function () { win.close(); if (box) box.close(); use(model, fresh); }, 'btn ' + look); }
+    acts.append(pick(project ? 'Usar neste site' : 'Usar este modelo', 'btn-primary'));
+    if (project) acts.append(pick('Começar outro site', 'btn-ghost', true));
+    head.append(el('h2', '', model.name), T.iconButton('i-close', 'Fechar', function () { win.close(); }));
+    foot.append(acts);
     win.append(head, stage, el('p', 'ct-note', 'Exemplo com nome e textos inventados. No seu site entram os seus.'), foot);
     win.addEventListener('close', function () { page.replaceChildren(); win.remove(); });
     document.body.append(win);
-    actions();
     win.showModal();
     LKS.site.render(page, sample(model), { demo: true });
-    if (!back) { if (price(model)) ask().then(function () { if (win.open) { say.textContent = ''; actions(); } }, function () { /* fica como está */ }); return; }
-    /* O endereço de volta não prova nada: quem confirma é o servidor, que consulta o Mercado Pago */
-    var tries = 0;
-    (async function look() {
-      if (!win.open) return;
-      say.textContent = tries ? 'O Mercado Pago ainda não confirmou. O Pix costuma levar alguns segundos; o cartão pode ficar em análise.' : 'Conferindo o pagamento...';
-      try { await ask(true); } catch (e) { say.textContent = e.message; }
-      if (!win.open) return;
-      if (has(model)) { say.textContent = 'Pagamento confirmado. O modelo ' + model.name + ' é seu e vale para todos os seus sites.'; actions(); return; }
-      tries += 1;
-      if (tries < 20) setTimeout(look, 6000);
-    })();
   }
 
-  LKS.catalogo = { open: open, buy: buy, show: function (key) { var m = P.MODELS.find(function (x) { return x.key === key; }); if (m) show(m); } };
+  LKS.catalogo = { open: open, show: function (key) { var m = P.MODELS.find(function (x) { return x.key === key; }); if (m) show(m); } };
 
   /* ---------- Vitrine na página inicial ---------- */
   var home = document.getElementById('view-inicio');
   if (home) {
-    var shelf = el('section', 'ct-home container'), row = el('ul', 'ct-row'), chosen = ['rubro', 'colecao', 'folio', 'relojoaria', 'compasso', 'revista', 'litoral', 'colmeia'];
+    var shelf = el('section', 'ct-home container'), row = el('ul', 'ct-row'), chosen = ['tarja', 'encadernado', 'folio', 'relojoaria', 'prateleira', 'rubro', 'grandhotel', 'triptico', 'timoneiro', 'colecao'];
     shelf.setAttribute('aria-labelledby', 'ct-home-title');
     var h = el('h2', 'section-title', 'Modelos que já nascem bonitos'), all = button('Ver todos os modelos', function () { open(); }, 'btn btn-ghost');
     h.id = 'ct-home-title';
     chosen.forEach(function (key) { var c = card(P.MODELS.find(function (m) { return m.key === key; })); c.querySelector('button').removeAttribute('aria-pressed'); row.append(c); });
-    shelf.append(h, el('p', 'ct-lead', 'Quinze modelos gratuitos e duas coleções a partir de ' + money(LKS.precos.modelos.especial) + ', pagos uma única vez. Escolha um e conte sobre o seu negócio: a IA escreve o resto.'), row, all);
+    shelf.append(h, el('p', 'ct-lead', 'São ' + P.MODELS.length + ' modelos, todos incluídos. Escolha um e conte sobre o seu negócio: a IA escreve o resto.'), row, all);
     home.append(shelf);
-  }
-
-  /* Volta do Mercado Pago */
-  var query = new URLSearchParams(location.search), key = query.get('modelo'), site = query.get('site');
-  if (query.get('pagamento') && key) {
-    history.replaceState(null, '', location.pathname + '#builder');
-    var bought = P.MODELS.find(function (m) { return m.key === key; });
-    var chat = '';
-    try { chat = sessionStorage.getItem('lks-modelo-volta') || ''; sessionStorage.removeItem('lks-modelo-volta'); } catch (e) { /* nada guardado */ }
-    if (bought) window.addEventListener('load', async function () { if (chat) await S.reopen(chat); show(bought, { site: /^[0-9a-f-]{36}$/.test(site || '') ? site : '' }); });
   }
 })();

@@ -107,9 +107,9 @@
       box.append(g);
     });
   }
-  /* Modelos prontos, com capa própria. A compra só é pedida para publicar. */
+  /* Modelos prontos, com capa própria. */
   function drawModelo(p) {
-    var now = P.modelOf(p), box = group('Modelos prontos', now ? 'Este site usa o modelo ' + now.name + '.' : 'Sites no estilo de catálogo impresso: quinze são gratuitos.');
+    var now = P.modelOf(p), box = group('Modelos prontos', now ? 'Este site usa o modelo ' + now.name + '.' : P.MODELS.length + ' sites no estilo de catálogo impresso.');
     if (now) {
       var keep = el('label', 'sp-check'), on = el('input');
       on.type = 'checkbox'; on.checked = p.design.scene; on.dataset.k = 'scene';
