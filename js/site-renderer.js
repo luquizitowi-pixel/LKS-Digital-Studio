@@ -372,7 +372,7 @@
       credits(site);
       var before = opts && opts.page;
       showPage(before > 0 && before < pages.length ? before : 0);
-      if (!opts || !opts.detached) { current = site; reveal(root); }
+      if (!opts || !opts.detached) { current = site; root.classList.add('is-main'); if (window.LKS.site.onCss) window.LKS.site.onCss(project.css || ''); reveal(root); }
     }
 
     function heading(section, index) {

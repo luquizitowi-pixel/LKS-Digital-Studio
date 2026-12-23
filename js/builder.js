@@ -12,7 +12,7 @@
 
   var OFFLINE = 'Sem conexão com a IA. Verifique sua internet.';
   var chats = [], chat = null, files = [], chosen = [], running = {}, shown = null;
-  var MAX_VERSIONS = 8, MAX_UNDO = 40;
+  var MAX_VERSIONS = 20, MAX_UNDO = 40;
   var MAX_LINES = 20000, MAX_CHARS = 1000000, LONG = 12000, ANSWER = 4000; /* os limites do servidor */
   var past = new WeakMap(); /* desfazer e refazer de cada conversa, enquanto a página está aberta */
 

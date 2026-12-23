@@ -69,7 +69,7 @@
     cta: ['Chamada final', 'Vamos conversar?', 'Entre em contato e tire suas dúvidas.'],
   };
   const FIELDS = ['Nome', 'Telefone', 'E-mail', 'Data desejada', 'Assunto', 'Mensagem'];
-  const MAX = { sections: 16, items: 12, pages: 6 };
+  const MAX = { sections: 16, items: 12, pages: 6, css: 20000 };
 
   /* Paletas: principal, secundária, destaque, fundo, superfície. Nenhuma é padrão. */
   const PALETTES = [
@@ -374,9 +374,10 @@
     const pages = list(raw.pages, MAX.pages, (v) => str(v, 40) || 'Página');
     const sections = list(raw.sections, MAX.sections, (s) => cleanSection(s, pages.length)).filter(Boolean);
     if (!sections.length) return null;
+    const css = cleanCss(raw.css);
     const seo = isObject(raw.seo) ? raw.seo : {}, cta = isObject(raw.cta) ? raw.cta : {}, tips = isObject(raw.suggested) ? raw.suggested : {};
     return {
-      title, tagline: str(raw.tagline, 240), design, sections, pages: pages.length > 1 ? pages : [],
+      title, tagline: str(raw.tagline, 240), design, sections, pages: pages.length > 1 ? pages : [], ...(css ? { css } : {}),
       contact: cleanContact(raw.contact),
       seo: { title: str(seo.title, 70), description: str(seo.description, 170) },
       cta: { label: str(cta.label, 40), link: safeLink(cta.link) },
@@ -385,6 +386,56 @@
       suggested: { key: str(tips.key, 20), label: str(tips.label, 60), palettes: list(tips.palettes, 6, (p) => p).filter((p) => Array.isArray(p) && p.length === 6 && p.slice(1).every((c) => HEX.test(c))).map((p) => [str(p[0], 40)].concat(p.slice(1))) },
     };
   }
+  /* ---------- CSS próprio (modo avançado) ----------
+     Só regras simples, conferidas uma a uma. Nada que carregue arquivo de fora, cubra a tela ou escape do site. */
+  const FUNCTIONS = /^(rgba?|hsla?|calc|clamp|min|max|var|(repeating-)?(linear|radial|conic)-gradient|(translate|scale|rotate|skew)([XYZ]|3d)?|matrix|perspective|blur|brightness|contrast|grayscale|opacity|saturate|sepia|invert|hue-rotate|drop-shadow|cubic-bezier|steps|minmax|repeat|fit-content|polygon|circle|ellipse|inset)$/i;
+  function balanced(t) { let n = 0; for (const c of t) { if (c === '(') n++; if (c === ')' && --n < 0) return false; } return n === 0; }
+  function pieces(t) { const out = ['']; let n = 0; for (const c of t) { if (c === '(') n++; if (c === ')') n--; if (c === ',' && !n) out.push(''); else out[out.length - 1] += c; } return out.map((x) => x.trim()); }
+  function badSelector(s) {
+    const bare = s.replace(/\[[\w-]+([~^$*|]?="[\w\s#:/.-]*")?\]/g, '');
+    if (!bare && !s) return 'há um seletor vazio';
+    if (!/^[\w\s.#>+~:()*,-]*$/.test(bare) || !balanced(s) || /^[+~]/.test(s)) return `o seletor "${s.slice(0, 60)}" não é aceito`;
+    const own = /^(?::root|html|body|\.site)(?![\w-])/.exec(s);
+    return own && !/^(\s*$|\s*>\s*[^\s+~>]|\s+[^\s+~>])/.test(s.slice(own[0].length)) ? `o seletor "${s.slice(0, 60)}" não é aceito` : '';
+  }
+  function badRule(text) {
+    const m = /^([a-z-]+|--[\w-]+)\s*:\s*([\s\S]+)$/i.exec(text);
+    if (!m) return `não entendi "${text.slice(0, 60)}"`;
+    const name = m[1].toLowerCase(), plain = m[2].replace(/"[^"]*"|'[^']*'/g, '');
+    if (/^(behavior|-moz-binding|src)$/.test(name) || /["'\\<>{}@:]/.test(plain) || /[\\<{}@]/.test(m[2]) || !balanced(plain)) return `"${text.slice(0, 60)}" não é aceito`;
+    const call = (plain.match(/[\w-]*\(/g) || []).map((f) => f.slice(0, -1)).find((f) => f && !FUNCTIONS.test(f));
+    if (call) return `a função ${call}() não é aceita. Para fotos, use a aba Fotos`;
+    return name === 'position' && !/^(static|relative|absolute)(\s*!important)?$/i.test(m[2].trim()) ? 'position só aceita static, relative ou absolute' : '';
+  }
+  /** Lê o CSS e devolve { rules, error }. rules: [media, seletores, declarações]. */
+  function readCss(raw) {
+    let rest = String(raw || '').replace(/\/\*[\s\S]*?\*\//g, ' ').trim(), media = '';
+    const rules = [], fail = (error) => ({ rules: [], error });
+    if (rest.length > MAX.css) return fail(`o CSS passou de ${MAX.css} letras`);
+    while (rest) {
+      if (media && rest[0] === '}') { media = ''; rest = rest.slice(1).trim(); continue; }
+      const m = !media && /^@media\s*(\((?:min|max)-width:\s*\d{1,4}px\)(?:\s+and\s+\((?:min|max)-width:\s*\d{1,4}px\))?)\s*\{/i.exec(rest);
+      if (m) { media = m[1]; rest = rest.slice(m[0].length).trim(); continue; }
+      if (rest[0] === '@') return fail('o único comando com @ aceito é @media com min-width ou max-width em px');
+      const r = /^([^{}]*)\{([^{}]*)\}/.exec(rest);
+      if (!r) return fail(`falta abrir ou fechar uma chave perto de "${rest.slice(0, 40)}"`);
+      const selectors = pieces(r[1]), lines = r[2].split(';').map((x) => x.trim()).filter(Boolean);
+      const wrong = selectors.map(badSelector).concat(lines.map(badRule)).find(Boolean);
+      if (wrong) return fail(wrong);
+      if (lines.length) rules.push([media, selectors, lines]);
+      rest = rest.slice(r[0].length).trim();
+    }
+    return media ? fail('falta fechar o @media com }') : { rules, error: '' };
+  }
+  /** O CSS do cliente preso dentro do site. scope: seletor do site, com o mesmo peso na prévia e no ar. */
+  function compileCss(raw, scope) {
+    return readCss(raw).rules.map(([media, selectors, lines]) => {
+      const rule = `${selectors.map((s) => { const own = /^(?::root|html|body|\.site)(?![\w-])/.exec(s); return own ? scope + s.slice(own[0].length) : `${scope} ${s}`; }).join(',')}{${lines.join(';')}}`;
+      return media ? `@media ${media}{${rule}}` : rule;
+    }).join('\n');
+  }
+  function cleanCss(raw) { const t = typeof raw === 'string' ? raw.replace(/\r/g, '').trim() : ''; return t && !readCss(t).error ? t : ''; }
+
   /** Copia listas e objetos; textos e fotos são compartilhados, então desfazer não gasta memória com fotos. */
   function copy(v) {
     if (Array.isArray(v)) return v.map(copy);
@@ -559,6 +610,7 @@
     left.forEach((s) => out.push(`Seção retirada: ${name(s)}`));
     say(order.some((v, i) => i && v < order[i - 1]), 'Ordem das seções alterada');
     say(!same(before.pages, after.pages), 'Páginas alteradas');
+    say((before.css || '') !== (after.css || ''), 'CSS próprio alterado');
     say(!same(before.contact, after.contact), 'Dados de contato alterados');
     say(before.logo !== after.logo || before.icon !== after.icon, 'Logotipo ou ícone alterado');
     say(!same(before.seo, after.seo), 'Título ou descrição para buscas alterados');
@@ -570,6 +622,6 @@
   return {
     compare, GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, PALETTE,
     contrast, mix, luminance, buildColors, buildPalette, asPalette, seeded, hash,
-    clean, isAsset, photos, mapPhotos, cleanContact, cleanSection, cleanVideo, exactPlace, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review, sensitive,
+    clean, readCss, compileCss, isAsset, photos, mapPhotos, cleanContact, cleanSection, cleanVideo, exactPlace, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review, sensitive,
   };
 });

@@ -13,7 +13,7 @@
   var config = null;
   function setup() {
     if (!config) config = !auth.isConfigured() ? Promise.resolve({ enabled: false }) :
-      fetch('api/publicacao?acao=config').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(function () { config = null; return { enabled: false, failed: true }; }); /* failed: não deu para saber; a próxima ação pergunta de novo */
+      fetch('api/publicacao?acao=config').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (c) { if (c.prices) LKS.mudarPrecos(c.prices); return c; }).catch(function () { config = null; return { enabled: false, failed: true }; }); /* failed: não deu para saber; a próxima ação pergunta de novo */
     return config;
   }
   /* Só carrega a biblioteca de login se já houve uma entrada neste navegador. */
@@ -34,6 +34,13 @@
     if (response.ok) return /json/.test(response.headers.get('content-type')) ? response.json() : response.blob();
     var body = await response.json().catch(function () { return {}; });
     throw fail((body.error && body.error.code) || 'internal', (body.error && body.error.message) || 'Não foi possível concluir agora. Tente de novo.');
+  }
+
+  /* Baixa o site pronto em um .zip: os arquivos vêm montados do servidor e as fotos, uma a uma. */
+  async function files(id, title) {
+    var made = await api('GET', 'publicacao', { acao: 'arquivos', id: id }), list = made.files.map(function (f) { return { name: f.name, data: Uint8Array.from(atob(f.data), function (c) { return c.charCodeAt(0); }) }; });
+    for (var i = 0; i < made.photos.length; i++) list.push({ name: 'a/' + made.photos[i], data: new Uint8Array(await (await api('GET', 'projetos', { acao: 'foto', id: id, nome: made.photos[i] })).arrayBuffer()) });
+    LKS.tela.download(LKS.tela.fileName(title) + '.zip', LKS.arquivo.zip(list), 'application/zip');
   }
 
   /* Lista com o que mudou entre duas versões guardadas na conta */
@@ -131,6 +138,7 @@
   }
 
   LKS.nuvem = {
+    files: files,
     STATUS: STATUS, setup: setup, me: me, known: known, api: api, changes: changes, save: save, open: open,
     state: function (chat) { return state.get(chat) || null; },
     clean: function (chat) { return Boolean(chat.cloud && chat.cloud.sum === mark(chat.project)); }

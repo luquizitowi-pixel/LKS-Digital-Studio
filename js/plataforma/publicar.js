@@ -18,7 +18,8 @@
   var when = function (t) { return new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); };
   var why = function (code) { return WHY[String(code || '').split(':')[0]] || 'Algo deu errado do nosso lado.'; };
 
-  var dialog = null, id = '', data = null, orders = [], config = {}, busy = false, timer = null, watch = 0, slugOpen = false, plan = 'mensal', body, say;
+  var dialog = null, id = '', data = null, orders = [], renewal = null, asked = [], config = {}, busy = false, timer = null, watch = 0, slugOpen = false, plan = 'mensal', body, say;
+  var renewing = false; /* voltou do Mercado Pago depois de ligar a renovação */
   var running = function () { return STEPS.some(function (s) { return s[0] === data.site.status; }); };
 
   /* Uma ação por vez. work devolve a situação nova, quando houver. */
@@ -38,9 +39,10 @@
   }
   function lock(on) { if (body) body.querySelectorAll('button,input').forEach(function (b) { if (on) { b.dataset.was = b.disabled ? '1' : ''; b.disabled = true; } else if ('was' in b.dataset) { b.disabled = b.dataset.was === '1'; delete b.dataset.was; } }); }
   var post = function (acao, more) { return N.api('POST', 'publicacao', Object.assign({ acao: acao, id: id }, more)); };
+  function take(r) { orders = r.orders; renewal = r.renewal; asked = r.requests; }
   async function reload() {
     var both = await Promise.all([N.api('GET', 'publicacao', { acao: 'situacao', id: id }), N.api('GET', 'pagamentos', { acao: 'pedidos', id: id })]);
-    orders = both[1].orders;
+    take(both[1]);
     return both[0];
   }
   /* Enquanto publica, a tela acompanha. Se ela fechar, o servidor continua sozinho. */
@@ -128,6 +130,11 @@
   function drawPay() {
     var s = data.site, box = block('2. Plano e pagamento'), open = orders.find(function (o) { return o.status === 'pendente' || o.status === 'recusado'; });
     if (s.paid) box.append(el('p', '', 'Pago até ' + date(s.paid_until) + '.'));
+    if (s.cancel_asked_at) {
+      box.append(el('p', 'pb-warn', 'Você cancelou este plano. ' + (s.paid ? 'O site fica no ar até ' + date(s.paid_until) + ' e depois sai sozinho, sem nova cobrança.' : 'Não haverá nova cobrança.')));
+      if (s.paid) box.append(T.button('Voltar atrás no cancelamento', function () { settle('Desfazendo...', { acao: 'cancelar_plano', desfazer: true }, 'Cancelamento desfeito. A renovação automática não volta sozinha: ligue de novo se quiser.'); }, 'btn btn-ghost'));
+    }
+    drawRenewal(box);
     if (!config.payments) { box.append(el('p', 'pb-warn', 'O pagamento pela conta ainda não está ligado. A publicação fica bloqueada até lá.')); return; }
     if (s.status === 'suspenso' && s.suspended_reason !== 'pagamento') return;
     if (open) {
@@ -153,15 +160,64 @@
     });
     label();
     if (!config.domains) set.append(el('p', 'st-small', 'O plano com domínio próprio ainda não está ligado aqui. Fale com a LKS.'));
-    box.append(set, go, el('p', 'st-small', 'Você paga por Pix ou cartão na página do Mercado Pago. A LKS não recebe os dados do seu cartão. A cobrança não se repete sozinha: você paga cada período quando quiser renovar.'));
+    box.append(set, go, el('p', 'st-small', 'Você paga por Pix ou cartão na página do Mercado Pago. A LKS não recebe os dados do seu cartão. ' + (renewal ? 'Pagar agora soma um período, mesmo com a renovação automática ligada.' : 'A cobrança não se repete sozinha, a não ser que você ligue a renovação automática.')));
+    drawCancel(box);
+  }
+  /* Uma ação de dinheiro que muda pedidos, renovação ou cancelamento e depois relê a situação do site */
+  function settle(waiting, data, done) { return run(waiting, async function () { take(await N.api('POST', 'pagamentos', Object.assign({ id: id }, data))); return N.api('GET', 'publicacao', { acao: 'situacao', id: id }); }, done); }
+  function drawRenewal(box) {
+    var s = data.site;
+    if (renewal) {
+      var each = money(renewal.amount_cents) + (renewal.plan === 'dominio' ? ' por ano' : ' por mês'), card = el('div', 'pb-domain'), head = el('div', 'pl-head');
+      head.append(el('strong', '', 'Renovação automática'), el('span', 'pl-badge is-' + (renewal.status === 'ativa' && !renewal.stopping ? 'publicado' : 'verificando'), renewal.stopping ? 'Desligando' : renewal.status === 'ativa' ? 'Ligada' : 'Pausada'));
+      card.append(head, el('p', '', renewal.stopping ? 'Pedimos ao Mercado Pago para desligar. Assim que ele confirmar, isto some daqui.' : renewal.status === 'ativa' ? each + ' no cartão. Próxima cobrança em ' + date(renewal.next_at) + '.' : 'O Mercado Pago pausou a cobrança de ' + each + '. Resolva por lá ou pague abaixo para o site não sair do ar.'));
+      if (renewal.refused && !renewal.stopping) card.append(el('p', 'pb-warn', 'A última cobrança foi recusada pelo cartão. Confira o cartão no Mercado Pago ou pague este período abaixo.'));
+      if (!renewal.stopping) card.append(T.button('Desligar renovação automática', async function () {
+        if (await T.ask('Desligar a renovação automática? O site continua no ar até ' + date(s.paid_until) + '. Depois disso, você renova quando quiser.', 'Desligar')) settle('Desligando...', { acao: 'parar_renovacao' }, 'Pronto. Não haverá cobrança automática.');
+      }, 'lks-link'));
+      box.append(card);
+      return;
+    }
+    if (!config.payments || !s.paid || s.status === 'suspenso' || s.cancel_asked_at || Date.parse(s.paid_until) < Date.now() + 36e5) return;
+    var more = el('details', 'pb-help'), form = el('form', 'pb-slug'), label = el('label', '', 'E-mail da sua conta no Mercado Pago'), input = el('input'), row = el('div'), price = s.plan === 'dominio' ? PRICE.dominioAno : PRICE.hospedagemMes;
+    input.type = 'email'; input.required = true; input.maxLength = 120; input.autocomplete = 'email'; input.id = label.htmlFor = 'pb-payer';
+    N.me().then(function (user) { if (user && !input.value) input.value = user.email; }, function () { /* a pessoa digita */ });
+    row.append(input);
+    form.append(el('p', '', 'Para não precisar lembrar: a partir de ' + date(s.paid_until) + ', o Mercado Pago cobra ' + money(price) + (s.plan === 'dominio' ? ' por ano' : ' por mês') + ' no seu cartão. Hoje você não paga nada. Desligue quando quiser.'), label, row, T.button('Ligar no Mercado Pago', function () { form.requestSubmit(); }, 'btn btn-ghost'), el('p', 'st-small', 'Vale para cartão de crédito. No Pix, continue renovando por aqui.'));
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      run('Abrindo o Mercado Pago...', async function () { var r = await N.api('POST', 'pagamentos', { acao: 'renovar', id: id, email: input.value }); location.assign(r.url); return new Promise(function () { /* a página está saindo */ }); });
+    });
+    more.append(el('summary', '', 'Ligar renovação automática no cartão'), form);
+    box.append(more);
+  }
+  function drawCancel(box) {
+    var s = data.site;
+    if (!s.paid || s.cancel_asked_at || s.status === 'suspenso') return;
+    box.append(T.button('Cancelar plano', async function () {
+      if (await T.ask('Cancelar o plano? O site continua no ar até ' + date(s.paid_until) + ', o que você já pagou, e depois sai sozinho. Não haverá nova cobrança. O projeto continua na sua conta. Se quiser o dinheiro de volta, use "Pedir devolução" em Pagamentos.', 'Cancelar plano')) settle('Cancelando...', { acao: 'cancelar_plano' }, 'Plano cancelado. O site fica no ar até ' + date(s.paid_until) + '.');
+    }, 'lks-link'));
+  }
+  function askBack(o) {
+    var box = el('dialog', 'st-ask'), form = el('form'), label = el('label', '', 'Conte o motivo'), why = el('textarea'), row = el('div'), ok = el('button', 'btn btn-primary', 'Enviar pedido');
+    why.id = label.htmlFor = 'pb-why'; why.required = true; why.minLength = 3; why.maxLength = 500; why.rows = 3;
+    row.append(T.button('Cancelar', function () { box.close(); }, 'btn btn-ghost'), ok);
+    form.append(el('p', '', 'Pedir a devolução de ' + money(o.amount_cents) + '? A equipe da LKS analisa e responde no seu e-mail. Se o valor for devolvido, o período pago por ele deixa de valer.'), label, why, row);
+    form.addEventListener('submit', function (e) { e.preventDefault(); box.close(); settle('Enviando o pedido...', { acao: 'pedir_devolucao', pedido: o.id, motivo: why.value }, 'Pedido enviado. A resposta chega no seu e-mail e aparece em Pagamentos.'); });
+    box.append(form);
+    box.addEventListener('close', function () { box.remove(); });
+    document.body.append(box);
+    box.showModal();
+    why.focus();
   }
   function check(quiet) {
     return run(quiet ? say.textContent : 'Conferindo o pagamento...', async function () {
-      orders = (await N.api('POST', 'pagamentos', { acao: 'conferir', id: id })).orders;
+      take(await N.api('POST', 'pagamentos', { acao: 'conferir', id: id }));
       return N.api('GET', 'publicacao', { acao: 'situacao', id: id });
     }).then(function () {
       if (!dialog || !data) return;
-      if (data.site.paid) say.textContent = 'Pagamento confirmado.';
+      if (renewing) say.textContent = renewal && renewal.status === 'ativa' ? 'Renovação automática ligada.' : 'O Mercado Pago ainda não confirmou a renovação automática. Se você concluiu por lá, ela aparece aqui em alguns minutos.';
+      else if (data.site.paid) say.textContent = 'Pagamento confirmado.';
       else if (!say.textContent) say.textContent = 'O Mercado Pago ainda não confirmou o pagamento. O Pix costuma levar alguns segundos; o cartão pode ficar em análise.';
     });
   }
@@ -192,8 +248,9 @@
     var go = T.button(s.status === 'falha' ? 'Tentar de novo' : s.live ? 'Atualizar o site no ar' : 'Publicar agora', function () { publish(); }, 'btn btn-primary');
     go.disabled = Boolean(missing.length) || same;
     box.append(go);
+    if (s.paid) box.append(T.button('Baixar os arquivos do site', function () { run('Preparando os arquivos...', async function () { await N.files(id, data.project.title); }, 'Arquivos baixados em um .zip. São a versão salva mais nova do seu site.'); }, 'lks-link'));
     if (s.live && s.status !== 'suspenso') box.append(T.button('Tirar do ar', async function () {
-      if (await T.ask('Tirar o site do ar? O endereço, o plano pago e o projeto continuam seus, e você pode publicar de novo quando quiser.', 'Tirar do ar')) run('Tirando do ar...', function () { return post('despublicar'); }, 'O site saiu do ar.');
+      if (await T.ask('Tirar o site do ar? O endereço, o plano pago e o projeto continuam seus, e você pode publicar de novo quando quiser.' + (renewal && !renewal.stopping ? ' A renovação automática continua ligada: para não pagar mais, cancele o plano.' : ''), 'Tirar do ar')) run('Tirando do ar...', function () { return post('despublicar'); }, 'O site saiu do ar.');
     }, 'btn btn-ghost'));
   }
   var DNS = {
@@ -296,7 +353,10 @@
     orders.forEach(function (o) {
       var li = el('li'), info = el('div');
       info.append(el('strong', '', o.description + ': ' + money(o.amount_cents)), el('span', '', when(o.created_at) + ' · ' + ORDER[o.status] + (o.refunded_cents && o.status === 'aprovado' ? ' · ' + money(o.refunded_cents) + ' devolvidos' : '') + (o.period_to ? ' · vale até ' + date(o.period_to) : '') + ' · pedido ' + o.id.slice(0, 8)));
+      var ask = asked.find(function (r) { return r.order_id === o.id; });
+      if (ask) info.append(el('span', '', ask.status === 'aberto' ? 'Devolução pedida em ' + date(ask.created_at) + ', em análise.' : ask.status === 'devolvido' ? 'Devolução aprovada.' : 'Devolução não aprovada: ' + ask.answer));
       li.append(info);
+      if (o.status === 'aprovado' && !(ask && ask.status === 'aberto')) li.append(T.button('Pedir devolução', function () { askBack(o); }, 'lks-link'));
       list.append(li);
     });
     body.append(paid);
@@ -321,7 +381,7 @@
   async function open(project, after) {
     config = await N.setup();
     if (dialog) dialog.close();
-    id = project; data = null; orders = []; slugOpen = false; plan = 'mensal'; watch = 0;
+    id = project; data = null; orders = []; renewal = null; asked = []; renewing = false; slugOpen = false; plan = 'mensal'; watch = 0;
     var box = el('dialog', 'st-dialog pb'), head = el('div', 'st-dialog-head');
     dialog = box;
     body = el('div', 'st-dialog-body');
@@ -371,6 +431,6 @@
   if (back.get('pagamento') && /^[0-9a-f-]{36}$/.test(from || '')) {
     history.replaceState(null, '', location.pathname + '#conta');
     document.getElementById('acc-tab-projetos').click();
-    N.me().then(function (user) { if (user) return open(from, function () { watch = 20; return check(); }); }).catch(function () { /* a pessoa entra de novo e abre pela lista */ });
+    N.me().then(function (user) { if (user) return open(from, function () { renewing = back.get('pagamento') === 'renovacao'; watch = 20; return check(); }); }).catch(function () { /* a pessoa entra de novo e abre pela lista */ });
   }
 })();

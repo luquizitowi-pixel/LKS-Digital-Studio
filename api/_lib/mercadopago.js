@@ -9,7 +9,8 @@ const D = require('./plataforma');
 const configured = () => Boolean(D.env('MP_ACCESS_TOKEN') && D.env('MP_WEBHOOK_SECRET') && D.env('LKS_PUBLIC_URL'));
 const base = () => (D.env('MP_API_URL') || 'https://api.mercadopago.com').replace(/\/$/, ''); /* outro endereço só nos testes */
 
-async function call(method, path, body, key) {
+/* refused: código de erro para quando o provedor entende o pedido e não aceita. Sem ele, toda falha é "não respondeu". */
+async function call(method, path, body, key, refused) {
   let response;
   try {
     response = await fetch(base() + path, {
@@ -19,6 +20,11 @@ async function call(method, path, body, key) {
     });
   } catch (_) { throw new D.AppError('payment_down'); }
   if (response.status === 404) return null;
+  if (refused && response.status >= 400 && response.status < 500 && ![401, 403, 408, 429].includes(response.status)) {
+    const why = await response.json().catch(() => ({}));
+    console.error('mercado pago recusou', response.status, path.split('?')[0].replace(/\d{5,}/g, 'N'));
+    throw new D.AppError(refused, String(why.message || '').slice(0, 200));
+  }
   if (!response.ok) { console.error('mercado pago', response.status, path.split('?')[0].replace(/\d{5,}/g, 'N')); throw new D.AppError('payment_down'); }
   return response.json().catch(() => { throw new D.AppError('payment_down'); });
 }
@@ -35,11 +41,13 @@ async function createCheckout(order) {
     expires: true, expiration_date_to: new Date(order.expires_at).toISOString(), date_of_expiration: new Date(order.expires_at).toISOString(),
     statement_descriptor: 'LKS DIGITAL',
   }, order.id);
-  const url = data && data.init_point;
-  const test = D.env('MP_API_URL');
+  return page(data);
+}
+/** O cliente só é levado para a página do próprio provedor. */
+function page(data) {
+  const url = data && data.init_point, test = D.env('MP_API_URL');
   let host = '', safe = false;
   try { const u = new URL(url); host = u.hostname; safe = u.protocol === 'https:' || Boolean(test); } catch (_) { /* resposta sem endereço */ }
-  /* o cliente só é levado para a página do próprio provedor */
   if (!data || !data.id || !safe || !(/(^|\.)mercadopago\.com(\.br)?$/.test(host) || (test && host === new URL(base()).hostname))) throw new D.AppError('payment_down');
   return { id: String(data.id), url };
 }
@@ -49,20 +57,47 @@ const STATUS = {
   rejected: 'recusado', cancelled: 'cancelado', refunded: 'estornado', charged_back: 'contestado',
 };
 const cents = (v) => Math.round(Number(v || 0) * 100);
-/** Só o que a LKS precisa. Nada de dados pessoais ou do cartão. */
-function readPayment(p) {
-  if (!p || !p.id || !STATUS[p.status] || !D.isId(p.external_reference) || p.currency_id !== 'BRL') return null;
+/** Só o que a LKS precisa. Nada de dados pessoais ou do cartão. known: pedido que já tem este pagamento. */
+function readPayment(p, known) {
+  const order = known || (p && p.external_reference);
+  if (!p || !p.id || !STATUS[p.status] || !D.isId(order) || p.currency_id !== 'BRL') return null;
   const status = p.status === 'cancelled' && p.status_detail === 'expired' ? 'expirado' : STATUS[p.status];
-  return { order: p.external_reference, id: String(p.id), status, amount: cents(p.transaction_amount), refunded: cents(p.transaction_amount_refunded), method: String(p.payment_type_id || p.payment_method_id || ''), detail: String(p.status_detail || '') };
+  return { order, id: String(p.id), status, amount: cents(p.transaction_amount), refunded: cents(p.transaction_amount_refunded), method: String(p.payment_type_id || p.payment_method_id || ''), detail: String(p.status_detail || '') };
 }
-const getPayment = async (id) => readPayment(await call('GET', `/v1/payments/${encodeURIComponent(id)}`));
+const getPayment = async (id, known) => readPayment(await call('GET', `/v1/payments/${encodeURIComponent(id)}`), known);
 async function findPayments(order) {
   const data = await call('GET', `/v1/payments/search?external_reference=${order}&sort=date_created&criteria=asc&limit=30`);
-  return ((data && data.results) || []).map(readPayment).filter((p) => p && p.order === order);
+  return ((data && data.results) || []).map((p) => readPayment(p)).filter((p) => p && p.order === order);
 }
 /** Meios de pagamento da conta: consulta sem efeito, que prova que a credencial funciona. */
 const methods = async () => { const list = await call('GET', '/v1/payment_methods'); if (!Array.isArray(list)) throw new D.AppError('payment_down'); return list; };
 const apply = (p) => D.rpc('lks_apply_payment', { p_order: p.order, p_payment: p.id, p_status: p.status, p_amount: p.amount, p_refunded: p.refunded, p_method: p.method, p_detail: p.detail });
+
+/** Devolve o valor inteiro. A chave fixa por pagamento impede devolver duas vezes. Quem confirma é a consulta depois. */
+const refund = (payment) => call('POST', `/v1/payments/${encodeURIComponent(payment)}/refunds`, {}, `lks-devolucao-${payment}`, 'refund_refused');
+
+/* ---------- Renovação automática (assinatura sem plano associado) ----------
+   O cliente autoriza o cartão na página do Mercado Pago. email: o da conta dele no Mercado Pago, que o provedor confere. */
+async function createSubscription(s, email) {
+  const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, '');
+  return page(await call('POST', '/preapproval', {
+    reason: s.plan === 'dominio' ? 'LKS: site com domínio próprio, por ano' : 'LKS: hospedagem do site, por mês',
+    external_reference: s.id, payer_email: email, status: 'pending', back_url: `${home}/?pagamento=renovacao&projeto=${s.project_id}#conta`,
+    auto_recurring: { frequency: s.plan === 'dominio' ? 12 : 1, frequency_type: 'months', start_date: new Date(s.starts_at).toISOString(), transaction_amount: s.amount_cents / 100, currency_id: 'BRL' },
+  }, s.id, 'renewal_refused'));
+}
+const RENEWAL = { pending: 'pendente', authorized: 'ativa', paused: 'pausada', cancelled: 'cancelada' };
+const readSubscription = (r) => (r && r.id && RENEWAL[r.status] && D.isId(r.external_reference) ? { id: r.external_reference, provider: String(r.id), status: RENEWAL[r.status], next: r.next_payment_date || null } : null);
+const getSubscription = async (id) => readSubscription(await call('GET', `/preapproval/${encodeURIComponent(id)}`));
+const stopSubscription = async (id) => readSubscription(await call('PUT', `/preapproval/${encodeURIComponent(id)}`, { status: 'cancelled' }));
+const readCharge = (c) => (c && c.id && c.payment && c.payment.id ? { id: String(c.id), subscription: String(c.preapproval_id), payment: String(c.payment.id), status: STATUS[c.payment.status] || '' } : null);
+/** As cobranças mais novas de uma renovação que já viraram pagamento */
+async function charges(id) {
+  const data = await call('GET', `/authorized_payments/search?preapproval_id=${encodeURIComponent(id)}&limit=12`);
+  return ((data && data.results) || []).map(readCharge).filter((c) => c && c.subscription === id);
+}
+const getCharge = async (id) => readCharge(await call('GET', `/authorized_payments/${encodeURIComponent(id)}`));
+const applyRenewal = (s, charge, p) => D.rpc('lks_apply_renewal', { p_subscription: s, p_charge: charge, p_payment: p.id, p_status: p.status, p_amount: p.amount, p_refunded: p.refunded, p_method: p.method, p_detail: p.detail });
 
 /** x-signature: ts=...,v1=... O manifesto omite o que não veio. ts pode chegar em segundos ou milissegundos. */
 function validSignature({ signature, requestId, dataId, now = Date.now() }) {
@@ -74,4 +109,4 @@ function validSignature({ signature, requestId, dataId, now = Date.now() }) {
   const sum = crypto.createHmac('sha256', D.env('MP_WEBHOOK_SECRET')).update(manifest).digest();
   return crypto.timingSafeEqual(sum, Buffer.from(parts.v1, 'hex'));
 }
-module.exports = { configured, methods, createCheckout, getPayment, findPayments, apply, validSignature, readPayment };
+module.exports = { configured, methods, createCheckout, getPayment, findPayments, apply, refund, createSubscription, getSubscription, stopSubscription, charges, getCharge, applyRenewal, validSignature, readPayment };

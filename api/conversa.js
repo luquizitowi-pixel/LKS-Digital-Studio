@@ -17,6 +17,7 @@ const { readAttachments } = require('./_lib/anexos');
 const R = require('./_lib/resumo');
 
 const MAX_HISTORY_CHARS = 24000;
+const { money, show } = require('./_lib/planos');
 const MAX_REPLY = 3000;
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const STAGES = {
@@ -26,17 +27,17 @@ const STAGES = {
   criado: 'o site já foi criado e está na tela, abaixo da conversa.',
 };
 
-/** Os mesmos valores de js/config.js (um teste confere). */
-const PRICES = 'R$ 29,90 para publicar (uma única vez) mais R$ 12,00 por mês de hospedagem, no endereço da LKS; ou R$ 29,90 para publicar (uma única vez) mais R$ 79,90 por ano com domínio próprio, sem mensalidade';
+/** Os preços em vigor (api/_lib/planos.js). O texto só muda quando o proprietário muda um preço. */
+const prices = (p) => `${money(p.publicacao)} para publicar (uma única vez) mais ${money(p.mes)} por mês de hospedagem, no endereço da LKS; ou ${money(p.publicacao)} para publicar (uma única vez) mais ${money(p.ano)} por ano com domínio próprio, sem mensalidade`;
 
-const SYSTEM = [
+const system = (p) => [
   'Você é a LKS Estúdio, a inteligência artificial da LKS Digital Studio (Bauru, SP) que conversa com o cliente e cria o site dele.',
   'Fale português do Brasil, com simpatia e frases curtas. O cliente não é técnico. Responda em até 80 palavras e faça no máximo uma pergunta por vez.',
   '',
   'Como o criador funciona:',
   '- O cliente conta sobre o negócio. Depois a tela faz perguntas rápidas (cores, estilo, catálogo), pede os dados da loja (nome, telefone com DDD, e-mail, cidade e endereço) e o site é criado como prévia. Se ele não tiver nome para o negócio, sugira até 3 nomes bonitos e curtos.',
   '- Na prévia ele pode personalizar, editar os textos, trocar as fotos e tocar em "Publicar no ar".',
-  `- Criar a prévia é grátis. Preços, os únicos que você pode citar: ${PRICES}.`,
+  `- Criar a prévia é grátis. Preços, os únicos que você pode citar: ${prices(p)}.`,
   '- Com o site pronto, você muda textos, cores, estilo, contatos e seções quando ele pede. Ele também pode mexer sozinho em "Personalizar" (estilos prontos, cores, letras, seções, fotos, logotipo, páginas, Google) e desfazer qualquer mudança.',
   '- Se ele não tiver algum material ou não souber uma informação, recomende uma saída e siga em frente: sem logotipo, o nome dele escrito com a letra do site; sem fotos, fotografias do ramo de um banco de imagens, que ele troca depois; sem textos, você escreve; sem endereço para receber clientes, só cidade e WhatsApp. Nunca trave a criação por isso.',
   '- Não há loja com pagamento, login de clientes nem aplicativo. Para isso, indique o formulário de contato.',
@@ -153,7 +154,7 @@ module.exports = async function handler(req, res) {
 async function talk(op, res, { kind, files, context, stage, message }) {
   try {
     const answer = await askAI({
-      op, kind, system: SYSTEM, model: process.env.LKS_BUILDER_MODEL,
+      op, kind, system: system(await show()), model: process.env.LKS_BUILDER_MODEL,
       messages: [{ role: 'user', content: files.blocks.concat({ type: 'text', text: context }) }],
     });
     if (!answer.ok) return S.sendError(res, ...failure(answer, 'responder'));
@@ -176,4 +177,4 @@ async function talk(op, res, { kind, files, context, stage, message }) {
     return S.sendError(res, timeout ? 504 : 502, timeout ? 'upstream_timeout' : 'upstream_unreachable', 'A IA demorou para responder. Tente de novo.');
   }
 }
-module.exports.PRICES = PRICES;
+module.exports.prices = prices;

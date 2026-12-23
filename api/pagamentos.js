@@ -6,8 +6,20 @@ const MP = require('./_lib/mercadopago');
 const M = require('./_lib/publicacao');
 const PLANS = require('./_lib/planos');
 
-const COLUMNS = 'id,kind,amount_cents,description,status,checkout_url,payment_method,refunded_cents,period_from,period_to,paid_at,expires_at,created_at';
-const orders = async (id, user) => ({ orders: await D.select(`lks_orders?project_id=eq.${D.needId(id)}&select=${COLUMNS}&order=created_at.desc&limit=50`, user) });
+const COLUMNS = 'id,subscription_id,kind,amount_cents,description,status,checkout_url,payment_method,refunded_cents,period_from,period_to,paid_at,expires_at,created_at';
+async function orders(id, user) {
+  const [list, renewals, requests] = await Promise.all([
+    D.select(`lks_orders?project_id=eq.${D.needId(id)}&select=${COLUMNS}&order=created_at.desc&limit=50`, user),
+    D.select(`lks_subscriptions?project_id=eq.${id}&status=in.(ativa,pausada)&select=id,plan,amount_cents,status,starts_at,next_at,last_error,stop_asked_at&order=created_at.desc&limit=1`, user),
+    D.select(`lks_requests?project_id=eq.${id}&select=order_id,status,answer,created_at&order=id.desc&limit=50`, user),
+  ]);
+  const { last_error: refused, stop_asked_at: stopping, ...renewal } = renewals[0] || {};
+  return { orders: list, renewal: renewals.length ? { ...renewal, next_at: renewal.next_at || renewal.starts_at, refused: Boolean(refused), stopping: Boolean(stopping) } : null, requests };
+}
+async function mine(id, user) {
+  if (!MP.configured()) throw new D.AppError('payment_not_configured');
+  if (!(await D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id`, user)).length) throw new D.AppError('not_found');
+}
 
 /** Consulta no provedor os pedidos em aberto. Devolve quantos mudaram o acesso ao site. */
 async function check(projectId) {
@@ -20,6 +32,26 @@ async function check(projectId) {
   }
   return changed;
 }
+/** Confere as renovações automáticas no provedor: para as que devem parar e aplica as cobranças novas. Devolve os sites que mudaram. */
+async function checkRenewals(projectId) {
+  const changed = [];
+  for (const s of await D.rpc('lks_subscriptions_to_check', { p_project: projectId || null })) {
+    try {
+      let now = await MP.getSubscription(s.provider_id);
+      if (!now || now.id !== s.id) throw new D.AppError('payment_down');
+      if (s.parar && now.status !== 'cancelada') now = await MP.stopSubscription(s.provider_id) || now;
+      if (now.status !== 'pendente') for (const c of await MP.charges(s.provider_id)) {
+        if (s.vistos.includes(`${c.payment}:${c.status}`)) continue;
+        const p = await MP.getPayment(c.payment, s.id), result = p && await MP.applyRenewal(s.id, c.id, p);
+        if (result === 'liberado' || result === 'retirado') changed.push(s.project_id);
+      }
+      await D.rpc('lks_subscription_state', { p_id: s.id, p_status: now.status, p_next: now.next });
+    } catch (e) { console.error('renovação', e.code || e.message); if (projectId) throw e; } /* uma com defeito não segura as outras */
+  }
+  return [...new Set(changed)];
+}
+/** Para agora, se o provedor responder; se não, a fila insiste até conseguir. */
+const settle = (id) => checkRenewals(id).catch(() => { /* já registrado; a fila tenta de novo */ });
 async function syncOrder(id) {
   const rows = await D.select(`lks_orders?id=eq.${id}&select=project_id`);
   if (rows.length) await M.syncSite(rows[0].project_id);
@@ -29,12 +61,12 @@ const client = D.route({
   GET: { pedidos: async ({ id }, user) => orders(id, user) },
   POST: {
     criar: async ({ id, plano }, user) => {
-      if (!MP.configured()) throw new D.AppError('payment_not_configured');
+      await mine(id, user);
       if (plano === 'dominio' && !require('./_lib/dominios').configured()) throw new D.AppError('domain_not_configured');
       await D.limit(`pedido:${user.id}`, 20, 3600);
-      if (!(await D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id`, user)).length) throw new D.AppError('not_found');
+      const prices = PLANS.catalog(await PLANS.load(true));
       await M.rehearse(id); /* só cobra depois de provar que o site vai ao ar */
-      const order = await D.rpc('lks_create_order', { p_owner: user.id, p_project: id, p_plan: String(plano), p_prices: PLANS });
+      const order = await D.rpc('lks_create_order', { p_owner: user.id, p_project: id, p_plan: String(plano), p_prices: prices });
       let url = order.checkout_url;
       if (!url) {
         const made = await MP.createCheckout(order);
@@ -48,7 +80,34 @@ const client = D.route({
       await orders(id, user);
       if ((await D.select(`lks_projects?id=eq.${id}&select=id`, user)).length === 0) throw new D.AppError('not_found');
       if (!MP.configured()) throw new D.AppError('payment_not_configured');
-      if (await check(id)) await M.syncSite(id);
+      if (await check(id) + (await checkRenewals(id)).length) await M.syncSite(id);
+      return orders(id, user);
+    },
+    /* Liga a renovação automática no cartão. A primeira cobrança é no dia em que o período já pago termina. */
+    renovar: async ({ id, email }, user) => {
+      await mine(id, user);
+      const payer = String(email || '').trim().toLowerCase();
+      if (payer.length > 120 || !/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(payer)) throw new D.AppError('email_invalid');
+      await D.limit(`pedido:${user.id}`, 20, 3600);
+      const s = await D.rpc('lks_subscription_open', { p_owner: user.id, p_project: id, p_prices: PLANS.catalog(await PLANS.load(true)) });
+      const made = await MP.createSubscription(s, payer);
+      await D.rpc('lks_subscription_link', { p_id: s.id, p_provider: made.id });
+      return { url: made.url, amount_cents: s.amount_cents, starts_at: s.starts_at };
+    },
+    parar_renovacao: async ({ id }, user) => {
+      await mine(id, user);
+      await D.rpc('lks_subscription_stop', { p_project: id, p_actor: user.id, p_kind: 'cliente', p_reason: 'pedido do cliente' });
+      await settle(id);
+      return orders(id, user);
+    },
+    cancelar_plano: async ({ id, desfazer }, user) => {
+      await D.rpc('lks_plan_cancel', { p_owner: user.id, p_project: D.needId(id), p_undo: desfazer === true });
+      if (MP.configured()) await settle(id);
+      return orders(id, user);
+    },
+    pedir_devolucao: async ({ id, pedido, motivo }, user) => {
+      await D.limit(`devolucao:${user.id}`, 10, 86400);
+      await D.rpc('lks_refund_ask', { p_owner: user.id, p_project: D.needId(id), p_order: D.needId(pedido), p_reason: S.clean(String(motivo || '')).slice(0, 500) });
       return orders(id, user);
     },
   },
@@ -64,6 +123,15 @@ const client = D.route({
   sensitive_form: [409, 'Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo e tente de novo. Nada foi cobrado.'],
   suspended: [409, 'Este site está suspenso. Fale com a LKS.'],
   plan_active: [409, 'O plano com domínio próprio ainda está valendo e não tem mensalidade.'],
+  renew_first: [409, 'O período pago acabou. Renove agora por Pix ou cartão e ligue a renovação automática em seguida.'],
+  already_renewing: [409, 'A renovação automática já está ligada. Para trocar o cartão, desligue e ligue de novo.'],
+  renewal_refused: [409, 'O Mercado Pago não aceitou ligar a renovação com esse e-mail. Confira se é o da sua conta do Mercado Pago. Nada foi cobrado.'],
+  email_invalid: [400, 'Escreva o e-mail da sua conta no Mercado Pago.'],
+  no_plan: [409, 'Este site ainda não tem um plano pago.'],
+  already_done: [409, 'Isso já foi feito.'],
+  not_refundable: [409, 'Este pagamento não pode mais ser devolvido por aqui.'],
+  already_asked: [409, 'Você já pediu a devolução deste pagamento. A equipe responde por e-mail.'],
+  reason_required: [400, 'Conte em poucas palavras o motivo.'],
   already_paid: [409, 'Este site já está pago por mais de um período adiante.'],
 } });
 
@@ -74,10 +142,17 @@ async function notice(req, res, url) {
   const id = url.searchParams.get('data.id') || '';
   if (!MP.validSignature({ signature: req.headers['x-signature'], requestId: req.headers['x-request-id'], dataId: id })) return S.sendError(res, 401, 'invalid_signature', 'Assinatura inválida.');
   const type = url.searchParams.get('type') || url.searchParams.get('topic');
-  if (type !== 'payment' || !/^\d{1,20}$/.test(id)) return res.status(200).json({ ignored: true });
+  const renewal = ['subscription_preapproval', 'subscription_authorized_payment'].includes(type);
+  if (renewal ? !/^[\w-]{1,64}$/.test(id) : type !== 'payment' || !/^\d{1,20}$/.test(id)) return res.status(200).json({ ignored: true });
   try {
-    const payment = await MP.getPayment(id); /* o conteúdo do aviso não é usado */
+    if (renewal) {
+      const provider = type === 'subscription_preapproval' ? id : ((await MP.getCharge(id)) || {}).subscription;
+      return await renewed(res, provider ? `provider_id=eq.${encodeURIComponent(provider)}` : null);
+    }
+    /* o conteúdo do aviso não é usado: o pagamento é consultado no provedor. Cobrança automática já registrada é achada pelo número. */
+    const [known] = await D.select(`lks_orders?payment_id=eq.${id}&select=id&limit=1`), payment = await MP.getPayment(id, known && known.id);
     if (!payment) return res.status(200).json({ ignored: true });
+    if (!known && !(await D.select(`lks_orders?id=eq.${payment.order}&select=id`)).length) return await renewed(res, `id=eq.${payment.order}`);
     const result = await MP.apply(payment);
     if (result === 'liberado' || result === 'retirado') await syncOrder(payment.order);
     return res.status(200).json({ ok: true });
@@ -86,8 +161,15 @@ async function notice(req, res, url) {
     return S.sendError(res, 503, 'unavailable', 'Tente de novo.'); /* o provedor reenvia */
   }
 }
+/* Aviso de uma renovação: confere tudo dela no provedor. */
+async function renewed(res, where) {
+  const [s] = where ? await D.select(`lks_subscriptions?${where}&select=project_id`) : [];
+  if (!s) return res.status(200).json({ ignored: true });
+  for (const id of await checkRenewals(s.project_id)) await M.syncSite(id);
+  return res.status(200).json({ ok: true });
+}
 module.exports = (req, res) => {
   const url = new URL(req.url, 'http://x');
   return url.searchParams.get('origem') === 'mercadopago' ? notice(req, res, url) : client(req, res);
 };
-module.exports.check = check;
+Object.assign(module.exports, { check, checkRenewals, settle });

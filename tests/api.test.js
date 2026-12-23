@@ -432,7 +432,7 @@ async function t(name, fn) {
   });
   await t('preços que a IA cita são os oficiais do site', () => {
     const config = require('fs').readFileSync(require('path').join(__dirname, '../js/config.js'), 'utf8');
-    const { PRICES } = require('../api/conversa');
+    const PRICES = require('../api/conversa').prices(require('../api/_lib/planos').DEFAULT);
     for (const key of ['publicacao', 'hospedagemMes', 'dominioAno']) {
       const cents = Number(new RegExp(`${key}: (\\d+)`).exec(config)[1]);
       assert(PRICES.includes(`R$ ${(cents / 100).toFixed(2).replace('.', ',')}`), key);

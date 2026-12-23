@@ -24,6 +24,8 @@ const mock = require('../mock-upstream');
             return new URL((await fetch(link.action_link, { redirect: 'manual' })).headers.get('location')).hash;
           }, certificado: () => { L.cf.state.ready = true; },
           dns: () => { const d = L.db.one('select host, token from public.lks_domains'); L.point({ records: [{ name: `_lks-verificacao.${d.host}`, value: `lks=${d.token}` }, { name: d.host, value: `dominios.${L.DOMAIN}` }] }); }, fault: () => { L.fault.on = arg ? (q) => (q.method === 'PUT' && q.url.includes(arg) ? 503 : null) : null; }, 
+          /* Conclui a renovação automática no provedor simulado e devolve o endereço de volta */
+          authorizeLast: () => { const sub = [...L.mp.state.subs.values()].at(-1); L.mp.authorize(sub.id); L.db.sql('update public.lks_subscriptions set checked_at = null'); return sub.body.back_url; },
           /* Paga o último pedido no provedor simulado; com notify, envia o aviso assinado. Devolve o endereço de volta. */
           payLast: async ({ status = 'approved', notify = true } = {}) => {
             const body = L.mp.state.preferences.at(-1).body, pay = L.mp.pay(body.external_reference, body.items[0].unit_price, status);

@@ -40,7 +40,7 @@ function build(raw) {
 
   const look = page.styles(project.design, file('css/styles.css').toString('utf8'), file('css/site.css').toString('utf8'));
   const fonts = look.fonts.map((f) => ({ font: f, ...named(file(f.path), f.path.split('.').pop()) }));
-  const css = named(`${fonts.map((f) => page.fontRule(f.font, f.name)).join('\n')}${look.css}.site{${colors}}\n`, 'css');
+  const css = named(`${fonts.map((f) => page.fontRule(f.font, f.name)).join('\n')}${look.css}.site{${colors}}\n${P.compileCss(project.css, '.site.site')}`, 'css');
   const js = named(page.SCRIPT, 'js');
   const icon = project.icon ? null : named(page.iconSvg(project), 'svg');
   const html = named(page.html(project, root.outerHTML, {

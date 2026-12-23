@@ -7,23 +7,31 @@ const costs = require('./_lib/custos');
 const Mail = require('./_lib/avisos');
 const { diagnose } = require('./_lib/diagnostico');
 const Panel = require('./_lib/painel');
+const Plans = require('./_lib/planos');
 
 /* O que cada função pode. O proprietário pode tudo; a tela só mostra o que a pessoa pode, mas quem decide é esta lista. */
 const SUPPORT = ['eu', 'codigo_novo', 'codigo', 'acessos', 'acesso_encerrar', 'projetos', 'clientes', 'projeto', 'publicacoes', 'dominios', 'tentar_de_novo', 'conferir_pagamento'];
-const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar', 'ia', 'ia_liberar'];
-const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar', 'equipe_celular', 'ia_mudar'];
+const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar', 'ia', 'ia_liberar', 'assinaturas', 'devolucoes', 'parar_renovacao'];
+const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar', 'equipe_celular', 'ia_mudar', 'precos', 'precos_mudar', 'devolver', 'devolucao_recusar'];
 const CAN = { proprietario: OWNER, equipe: TEAM, suporte: SUPPORT };
 
 const AI_RULES = ['enabled', 'month_usd', 'day_usd', 'visitor_percent', 'user_month_usd', 'project_month_usd', 'visitor_day_usd'];
 const text = (v, max) => String(v || '').trim().slice(0, max);
 const page = (v) => (/^\d{1,4}$/.test(v) ? Number(v) * 25 : 0);
 const PER = 25;
-const ORDER = 'id,project_id,project_title,kind,amount_cents,status,payment_id,payment_method,refunded_cents,period_to,paid_at,created_at';
+const ORDER = 'id,subscription_id,project_id,project_title,kind,amount_cents,status,payment_id,payment_method,refunded_cents,period_to,paid_at,created_at';
+/** Pagamentos que entraram e ainda não voltaram para o cliente */
+function refundable(events) {
+  const back = new Set(events.filter((e) => ['estornado', 'contestado'].includes(e.status)).map((e) => e.payment_id));
+  return [...new Map(events.filter((e) => e.status === 'aprovado' && !back.has(e.payment_id)).map((e) => [e.payment_id, { payment_id: e.payment_id, amount_cents: e.amount_cents, outcome: e.outcome, created_at: e.created_at }])).values()];
+}
 async function details(id) {
   const data = await D.rpc('lks_admin_project', { p_project: D.needId(id) });
   if (!data) throw new D.AppError('not_found');
-  const [orders, events] = await Promise.all([D.select(`lks_orders?project_id=eq.${id}&select=${ORDER}&order=created_at.desc&limit=50`), D.select(`lks_audit?project_id=eq.${id}&select=id,at,actor_kind,action,result,detail&order=id.desc&limit=50`)]);
-  return { ...data, url: data.site.slug ? M.publicUrl(M.slugHost(data.site.slug)) : null, pedidos: orders, eventos: events };
+  const [renewals, payments, orders, events] = await Promise.all([D.select(`lks_subscriptions?project_id=eq.${id}&select=id,plan,amount_cents,status,starts_at,next_at,last_error,stop_asked_at,stop_reason,created_at&or=(status.neq.cancelada,next_at.not.is.null)&order=created_at.desc&limit=10`),
+    D.select(`lks_payment_events?select=payment_id,status,amount_cents,outcome,created_at,lks_orders!inner(project_id)&lks_orders.project_id=eq.${id}&order=id.desc&limit=100`),
+    D.select(`lks_orders?project_id=eq.${id}&select=${ORDER}&order=created_at.desc&limit=50`), D.select(`lks_audit?project_id=eq.${id}&select=id,at,actor_kind,action,result,detail&order=id.desc&limit=50`)]);
+  return { ...data, url: data.site.slug ? M.publicUrl(M.slugHost(data.site.slug)) : null, pedidos: orders, eventos: events, renovacoes: renewals, devolviveis: refundable(payments) };
 }
 /** Executa e registra quem, quando, o quê e no que deu. O banco já registra as que dão certo. */
 function act(name, work) {
@@ -49,7 +57,7 @@ module.exports = D.route({
     resumo: async () => {
       const month = new Date().toISOString().slice(0, 8) + '01';
       const [numbers, heavy, flagged, failures] = await Promise.all([D.rpc('lks_month', { p_month: month }), D.rpc('lks_heavy_sites', { p_requests: costs.LIMITS.acessos, p_bytes: costs.LIMITS.bytes }),
-        D.select('lks_payment_events?outcome=in.(duplicado,valor_divergente,sem_projeto,reembolso_parcial)&select=id,order_id,payment_id,status,amount_cents,refunded_cents,outcome,created_at&order=id.desc&limit=30'),
+        D.rpc('lks_payments_to_review'),
         D.select('lks_deployments?status=eq.falhou&select=id,project_id,error_code,attempts,created_at&order=created_at.desc&limit=10')]);
       return { ...costs.report(numbers), acima_do_limite: heavy, pagamentos_para_conferir: flagged, falhas_recentes: failures, configurado: { pagamentos: MP.configured(), dominios: require('./_lib/dominios').configured(), fila: Boolean(D.env('LKS_CRON_SECRET')) } };
     },
@@ -59,6 +67,9 @@ module.exports = D.route({
       if (user.role === 'suporte') found.clientes.forEach((c) => { delete c.pago_centavos; });
       return { por_pagina: PER, ...found };
     },
+    precos: async () => Plans.load(true),
+    assinaturas: async ({ situacao, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_subscriptions', { p_filter: text(situacao, 20), p_offset: page(pagina) })) }),
+    devolucoes: async ({ situacao, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_requests', { p_filter: text(situacao, 20), p_offset: page(pagina) })) }),
     projeto: async ({ id }) => details(id),
     pagamentos: async ({ situacao, pagina }) => ({ por_pagina: PER, pedidos: await D.select(`lks_orders?select=${ORDER}${/^[a-z]{4,12}$/.test(situacao || '') ? `&status=eq.${situacao}` : ''}&order=created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
     publicacoes: async ({ situacao, pagina }) => ({ por_pagina: PER, publicacoes: await D.select(`lks_deployments?select=id,project_id,version_number,kind,status,attempts,error_code,files,bytes,url,created_at,finished_at,lks_projects(title)${/^[a-z_]{4,12}$/.test(situacao || '') ? `&status=eq.${situacao}` : ''}&order=created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
@@ -78,6 +89,34 @@ module.exports = D.route({
       await D.rpc('lks_ai_set', { p_actor: user.id, p: Object.fromEntries(AI_RULES.filter((k) => regras[k] !== undefined).map((k) => [k, regras[k]])) });
       return D.rpc('lks_ai_report');
     },
+    precos_mudar: async ({ publicacao, mes, ano }, user) => {
+      if (![publicacao, mes, ano].every(Number.isInteger)) throw new D.AppError('price_invalid');
+      const now = await D.rpc('lks_prices_set', { p_actor: user.id, p: { publicacao, mes, ano } });
+      Plans.forget();
+      return now;
+    },
+    devolucao_recusar: async ({ pedido, resposta }, user) => {
+      if (!Number.isInteger(pedido)) throw new D.AppError('invalid_request');
+      await D.rpc('lks_refund_refuse', { p_actor: user.id, p_request: pedido, p_answer: text(resposta, 500) });
+      return { por_pagina: PER, ...(await D.rpc('lks_admin_requests', { p_filter: '', p_offset: 0 })) };
+    },
+    /* Devolve o valor inteiro de um pagamento. O período só sai do site quando o Mercado Pago confirma. */
+    devolver: act('devolver', async ({ pagamento, motivo }, user, id) => {
+      if (!MP.configured()) throw new D.AppError('payment_not_configured');
+      if (!/^\d{1,20}$/.test(String(pagamento || ''))) throw new D.AppError('invalid_request');
+      const order = await D.rpc('lks_refund_begin', { p_actor: user.id, p_project: id, p_payment: String(pagamento), p_reason: text(motivo, 200) });
+      let refused = null;
+      try { await MP.refund(pagamento); } catch (e) { refused = e; } /* recusou ou não respondeu: a consulta diz se o dinheiro já voltou */
+      const now = await MP.getPayment(pagamento, order);
+      if (!now || now.status !== 'estornado') throw refused || new D.AppError('refund_waiting');
+      if (await MP.apply(now) === 'retirado') await M.syncSite(id);
+      await require('./pagamentos').settle(id);
+    }),
+    parar_renovacao: act('parar_renovacao', async ({ motivo }, user, id) => {
+      if (text(motivo, 200).length < 3) throw new D.AppError('reason_required');
+      if (!(await D.rpc('lks_subscription_stop', { p_project: id, p_actor: user.id, p_kind: 'equipe', p_reason: text(motivo, 200) }))) throw new D.AppError('already_done');
+      if (MP.configured()) await require('./pagamentos').settle(id);
+    }),
     ia_liberar: async ({ quem }, user) => { await D.rpc('lks_ai_unban', { p_actor: user.id, p_who: text(quem, 80) }); return D.rpc('lks_ai_report'); },
     equipe_mudar: async ({ email, papel }, user) => {
       await D.limit(`equipe:${user.id}`, 30, 3600);
@@ -95,6 +134,7 @@ module.exports = D.route({
       if (text(motivo, 200).length < 3) throw new D.AppError('reason_required');
       await D.rpc('lks_take_down', { p_project: id, p_actor: user.id, p_kind: 'equipe', p_action: 'suspender', p_reason: text(motivo, 200) });
       await M.syncSite(id);
+      if (MP.configured()) await require('./pagamentos').settle(id); /* site suspenso pela equipe não continua sendo cobrado */
     }),
     reativar: act('reativar', async (_, user, id) => { await D.rpc('lks_reactivate', { p_project: id, p_actor: user.id, p_kind: 'equipe' }); await M.syncSite(id); }),
     despublicar: act('despublicar', async ({ motivo }, user, id) => {
@@ -105,7 +145,7 @@ module.exports = D.route({
     tentar_de_novo: act('publicacao_pedida', async (_, user, id) => { await D.rpc('lks_enqueue', { p_project: id, p_actor: user.id, p_kind: 'equipe' }); await M.next(id); }),
     conferir_pagamento: act('conferir_pagamento', async (_, user, id) => {
       if (!MP.configured()) throw new D.AppError('payment_not_configured');
-      const changed = await require('./pagamentos').check(id);
+      const Pay = require('./pagamentos'), changed = await Pay.check(id) + (await Pay.checkRenewals(id)).length;
       if (changed) await M.syncSite(id);
       await D.rpc('lks_log', { p_actor: user.id, p_kind: 'equipe', p_project: id, p_action: 'conferir_pagamento', p_result: 'ok', p_detail: { mudancas: changed } });
     }),
@@ -137,6 +177,8 @@ module.exports = D.route({
     last_owner: [409, 'A LKS precisa de pelo menos um proprietário. Escolha outro antes.'],
     email_not_configured: [503, 'O envio de e-mail ainda não está configurado.'], email_refused: [503, 'O serviço de e-mail recusou o envio. Confira a chave e se o domínio foi verificado na Resend.'],
     reason_required: [400, 'Escreva o motivo. Ele fica na auditoria.'], already_done: [409, 'Isso já foi feito.'], suspended: [409, 'O site está suspenso. Reative antes.'],
+    price_invalid: [400, 'Cada preço precisa ficar entre R$ 1,00 e R$ 1.000,00.'], payment_not_found: [404, 'Este pagamento não é deste projeto.'],
+    refund_refused: [409, 'O Mercado Pago não aceitou a devolução. Confira o saldo da sua conta e o prazo do pagamento no próprio Mercado Pago.'], refund_waiting: [409, 'O Mercado Pago recebeu o pedido e ainda não concluiu. A LKS confere sozinha; olhe de novo em alguns minutos.'],
     payment_required: [409, 'O plano deste site não está pago.'], slug_missing: [409, 'O cliente ainda não escolheu o endereço.'], already_publishing: [409, 'Já existe uma publicação em andamento.'],
     payment_not_configured: [503, 'O Mercado Pago ainda não está configurado.'], payment_down: [503, 'O Mercado Pago não respondeu agora.'],
   },

@@ -117,7 +117,7 @@
       add('Duplicar', function () { act('Duplicando o projeto e as fotos...', { acao: 'duplicar', id: p.id }, 'Projeto duplicado. O original não muda.'); });
       add('Versões', function () { versions(p); });
       add('Excluir', async function () {
-        if (!(await T.ask('Excluir "' + p.title + '"?' + (live ? ' O site sai do ar na hora.' : '') + ' Você pode recuperar o projeto em até 30 dias.', 'Excluir'))) return;
+        if (!(await T.ask('Excluir "' + p.title + '"?' + (live ? ' O site sai do ar na hora e a renovação automática, se estiver ligada, é cancelada.' : '') + ' Você pode recuperar o projeto em até 30 dias.', 'Excluir'))) return;
         act('Excluindo...', { acao: 'excluir', id: p.id }, 'Projeto excluído. Para recuperar, escolha "Excluídos" em Situação.');
       });
     }

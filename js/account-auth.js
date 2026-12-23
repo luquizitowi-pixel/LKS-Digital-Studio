@@ -11,6 +11,7 @@
     status.textContent = text;
     status.classList.toggle('auth-error', Boolean(error));
   }
+  let mine = null;
   function show(user) {
     $('lks-account-name').textContent = user ? user.user_metadata?.display_name || user.email || 'Minha conta' : 'Visitante';
     $('lks-account-detail').textContent = user ? user.email || 'Conta conectada' : 'Usando sem conta, neste aparelho';
@@ -18,6 +19,9 @@
     $('lks-account-status').textContent = user && user.email_confirmed_at ? 'Confirmado' : 'Aguardando confirmação';
     logout.hidden = $('lks-auth-everywhere-row').hidden = !user;
     form.hidden = Boolean(user);
+    ['lks-me-row', 'lks-me-password-row', 'lks-me-close-row'].forEach((id) => { $(id).hidden = !user; });
+    $('lks-me-name-field').value = user ? user.user_metadata?.display_name || '' : '';
+    mine = user || null;
     document.dispatchEvent(new CustomEvent('lks:conta', { detail: { user: user || null } }));
     $('lks-auth-title').textContent = user ? 'Você está na sua conta' : 'Acesse sua conta LKS';
   }
@@ -95,6 +99,47 @@
       window.LKS.tela.toast('Você saiu da conta em todos os aparelhos.');
       return 'Você saiu da conta em todos os aparelhos.';
     });
+  });
+
+  /* Segurança: nome, senha e fim da conta. O aviso aparece ali mesmo. */
+  const note = $('lks-me-say'), tellMe = (text, bad) => { note.textContent = text; note.classList.toggle('auth-error', Boolean(bad)); };
+  async function own(button, waiting, work) {
+    if (button.disabled) return;
+    button.disabled = true;
+    tellMe(waiting);
+    try { tellMe(await work()); } catch (error) { tellMe(error.message, true); }
+    button.disabled = false;
+  }
+  const call = (data) => window.LKS.nuvem.api('POST', 'projetos', data);
+  $('lks-me-name').addEventListener('submit', (e) => {
+    e.preventDefault();
+    own(e.currentTarget.querySelector('button'), 'Salvando...', async () => { const { nome } = await call({ acao: 'conta_nome', nome: $('lks-me-name-field').value }); show(await auth.rename(nome)); return 'Nome salvo.'; });
+  });
+  $('lks-me-password').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const target = e.currentTarget;
+    own(target.querySelector('button'), 'Trocando a senha...', async () => { await auth.changePassword(mine.email, $('lks-me-old').value, $('lks-me-new').value); target.reset(); return 'Senha trocada.'; });
+  });
+  $('lks-me-close').addEventListener('click', () => {
+    const T = window.LKS.tela, box = T.el('dialog', 'st-ask'), ask = T.el('form'), label = T.el('label', '', 'Sua senha'), input = T.el('input'), row = T.el('div'), bad = T.el('p', 'sp-error'), ok = T.el('button', 'btn btn-primary', 'Apagar para sempre');
+    input.type = 'password'; input.id = label.htmlFor = 'lks-me-proof'; input.required = true; input.autocomplete = 'current-password'; input.maxLength = 128; bad.setAttribute('role', 'alert');
+    row.append(T.button('Cancelar', () => box.close(), 'btn btn-ghost'), ok);
+    ask.append(T.el('p', '', 'Apagar a conta e todos os sites dela? Eles saem do ar na hora, mesmo com plano pago, e não há como recuperar. Se quer dinheiro de volta, peça antes em Publicação, Pagamentos. Para continuar, digite a sua senha.'), label, input, bad, row);
+    ask.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ok.disabled = true; bad.textContent = 'Apagando...';
+      try {
+        await call({ acao: 'conta_encerrar', senha: input.value });
+        await auth.signOut().catch(() => { /* o login já não existe */ });
+        box.close(); show(null);
+        message('Sua conta foi apagada. O que está só neste aparelho continua aqui; para tirar também, use "Apagar tudo".');
+        document.getElementById('acc-tab-geral').click();
+      } catch (error) { bad.textContent = error.message; ok.disabled = false; }
+    });
+    box.append(ask);
+    box.addEventListener('close', () => box.remove());
+    document.body.append(box);
+    box.showModal();
   });
 
   /* Volta dos links enviados por e-mail: /?conta=senha ou /?conta=confirmada, com o resultado depois do # */

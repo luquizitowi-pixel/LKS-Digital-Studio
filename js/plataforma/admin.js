@@ -10,9 +10,10 @@
     proprietario: 'Proprietário', equipe: 'Equipe', suporte: 'Suporte', retirada: 'Retirada', equipe_mudou: 'Equipe alterada', celular_cadastrado: 'Celular cadastrado', celular_zerado: 'Celular zerado', painel_aberto: 'Painel aberto', painel_codigo: 'Código do painel', acesso_encerrado: 'Acesso encerrado', bloqueado: 'Bloqueado', ia_orcamento: 'Orçamento da IA', ia_desbloqueio: 'IA liberada',
     concluida: 'Concluída', recusada: 'Recusada', reservada: 'Em andamento', sem_resposta: 'Sem resposta', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
   var ROLES = { proprietario: 'Proprietário: faz tudo, inclusive mudar a equipe', equipe: 'Equipe: cuida dos sites e vê os pagamentos', suporte: 'Suporte: atende clientes, sem ver valores totais nem tirar sites do ar' };
-  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', publicacoes: 'Publicações', dominios: 'Domínios', ia: 'IA', eventos: 'Eventos', equipe: 'Equipe', acessos: 'Acessos' };
-  var FILTERS = { projetos: { '': 'Todos', no_ar: 'No ar', fora: 'Fora do ar', pagamento: 'Aguardando pagamento', vencidos: 'Vencidos', falha: 'Com falha', suspensos: 'Suspensos', registrar: 'Domínio para registrar', excluidos: 'Excluídos' },
-    pagamentos: { '': 'Todos', aprovado: 'Aprovados', pendente: 'Pendentes', recusado: 'Recusados', estornado: 'Estornados', contestado: 'Contestados' }, publicacoes: { '': 'Todas', falhou: 'Falharam', na_fila: 'Na fila', publicada: 'Publicadas' } };
+  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', assinaturas: 'Assinaturas', devolucoes: 'Devoluções', precos: 'Preços', publicacoes: 'Publicações', dominios: 'Domínios', ia: 'IA', eventos: 'Eventos', equipe: 'Equipe', acessos: 'Acessos' };
+  var FILTERS = { projetos: { '': 'Todos', no_ar: 'No ar', fora: 'Fora do ar', pagamento: 'Aguardando pagamento', vencidos: 'Inadimplentes', cancelados: 'Cancelados pelo cliente', falha: 'Com falha', suspensos: 'Suspensos', registrar: 'Domínio para registrar', excluidos: 'Excluídos' },
+    pagamentos: { '': 'Todos', aprovado: 'Aprovados', pendente: 'Pendentes', recusado: 'Recusados', estornado: 'Estornados', contestado: 'Contestados' }, publicacoes: { '': 'Todas', falhou: 'Falharam', na_fila: 'Na fila', publicada: 'Publicadas' },
+    assinaturas: { '': 'Ligadas', recusadas: 'Com cartão recusado', pausadas: 'Pausadas', pendentes: 'Não concluídas pelo cliente', canceladas: 'Canceladas' }, devolucoes: { '': 'Esperando resposta', devolvido: 'Devolvidas', recusado: 'Recusadas' } };
 
   var can = function (what) { return Boolean(me && me.pode.indexOf(what) >= 0); };
   var name = function (v) { return STATUS[v] || String(v || '').replace(/_/g, ' ').replace(/^[a-z]/, function (c) { return c.toUpperCase(); }); };
@@ -230,7 +231,47 @@
         ['Tokens', function (x) { return x.entrada === null ? '' : number(x.entrada) + ' + ' + number(x.saida); }], ['Estimado', function (x) { return dollars(x.estimado_usd); }], ['Informado', function (x) { return x.usd === null ? '' : dollars(x.usd) + (x.medido ? '' : ' (estimativa)'); }]], 'Nenhuma chamada.'));
     return box;
   }
+  /* ---------- Preços, devoluções e renovação ---------- */
+  var PRICES = [['publicacao', 'Publicação, cobrada uma vez por site (R$)'], ['mes', 'Hospedagem por mês (R$)'], ['ano', 'Domínio próprio por ano (R$)']];
+  function prices(d) {
+    var form = el('form', 'ad-rules'), inputs = {};
+    PRICES.forEach(function (r) { var cell = el('div'), label = el('label', '', r[1]), input = el('input'); input.id = label.htmlFor = 'preco-' + r[0]; input.type = 'number'; input.min = '1'; input.max = '1000'; input.step = '0.01'; input.required = true; input.value = (d[r[0]] / 100).toFixed(2); inputs[r[0]] = input; cell.append(label, input); form.append(cell); });
+    form.append(el('button', 'btn btn-primary', 'Salvar preços'));
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var data = { acao: 'precos_mudar' };
+      PRICES.forEach(function (r) { data[r[0]] = Math.round(Number(inputs[r[0]].value) * 100); });
+      if (!(await T.ask('Cobrar a partir de agora ' + money(data.publicacao) + ' para publicar, ' + money(data.mes) + ' por mês e ' + money(data.ano) + ' por ano com domínio próprio?', 'Mudar preços'))) return;
+      tell('Aguarde...');
+      try { render(prices(await api('POST', data))); tell('Preços salvos. Já valem para as próximas cobranças.'); } catch (error) { tell(error.message, true); }
+    });
+    return [el('h2', '', 'Preços'), figures([['1º pagamento, plano mensal', money(d.publicacao + d.mes)], ['Renovação mensal', money(d.mes)], ['1º pagamento, com domínio', money(d.publicacao + d.ano)], ['Renovação anual', money(d.ano)]]), form,
+      el('p', 'ad-note', 'O valor novo aparece no site e na conversa da IA em até 1 minuto. Quem já ligou a renovação automática continua pagando o valor que aceitou.' + (d.mudou_em ? ' Última mudança em ' + when(d.mudou_em) + '.' : ''))];
+  }
+  function giveBack(p, done) {
+    return T.button('Devolver ' + money(p.amount_cents), async function () {
+      var why = await reason('Devolver ' + money(p.amount_cents) + ' ao cliente pelo Mercado Pago? Não dá para desfazer. O período pago por este valor sai do site, e a renovação automática é desligada.', 'Devolver');
+      if (!why) return;
+      tell('Aguarde...');
+      try { done(await api('POST', { acao: 'devolver', id: p.project_id, pagamento: p.payment_id, motivo: why })); tell('Dinheiro devolvido.'); } catch (e) { tell(e.message, true); }
+    }, 'lks-link');
+  }
+  function answer(r) {
+    if (r.status !== 'aberto' || !can('devolver')) return r.answer || '';
+    var cell = el('div');
+    cell.append(giveBack(r, function () { go(); }), ' ', T.button('Recusar', async function () {
+      var text = await reason('Escreva a resposta. O cliente recebe este texto por e-mail e o vê na conta.', 'Recusar e responder');
+      if (!text) return;
+      tell('Aguarde...');
+      try { await api('POST', { acao: 'devolucao_recusar', pedido: r.id, resposta: text }); await go(); tell('Resposta enviada.'); } catch (e) { tell(e.message, true); }
+    }, 'lks-link'));
+    return cell;
+  }
+  var RENEWAL = [['Plano', function (r) { return name(r.plan); }], ['Valor', function (r) { return money(r.amount_cents); }], ['Situação', function (r) { return badge(r.status === 'ativa' ? 'ativo' : r.status); }],
+    ['Próxima cobrança', function (r) { return r.status === 'ativa' && !(r.parando || r.stop_asked_at) ? day(r.next_at || r.starts_at) : ''; }], ['Aviso', function (r) { return r.status === 'cancelada' ? 'Motivo: ' + name(r.stop_reason || 'Mercado Pago') : r.parando || r.stop_asked_at ? 'Desligando no Mercado Pago' : r.recusada || r.last_error ? 'Cartão recusado' : ''; }], ['Criada em', function (r) { return day(r.created_at); }]];
   var LISTS = {
+    assinaturas: ['assinaturas', [['Projeto', projectOf], ['Cliente', function (r) { return r.email || 'Conta apagada'; }]].concat(RENEWAL)],
+    devolucoes: ['devolucoes', [['Projeto', projectOf], ['Cliente', function (r) { return r.email || 'Conta apagada'; }], ['Valor', function (r) { return money(r.amount_cents); }], ['Pago em', function (r) { return day(r.paid_at); }], ['Pedido em', function (r) { return day(r.created_at) + (r.em_7_dias ? ' (até 7 dias depois de pagar)' : ''); }], ['Motivo', function (r) { return r.reason; }], ['Resposta', answer]]],
     projetos: ['projetos', [['Projeto', function (p) { return open(p.id, p.title); }], ['Cliente', function (p) { return p.email; }], ['Situação', function (p) { return badge(p.status); }], ['Endereço', function (p) { return [p.slug, p.domains].filter(Boolean).join(', '); }], ['Plano', function (p) { return p.plan ? name(p.plan) + (p.paid_until ? ' até ' + day(p.paid_until) : '') : ''; }], ['Alterado', function (p) { return when(p.updated_at); }]]],
     clientes: ['clientes', [['E-mail', function (c) { return c.email; }], ['Projetos', function (c) { var a = el('a', 'lks-link', String(c.projetos)); a.href = '#projetos?busca=' + encodeURIComponent(c.email); return a; }], ['No ar', function (c) { return String(c.no_ar); }], ['Pago', function (c) { return c.pago_centavos === undefined ? '' : money(c.pago_centavos); }], ['Cadastro', function (c) { return day(c.created_at); }], ['Último acesso', function (c) { return when(c.last_sign_in_at); }]]],
     pagamentos: ['pedidos', [['Projeto', projectOf]].concat(ORDER)],
@@ -252,6 +293,8 @@
       form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
       box.push(form);
     }
+    if (kind === 'assinaturas') box.push(el('p', '', 'Previsto por mês com a renovação automática: ' + money(d.por_mes_centavos) + '. Planos anuais entram divididos por 12.'));
+    if (kind === 'devolucoes') box.push(el('p', 'ad-note', 'Em compras pela internet, o Código de Defesa do Consumidor dá 7 dias para desistir e receber tudo de volta. A tela marca os pedidos feitos nesse prazo.'));
     box.push(table(rows, spec[1], 'Nada encontrado.'));
     var more = d.total === undefined ? rows.length === d.por_pagina : (page + 1) * d.por_pagina < d.total;
     if (page || more) {
@@ -268,6 +311,7 @@
     head.append(el('h2', '', p.title), badge(s.status));
     box.push(head);
     if (p.deleted_at) box.push(el('p', 'ad-warn', 'O cliente excluiu este projeto em ' + when(p.deleted_at) + '.'));
+    if (s.cancel_asked_at) box.push(el('p', 'ad-warn', 'O cliente cancelou o plano em ' + when(s.cancel_asked_at) + '. O site sai do ar no fim do período pago.'));
     if (s.suspended_reason) box.push(el('p', 'ad-warn', 'Motivo da suspensão: ' + name(s.suspended_reason) + '.'));
     box.push(figures([['Cliente', d.email || 'Conta apagada'], ['Plano', s.plan ? name(s.plan) : 'Nenhum'], ['Pago até', day(s.paid_until) || 'Sem pagamento'], ['Versão atual', String(p.current_version)], ['Versão no ar', s.live_version ? String(s.live_version) : 'Nenhuma'],
       ['Acessos em 30 dias', number(d.consumo.acessos)], ['Transferência em 30 dias', size(d.consumo.bytes)], ['Fotos guardadas', size(d.fotos_bytes)]]));
@@ -285,10 +329,14 @@
         if (can('suspender')) actions.append(T.button('Suspender', async function () { var why = await reason('O site mostra um aviso de indisponível e o cliente não consegue publicar até você reativar. Nada é apagado.', 'Suspender'); if (why) act('suspender', { motivo: why }, 'Site suspenso.'); }, 'btn btn-ghost'));
         if (s.live_version && can('despublicar')) actions.append(T.button('Tirar do ar', async function () { var why = await reason('O endereço deixa de abrir. O cliente pode publicar de novo quando quiser.', 'Tirar do ar'); if (why) act('despublicar', { motivo: why }, 'Site fora do ar.'); }, 'btn btn-ghost'));
       }
+      if (can('parar_renovacao') && d.renovacoes.some(function (r) { return r.status !== 'cancelada' && r.status !== 'pendente' && !r.stop_asked_at; })) actions.append(T.button('Desligar renovação', async function () { var why = await reason('O Mercado Pago deixa de cobrar este cliente. O período já pago continua valendo.', 'Desligar'); if (why) act('parar_renovacao', { motivo: why }, 'Renovação automática desligada.'); }, 'btn btn-ghost'));
       actions.append(T.button('Conferir pagamento', function () { act('conferir_pagamento', {}, 'Pagamento conferido no Mercado Pago.'); }, 'btn btn-ghost'));
       box.push(actions);
     }
     box.push(el('h3', '', 'Publicações'), table(d.publicacoes, DEPLOY, 'Nenhuma publicação.'), el('h3', '', 'Pagamentos'), table(d.pedidos, ORDER, 'Nenhum pagamento.'),
+      el('h3', '', 'Renovação automática'), table(d.renovacoes, RENEWAL, 'Nunca foi ligada.'));
+    if (can('devolver')) box.push(el('h3', '', 'Dinheiro que pode ser devolvido'), table(d.devolviveis, [['Entrou em', function (x) { return when(x.created_at); }], ['Nº no Mercado Pago', function (x) { return x.payment_id; }], ['Observação', function (x) { return x.outcome === 'liberado' ? '' : name(x.outcome); }], ['Devolver', function (x) { return giveBack(Object.assign({ project_id: id }, x), function (now) { render(project(now)); }); }]], 'Nada para devolver.'));
+    box.push(
       el('h3', '', 'Domínios'), table(d.dominios, LISTS.dominios[1].filter(function (c) { return c[0] !== 'Projeto'; }), 'Nenhum domínio próprio.'), el('h3', '', 'Eventos'), table(d.eventos, EVENT, 'Nenhum evento.'));
     return box;
   }
@@ -331,7 +379,7 @@
     try {
       var data = await api('GET', kind === 'projeto' ? { acao: 'projeto', id: raw.split('/')[1] || '' } : Object.assign({ acao: kind }, Object.fromEntries(query)));
       if (mine !== turn) return;
-      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'ia' ? ai(data) : kind === 'acessos' ? access(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
+      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'ia' ? ai(data) : kind === 'precos' ? prices(data) : kind === 'acessos' ? access(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
       tell('');
     } catch (e) { if (mine === turn) { render([]); tell(e.message, true); } }
   }

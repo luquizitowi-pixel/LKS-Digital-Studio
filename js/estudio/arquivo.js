@@ -72,7 +72,7 @@
         return out;
       }),
       answers: (Array.isArray(raw.answers) ? raw.answers : []).slice(0, 6).filter(Boolean).map(function (a) { return { question: str(a.question, 300), answer: str(a.answer, 4000) }; }),
-      versions: (Array.isArray(raw.versions) ? raw.versions : []).slice(-8).map(function (v) {
+      versions: (Array.isArray(raw.versions) ? raw.versions : []).slice(-20).map(function (v) {
         var p = v && P.clean(v.project);
         return p && { at: Number(v.at) || Date.now(), label: str(v.label, 80) || 'Versão', project: p };
       }).filter(Boolean)
@@ -112,11 +112,43 @@
     for (var i = 0; i < bytes.length; i += 8192) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
     return btoa(text);
   }
-  async function html(project) {
+  async function parts(project) {
     var root = document.createElement('main');
     LKS.site.render(root, project, { detached: true });
     root.classList.remove('builder-preview');
     var look = LKS.pagina.styles(project.design, await load('css/styles.css'), await load('css/site.css'));
+    look.css += P.compileCss(project.css, '.site.site');
+    return { root: root, look: look };
+  }
+  /* Para ler no modo avançado: os três arquivos separados, com as fotos pelo apelido. */
+  async function source(project) {
+    var n = 0, made = await parts(P.mapPhotos(project, function () { n += 1; return 'fotos/foto-' + n + '.jpg'; }));
+    return { html: LKS.pagina.html(project, made.root.outerHTML.replace(/></g, '>\n<'), { icon: 'icone.svg', head: '<link rel="stylesheet" href="estilos.css">', end: '<script src="site.js"></' + 'script>' }),
+      estilos: made.look.fonts.map(function (f) { return LKS.pagina.fontRule(f, 'letras/' + f.path.split('/').pop()); }).join('\n') + made.look.css.replace(/\}(?=\S)/g, '}\n'), script: LKS.pagina.SCRIPT.replace(/;(?=\S)/g, ';\n') };
+  }
+  /* Arquivo .zip sem compressão, para o download do site. files: [{ name, data: Uint8Array }] */
+  var CRC = null;
+  function crc(data) {
+    if (!CRC) CRC = Array.from({ length: 256 }, function (_, i) { for (var k = 0; k < 8; k++) i = i & 1 ? (i >>> 1) ^ 0xedb88320 : i >>> 1; return i >>> 0; });
+    var c = ~0;
+    for (var i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 255] ^ (c >>> 8);
+    return ~c >>> 0;
+  }
+  function zip(files) {
+    var out = [], index = [], at = 0, now = new Date();
+    var time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, date = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
+    function record(size, fields) { var v = new DataView(new ArrayBuffer(size)); fields.forEach(function (f) { v['setUint' + f[1]](f[0], f[2], true); }); return new Uint8Array(v.buffer); }
+    files.forEach(function (f) {
+      var name = new TextEncoder().encode(f.name), sum = crc(f.data), n = f.data.length;
+      out.push(record(30, [[0, 32, 0x04034b50], [4, 16, 20], [6, 16, 0x800], [10, 16, time], [12, 16, date], [14, 32, sum], [18, 32, n], [22, 32, n], [26, 16, name.length]]), name, f.data);
+      index.push(record(46, [[0, 32, 0x02014b50], [4, 16, 20], [6, 16, 20], [8, 16, 0x800], [12, 16, time], [14, 16, date], [16, 32, sum], [20, 32, n], [24, 32, n], [28, 16, name.length], [42, 32, at]]), name);
+      at += 30 + name.length + n;
+    });
+    var size = index.reduce(function (t, p) { return t + p.length; }, 0);
+    return new Blob(out.concat(index, record(22, [[0, 32, 0x06054b50], [8, 16, files.length], [10, 16, files.length], [12, 32, size], [16, 32, at]])), { type: 'application/zip' });
+  }
+  async function html(project) {
+    var made = await parts(project), root = made.root, look = made.look;
     /* as letras vão dentro do próprio arquivo */
     var fonts = await Promise.all(look.fonts.map(async function (f) {
       return LKS.pagina.fontRule(f, 'data:font/' + f.path.split('.').pop() + ';base64,' + await load(f.path, true));
@@ -127,5 +159,5 @@
   var team = ['localhost', '127.0.0.1'].indexOf(location.hostname) >= 0;
   async function exportSite(project) { T.download('index.html', await html(project), 'text/html'); }
 
-  LKS.arquivo = { photo: photo, code: code, saveProject: saveProject, saveAll: saveAll, read: read, icon: icon, html: html, exportSite: exportSite, team: team };
+  LKS.arquivo = { photo: photo, code: code, saveProject: saveProject, saveAll: saveAll, read: read, icon: icon, html: html, source: source, zip: zip, exportSite: exportSite, team: team };
 })();

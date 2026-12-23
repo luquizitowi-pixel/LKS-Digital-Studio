@@ -138,6 +138,22 @@
     return true;
   }
 
+  /* Quem já está na conta: prova a senha atual antes de escolher outra. */
+  async function changePassword(email, before, password) {
+    checkPassword(password);
+    const { auth } = await getClient();
+    const { error } = await auth.signInWithPassword({ email, password: before });
+    if (error) throw new Error(/invalid/i.test(`${error.code} ${error.message}`) ? 'A senha atual está errada.' : explain(error));
+    const { error: refused } = await auth.updateUser({ password });
+    if (refused) throw new Error(/insufficient_aal/.test(refused.code) ? 'Você tem um celular cadastrado no painel. Troque a senha por "Esqueci a senha", que pede o código dele.' : explain(refused));
+  }
+  /* Depois de mudar o nome: o login passa a mostrar o novo também nos outros aparelhos. */
+  async function rename(name) {
+    const { data, error } = await (await getClient()).auth.updateUser({ data: { display_name: name } });
+    if (error) throw new Error(explain(error));
+    return data.user;
+  }
+
   /* A API do painel confere o código e devolve o login renovado. */
   async function setSession(tokens) {
     const { error } = await (await getClient()).auth.setSession(tokens);
@@ -159,7 +175,7 @@
 
   global.LKSAuth = Object.freeze({
     isConfigured: configured,
-    signUp, signIn, signOut, getSession, getUser, requestPasswordReset, updatePassword, setSession, explain,
+    signUp, signIn, signOut, getSession, getUser, requestPasswordReset, updatePassword, changePassword, rename, setSession, explain,
     getState: () => ({ ready: state.ready, error: state.error })
   });
 })(window);

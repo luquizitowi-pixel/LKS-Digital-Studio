@@ -97,24 +97,28 @@
     '<button type="button" data-a="baixar">Baixar cópia do projeto</button>' +
     '<button type="button" data-a="copiar">Copiar texto</button>' +
     '<button type="button" data-a="enviar">Enviar para a LKS</button>' +
-    '<button type="button" data-a="codigo">Código-fonte do site</button></div>' +
+    '<button type="button" data-a="codigo">Baixar os arquivos do site</button>' +
+    '<button type="button" data-a="avancado">Modo avançado (código)</button></div>' +
     '<p role="status"></p>');
   if (LKS.arquivo.team) box.querySelector('[data-a="codigo"]').textContent = 'Exportar site pronto (equipe LKS)';
   var tips = el('details', 'st-tips');
-  var OPCOES = {
+  var OPCOES = {};
+  function prices() { OPCOES = {
     publicar: { nome: 'Publicação + 1º mês', total: P.publicacao + P.hospedagemMes },
     dominio: { nome: 'Publicação + domínio próprio por 1 ano', total: P.publicacao + P.dominioAno },
     ano: { nome: 'Domínio próprio por 1 ano', total: P.dominioAno },
     mes: { nome: 'Mensalidade', total: P.hospedagemMes }
-  };
-  var plans = make('section', 'lks-plans',
-    '<h3>Como você quer publicar?</h3><div class="lks-buy">' +
+  }; }
+  prices();
+  function offer() { return '<h3>Como você quer publicar?</h3><div class="lks-buy">' +
     '<article class="lks-plan"><h4>Com hospedagem mensal</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.hospedagemMes) + ' por mês</strong>. Seu site fica no endereço da LKS.</p>' +
     '<button type="button" class="btn btn-ghost" data-opcao="publicar">Pagar ' + reais(OPCOES.publicar.total) + ' (publicação + 1º mês)</button></article>' +
     '<article class="lks-plan"><h4>Com domínio próprio, sem mensalidade</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.dominioAno) + ' por ano</strong>. Você não paga os ' + reais(P.hospedagemMes) + ' todo mês.</p>' +
     '<button type="button" class="btn btn-primary" data-opcao="dominio">Pagar ' + reais(OPCOES.dominio.total) + ' (publicação + 1º ano)</button></article></div>' +
     '<p>O pagamento é por Pix. A equipe da LKS confere e publica o site: não é na hora.</p>' +
-    '<p>Já publicou? <button type="button" class="lks-link" data-opcao="mes">Pagar o mês (' + reais(OPCOES.mes.total) + ')</button> ou <button type="button" class="lks-link" data-opcao="ano">pagar o ano com domínio próprio (' + reais(OPCOES.ano.total) + ')</button></p>');
+    '<p>Já publicou? <button type="button" class="lks-link" data-opcao="mes">Pagar o mês (' + reais(OPCOES.mes.total) + ')</button> ou <button type="button" class="lks-link" data-opcao="ano">pagar o ano com domínio próprio (' + reais(OPCOES.ano.total) + ')</button></p>'; }
+  var plans = make('section', 'lks-plans', offer());
+  document.addEventListener('lks:precos', function () { prices(); plans.innerHTML = offer(); });
   plans.hidden = true;
   frame.after(box, tips, plans);
   plans.addEventListener('click', function (e) {
@@ -220,7 +224,7 @@
       li.append(T.thumb(function () { return v.project; }), info);
       ul.append(li);
     });
-    body.append(el('p', 'st-small', all.length ? 'As 8 últimas versões ficam guardadas neste aparelho.' : 'Ainda não há versões guardadas. Guarde a atual antes de fazer uma mudança grande.'), ul,
+    body.append(el('p', 'st-small', all.length ? 'As 20 últimas versões ficam guardadas neste aparelho.' + (S.current().cloud ? ' As salvas na conta estão em Minha conta, Projetos.' : '') : 'Ainda não há versões guardadas. Guarde a atual antes de fazer uma mudança grande.'), ul,
       T.button('Guardar a versão atual', function () {
         S.keep('Guardada por você');
         dialog.close();
@@ -274,13 +278,21 @@
     baixar: function () { LKS.arquivo.saveProject(S.project()); msg.textContent = 'Cópia baixada. Para abrir de novo, use "Abrir projeto" no menu de conversas.'; },
     codigo: async function () {
       if (!CODIGO_GRATIS && !LKS.arquivo.team) {
-        msg.textContent = 'O código-fonte é entregue depois da publicação.';
-        return LKS.contato('Quero saber sobre o código-fonte do meu site.', S.project());
+        var now = await platform(), chat = S.current();
+        if (!now.enabled && !now.failed) {
+          msg.textContent = 'O código-fonte é entregue depois da publicação.';
+          return LKS.contato('Quero saber sobre o código-fonte do meu site.', S.project());
+        }
+        if (!paid()) { msg.textContent = 'Os arquivos do site são liberados junto com o plano. Publique e baixe quando quiser.'; return; }
+        msg.textContent = 'Preparando os arquivos...';
+        try { await LKS.nuvem.save(chat); await LKS.nuvem.files(chat.cloud.id, chat.project.title); msg.textContent = 'Arquivos baixados em um .zip. Para usar em outra hospedagem, envie tudo o que está dentro dele.'; } catch (e) { msg.textContent = e.message; }
+        return;
       }
       msg.textContent = 'Preparando o site...';
       try { await LKS.arquivo.exportSite(S.project()); msg.textContent = 'Arquivo index.html baixado, pronto para publicar.'; }
       catch (e) { msg.textContent = 'Não foi possível exportar o site agora. Verifique sua internet.'; }
     },
+    avancado: function () { if (ready()) LKS.codigo.open(); },
     copiar: function () {
       navigator.clipboard.writeText(text()).then(function () { msg.textContent = 'Texto copiado.'; },
         function () { msg.textContent = 'Não foi possível copiar.'; });

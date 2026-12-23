@@ -11,7 +11,7 @@ const TRIES = 5, RECENT = 600;
 /* Só isto funciona antes do código, e só para quem já está na equipe. */
 const DOOR = ['eu', 'codigo_novo', 'codigo'];
 /* Tira site do ar, mexe em dinheiro ou em acesso: exige um código digitado há menos de 10 minutos. */
-const CRITICAL = ['suspender', 'despublicar', 'equipe_mudar', 'equipe_celular', 'ia_mudar', 'acesso_encerrar'];
+const CRITICAL = ['suspender', 'despublicar', 'equipe_mudar', 'equipe_celular', 'ia_mudar', 'acesso_encerrar', 'precos_mudar', 'devolver'];
 
 const MESSAGES = {
   panel_locked: [403, 'Digite o código do seu celular para abrir o painel.'],

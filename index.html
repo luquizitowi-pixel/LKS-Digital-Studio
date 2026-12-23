@@ -36,9 +36,9 @@
   <link rel="stylesheet" href="css/styles.css?v=6">
   <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
 <link rel="stylesheet" href="css/extras.css?v=8">
-  <link rel="stylesheet" href="css/estudio.css?v=3">
+  <link rel="stylesheet" href="css/estudio.css?v=4">
 <link rel="stylesheet" href="css/site.css?v=8">
-  <link rel="stylesheet" href="css/plataforma.css?v=3">
+  <link rel="stylesheet" href="css/plataforma.css?v=4">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -510,7 +510,7 @@
 <section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos"><h2>Meus projetos</h2><div id="pl-projetos" hidden></div><div id="acc-local"><p>Os sites que você cria ficam guardados neste aparelho. Para usar em outro, faça um backup no LKS Estúdio e abra o arquivo lá.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder">Criar novo projeto</a></div></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div></section>
 <section class="acc-panel" id="acc-atividade" role="tabpanel" aria-labelledby="acc-tab-atividade"><h2>Histórico e atividade</h2><ul class="acc-sec" id="acc-log"></ul><div class="acc-empty" id="acc-log-empty"><h3>Nenhuma atividade ainda</h3><p>Suas conversas e sites aparecem aqui.</p></div></section>
 <section class="acc-panel" id="acc-preferencias" role="tabpanel" aria-labelledby="acc-tab-preferencias"><h2>Preferências</h2><label class="acc-switch"><span><strong>Reduzir animações</strong>Vale para este navegador.</span><input type="checkbox" role="switch" id="pref-motion"></label></section>
-<section class="acc-panel" id="acc-seguranca" role="tabpanel" aria-labelledby="acc-tab-seguranca"><h2>Segurança e privacidade</h2><ul class="acc-sec"><li id="lks-auth-everywhere-row" hidden><div><h3>Sair de todos os aparelhos</h3><p>Encerra a sua conta em todos os celulares e computadores, inclusive neste. Use se perdeu um aparelho.</p></div><button type="button" class="btn btn-ghost" id="lks-auth-everywhere">Sair de todos</button></li><li><div><h3>Onde ficam seus dados</h3><p>Conversas e a memória da IA ficam só neste navegador. Os sites também, até você salvar na conta, publicar ou enviar o formulário.</p></div></li><li><div><h3>O que vai para a IA</h3><p>As mensagens e os anexos que você envia, para ela responder. As fotos que você coloca no site não são enviadas.</p></div></li><li><div><h3>Apagar tudo deste aparelho</h3><p>Remove conversas, sites, memória da IA e rascunhos. Não pode ser desfeito.</p></div><button type="button" class="btn btn-ghost" id="acc-erase">Apagar tudo</button></li></ul></section>
+<section class="acc-panel" id="acc-seguranca" role="tabpanel" aria-labelledby="acc-tab-seguranca"><h2>Segurança e privacidade</h2><ul class="acc-sec"><li id="lks-me-row" class="acc-form" hidden><form id="lks-me-name"><h3><label for="lks-me-name-field">Seu nome</label></h3><input id="lks-me-name-field" maxlength="80" autocomplete="name" required><button class="btn btn-ghost">Salvar nome</button></form></li><li id="lks-me-password-row" class="acc-form" hidden><form id="lks-me-password"><h3>Trocar a senha</h3><label for="lks-me-old">Senha atual</label><input type="password" id="lks-me-old" autocomplete="current-password" maxlength="128" required><label for="lks-me-new">Senha nova, com 8 letras ou mais</label><input type="password" id="lks-me-new" autocomplete="new-password" minlength="8" maxlength="128" required><button class="btn btn-ghost">Trocar senha</button></form></li><li id="lks-auth-everywhere-row" hidden><div><h3>Sair de todos os aparelhos</h3><p>Encerra a sua conta em todos os celulares e computadores, inclusive neste. Use se perdeu um aparelho.</p></div><button type="button" class="btn btn-ghost" id="lks-auth-everywhere">Sair de todos</button></li><li><div><h3>Onde ficam seus dados</h3><p>Conversas e a memória da IA ficam só neste navegador. Os sites também, até você salvar na conta, publicar ou enviar o formulário.</p></div></li><li><div><h3>O que vai para a IA</h3><p>As mensagens e os anexos que você envia, para ela responder. As fotos que você coloca no site não são enviadas.</p></div></li><li><div><h3>Apagar tudo deste aparelho</h3><p>Remove conversas, sites, memória da IA e rascunhos. Não pode ser desfeito.</p></div><button type="button" class="btn btn-ghost" id="acc-erase">Apagar tudo</button></li><li id="lks-me-close-row" hidden><div><h3>Apagar a minha conta</h3><p>Tira seus sites do ar, desliga cobranças automáticas e apaga projetos, versões e fotos. Não pode ser desfeito. A LKS guarda só os registros de pagamento.</p></div><button type="button" class="btn btn-ghost" id="lks-me-close">Apagar conta</button></li></ul><p class="pl-say" id="lks-me-say" role="status"></p></section>
         </div>
       </div>
     </div>
@@ -651,22 +651,22 @@
   </div>
 </footer>
 
-<script src="js/config.js?v=5" defer></script>
+<script src="js/config.js?v=6" defer></script>
 <script src="js/app.js?v=2" defer></script>
 <script src="js/chat.js?v=3" defer></script>
-<script src="js/site-projeto.js?v=5" defer></script>
-<script src="js/site-renderer.js?v=10" defer></script>
+<script src="js/site-projeto.js?v=6" defer></script>
+<script src="js/site-renderer.js?v=11" defer></script>
 <script src="js/site-pagina.js?v=2" defer></script>
 <script src="js/estudio/tela.js?v=1" defer></script>
 <script src="js/estudio/memoria.js?v=2" defer></script>
 <script src="js/estudio/anexos.js?v=1" defer></script>
 <script src="js/estudio/voz.js?v=1" defer></script>
-<script src="js/estudio/arquivo.js?v=3" defer></script>
+<script src="js/estudio/arquivo.js?v=4" defer></script>
 <script src="js/estudio/loja.js?v=1" defer></script>
-<script src="js/builder.js?v=10" defer></script>
+<script src="js/builder.js?v=11" defer></script>
 <script src="js/estudio/painel.js?v=2" defer></script>
 <script src="js/auth-config.js?v=2" defer></script>
-<script src="js/auth-client.js?v=3" defer></script>
+<script src="js/auth-client.js?v=4" defer></script>
 <script src="js/account.js?v=2" defer></script>
 <script src="js/extras/compartilhar.js" defer></script>
 <script src="js/extras/ideias.js?v=3" defer></script>
@@ -677,10 +677,11 @@
 <script src="js/extras/orcamento.js" defer></script>
 <script src="js/extras/perguntas.js" defer></script>
 <script src="js/vendor/qrcode.js?v=1" defer></script>
-<script src="js/extras/previa.js?v=9" defer></script>
-<script src="js/plataforma/nuvem.js?v=2" defer></script>
-<script src="js/plataforma/publicar.js?v=4" defer></script>
-<script src="js/plataforma/projetos.js?v=3" defer></script>
-<script src="js/account-auth.js?v=4" defer></script>
+<script src="js/estudio/codigo.js?v=1" defer></script>
+<script src="js/extras/previa.js?v=10" defer></script>
+<script src="js/plataforma/nuvem.js?v=3" defer></script>
+<script src="js/plataforma/publicar.js?v=5" defer></script>
+<script src="js/plataforma/projetos.js?v=4" defer></script>
+<script src="js/account-auth.js?v=5" defer></script>
 </body>
 </html>

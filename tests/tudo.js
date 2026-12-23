@@ -13,10 +13,10 @@ const MOTOR = process.env.LKS_MOTOR === 'cloudflare' ? { NODE_OPTIONS: `-r ${pat
 /* [nome, comando, servidores próprios, sozinha: não divide a máquina com ninguém] */
 const SUITES = [
   ['api', 'node tests/api.test.js'], ['auth', 'node tests/plano-02-auth.test.js'], ['ensaio_ia', 'node scripts/testar-ia.js --ensaio'], ['design', 'node tests/design.test.js'], ['deploy', 'node tests/deploy.test.js'], ['estrutura', 'bash scripts/testar.sh .'],
-  ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'dominios', 'equipe', 'seguranca', 'painel', 'backup', 'nuvem'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
+  ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'comercial', 'dominios', 'equipe', 'seguranca', 'painel', 'backup', 'nuvem'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
   ['hospedagem', 'node tests/plataforma/hospedagem.test.mjs'], ['montar', `${PY} tests/plataforma/montar.test.py`],
   ['construtor', `${PY} tests/e2e_construtor.py`, 100], ['estudio', `${PY} tests/e2e_estudio.py`, 200], ['e2e', `${PY} tests/e2e.py`, 300],
-  ...['conta_tela', 'projetos_tela', 'admin_tela', 'publicar_tela', 'jornada'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),
+  ...['conta_tela', 'projetos_tela', 'admin_tela', 'publicar_tela', 'comercial_tela', 'avancado_tela', 'jornada'].map((n) => [n, `${PY} tests/plataforma/${n}.py`]),
   ['botoes', `${PY} tests/botoes.py`, 400, true],
 ].filter(([, cmd]) => require('fs').existsSync(path.join(ROOT, cmd.split(' ')[1])));
 

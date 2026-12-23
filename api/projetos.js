@@ -102,12 +102,39 @@ module.exports = D.route({
     excluir: async ({ id }, user) => {
       await D.rpc('lks_delete_project', { p_project: D.needId(id) }, user);
       await require('./_lib/publicacao').syncSite(id);
+      if (require('./_lib/mercadopago').configured()) await require('./pagamentos').settle(id); /* site excluído não continua sendo cobrado */
+      return { ok: true };
+    },
+    conta_nome: async ({ nome }, user) => {
+      const name = text(nome, 80);
+      if (!name) throw new D.AppError('name_required');
+      await D.call(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: { display_name: name }, key: D.config().anon, token: user.token });
+      return { nome: name };
+    },
+    /* Apaga a conta e tudo o que é dela. Antes: prova a senha, desliga as cobranças no provedor e tira os sites do ar. Ficam só os registros de pagamento, sem nome nem e-mail. */
+    conta_encerrar: async ({ senha }, user) => {
+      await D.limit(`encerrar:${user.id}`, 5, 3600);
+      await D.call('/auth/v1/token?grant_type=password', { method: 'POST', key: D.config().anon, body: { email: user.email, password: String(senha || '').slice(0, 200) } })
+        .catch((e) => { throw e.code === 'auth_refused' && e.detail.status < 429 ? new D.AppError('wrong_password') : e.code === 'auth_refused' ? new D.AppError('rate_limited') : e; });
+      const Pay = require('./pagamentos');
+      for (const id of await D.rpc('lks_account_close', { p_user: user.id })) await Pay.checkRenewals(id);
+      if ((await D.rpc('lks_account_close', { p_user: user.id })).length) throw new D.AppError('payment_down');
+      for (const { id } of await D.select(`lks_projects?user_id=eq.${user.id}&deleted_at=is.null&select=id`)) {
+        await D.rpc('lks_delete_project', { p_project: id }, user);
+        await require('./_lib/publicacao').syncSite(id);
+      }
+      await D.rpc('lks_log', { p_actor: user.id, p_kind: 'cliente', p_project: null, p_action: 'conta_encerrada', p_result: 'ok', p_detail: {} });
+      await D.call(`/auth/v1/admin/users/${user.id}`, { method: 'DELETE', key: D.config().service }).catch(() => { throw new D.AppError('unavailable'); });
       return { ok: true };
     },
     recuperar: async ({ id }, user) => { await D.rpc('lks_recover_project', { p_project: D.needId(id) }, user); return { ok: true }; },
   },
 }, { maxBody: 4300 * 1024, messages: {
   photos_not_sent: [400, 'As fotos do projeto ainda não foram enviadas.'],
+  name_required: [400, 'Escreva o seu nome.'],
+  wrong_password: [403, 'Senha incorreta. A conta não foi apagada.'],
+  team_member: [409, 'Esta conta está na equipe da LKS. Peça ao proprietário para retirar antes de apagar.'],
+  payment_down: [503, 'Não conseguimos desligar a renovação automática no Mercado Pago agora. A conta não foi apagada. Tente de novo em alguns minutos.'],
   hosting_down: [503, 'O armazenamento está indisponível agora. Tente de novo em instantes.'],
   hosting_refused: [502, 'O armazenamento recusou o arquivo.'],
 } });

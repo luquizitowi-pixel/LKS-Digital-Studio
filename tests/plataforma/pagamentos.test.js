@@ -20,7 +20,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
 
     await t('preços do servidor iguais aos da tela', async () => {
       const window = {}; new Function('window', 'document', require('fs').readFileSync(`${__dirname}/../../js/config.js`, 'utf8'))(window, {});
-      const P = window.LKS.precos, S = require('../../api/_lib/planos');
+      const P = window.LKS.precos, Plans = require('../../api/_lib/planos'), S = Plans.catalog(Plans.DEFAULT);
       assert.deepEqual([S.publicacao.centavos, S.mensalidade.centavos, S.publicacao_dominio.centavos, S.dominio.centavos], [P.publicacao + P.hospedagemMes, P.hospedagemMes, P.publicacao + P.dominioAno, P.dominioAno]);
     });
     await t('só cobra depois de provar que o site vai ao ar: fila, hospedagem, endereço e conteúdo', async () => {
