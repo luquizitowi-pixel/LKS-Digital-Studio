@@ -17,7 +17,8 @@ const stats = { outbound: 0 };
 
 const walk = (dir, base = dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name), base) : [path.relative(base, path.join(dir, e.name))]));
 function bundle(entry, out) {
-  execFileSync(path.join(ROOT, 'hospedagem/node_modules/.bin/wrangler'), ['deploy', ...(entry ? [entry] : []), '-c', 'wrangler.toml', '--dry-run', '--outdir', out], { cwd: path.join(ROOT, 'nuvem'), stdio: 'pipe', env: { ...process.env, NODE_OPTIONS: '', WRANGLER_SEND_METRICS: 'false' } });
+  /* flock: cada montagem refaz nuvem/publico, então uma espera a outra */
+  execFileSync('flock', [path.join(require('os').tmpdir(), 'lks-montagem.lock'), path.join(ROOT, 'hospedagem/node_modules/.bin/wrangler'), 'deploy', ...(entry ? [entry] : []), '-c', 'wrangler.toml', '--dry-run', '--outdir', out], { cwd: path.join(ROOT, 'nuvem'), stdio: 'pipe', env: { ...process.env, NODE_OPTIONS: '', WRANGLER_SEND_METRICS: 'false' } });
 }
 
 /* A "internet" dos testes: o DNS simulado e os servidores deste computador. Pede sem compressão: por este caminho o simulador perde o aviso de que a resposta vem comprimida. */
