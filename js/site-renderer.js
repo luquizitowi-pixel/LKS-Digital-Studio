@@ -7,7 +7,7 @@
   'use strict';
 
   var SVG = 'http://www.w3.org/2000/svg';
-  var P = window.LKS.projeto;
+  var P = window.LKS.projeto, M = window.LKS.modelos;
   var COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'surfaceText', 'muted',
     'surfaceMuted', 'onPrimary', 'onAccent', 'accentText', 'surfaceAccent', 'gradientEnd'];
   var CHOICES = ['style'].concat(Object.keys(P.OPTIONS));
@@ -215,11 +215,14 @@
   }
 
   /* ---------- Site ---------- */
+  var drawn = 0;
   function look(root, design) {
     root.className = ['builder-preview', 'site', design.dark ? 'is-dark' : 'is-light'].concat(
       CHOICES.map(function (k) { return k + '-' + design[k]; })).join(' ');
     COLORS.forEach(function (k) { root.style.setProperty('--s-' + k, design.colors[k]); });
     root.style.setProperty('--s-angle', design.angle + 'deg');
+    var model = P.modelOf({ design: design });
+    if (model) ['has-model', 'model-' + model.key, 'tier-' + model.tier].concat(design.scene ? 'has-scene' : []).forEach(function (c) { root.classList.add(c); });
   }
 
   /* opts.thumb: miniatura só com menu e abertura. opts.detached: site inteiro para exportar.
@@ -232,6 +235,13 @@
     root.replaceChildren();
     look(root, design);
     root.classList.toggle('is-calm', Boolean(opts && opts.calm));
+    if (thumb) root.classList.add('is-thumb');
+    /* Modelos: cada site na mesma tela tem a sua numeração; o publicado, que é um só, fica sem número. */
+    var model = design.model || '', copyNumber = opts && opts.detached ? 0 : ++drawn, based = false;
+    function detail(at) {
+      if (!based) { based = true; root.append(M.base(document, model, copyNumber)); }
+      return M.detail(document, model, copyNumber, at);
+    }
 
     /* Liga o elemento ao campo do projeto: é por aqui que a edição de texto salva. */
     function bind(node, path) { node.lksPath = path; return node; }
@@ -239,15 +249,19 @@
     /* Foto do cliente, foto já escolhida do Pexels ou desenho, nesta ordem. O desenho de cada espaço é sempre o mesmo. */
     function picture(section, index, item, label, className) {
       var own = item === null ? section.img : section.imgs[item];
-      var photo = own ? { src: own, alt: label } : item === null ? section.stock : section.stocks[item];
+      /* a abertura do modelo é a cena; foto do próprio cliente sempre vale mais */
+      var scene = Boolean(model) && design.scene && section.type === 'hero' && !own;
+      var photo = scene ? null : own ? { src: own, alt: label } : item === null ? section.stock : section.stocks[item];
       var number = (item === null ? 0 : item + 1) + index * 17;
       var motif = number % 2 ? design.motifAlt : design.motif, node;
       function draw() {
         if (section.type === 'team') { var face = el('span', 'site-art site-initials', initials(section.items[item] || '')); face.setAttribute('aria-hidden', 'true'); return face; }
+        if (scene) return M.hero(document, model, copyNumber);
+        if (model) return detail(number);
         return art(motif, seeded(design.seed + number * 7919), className);
       }
       var slot = { site: site, section: section, item: item, label: label, photo: photo || null,
-        query: (item === null ? section.photo : section.photos[item]) || null };
+        query: scene ? null : (item === null ? section.photo : section.photos[item]) || null };
       if (photo) {
         node = el('img', 'site-art site-photo');
         node.alt = photo.alt || '';
@@ -361,6 +375,7 @@
       root.appendChild(node);
       /* a primeira de cada página encosta no menu: não entra na divisa */
       if (visible.findIndex(function (s) { return s.page === section.page; }) === i) node.classList.add('is-first');
+      if (section.type === 'hero' && model && !thumb) { var strip = ribbon(section.page); if (strip) node.appendChild(strip); }
     });
     if (!thumb) {
       root.append(footer(), site.credit);
@@ -372,7 +387,7 @@
       credits(site);
       var before = opts && opts.page;
       showPage(before > 0 && before < pages.length ? before : 0);
-      if (!opts || !opts.detached) { current = site; root.classList.add('is-main'); if (window.LKS.site.onCss) window.LKS.site.onCss(project.css || ''); reveal(root); }
+      if (!opts || !opts.detached) { current = site; root.classList.add('is-main'); if (window.LKS.site.onCss) window.LKS.site.onCss(project.css || ''); reveal(root); rest(root); }
     }
 
     function heading(section, index) {
@@ -395,6 +410,20 @@
       return ul;
     }
 
+    /* Faixa que desliza com o que o próprio site oferece. É enfeite: os mesmos nomes estão nas seções. */
+    function ribbon(page) {
+      var names = [];
+      visible.forEach(function (s) {
+        if (['features', 'catalog', 'steps'].indexOf(s.type) >= 0) s.items.forEach(function (v) { if (v && v.length < 40 && names.indexOf(v) < 0) names.push(v); });
+      });
+      if (names.length < 3 || page) return null;
+      names = names.slice(0, 10);
+      var strip = el('div', 'site-ribbon'), track = el('div', 'site-ribbon-track');
+      strip.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 2; i++) { var set = el('span', 'site-ribbon-set'); while (set.childElementCount < Math.max(8, names.length)) names.forEach(function (v) { set.append(el('span', '', v)); }); track.append(set); }
+      strip.append(track);
+      return strip;
+    }
     function hero(section, index) {
       var node = el('article', 'site-hero preview-section preview-hero');
       var copy = el('div', 'site-copy');
@@ -415,7 +444,7 @@
             tile = el('img', 'site-art site-photo');
             tile.alt = '';
             tile.src = other;
-          } else tile = art(n % 2 ? design.motifAlt : design.motif, seeded(design.seed + n * 104729));
+          } else tile = model ? detail(n) : art(n % 2 ? design.motifAlt : design.motif, seeded(design.seed + n * 104729));
           visual.appendChild(tile);
         });
       }
@@ -617,6 +646,15 @@
   function sendForm(form) {
     if (!form.dataset.to || !form.reportValidity()) return;
     window.open(form.dataset.to + encodeURIComponent(formMessage(form)), '_blank', 'noopener');
+  }
+
+  /* Modelos: o que saiu da tela para de se mexer, para poupar bateria. */
+  function rest(root) {
+    if (!root.classList.contains('has-model') || !('IntersectionObserver' in window)) return;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { entry.target.classList.toggle('is-away', !entry.isIntersecting); });
+    });
+    root.querySelectorAll('.site-hero').forEach(function (node) { observer.observe(node); });
   }
 
   /* Entrada das seções; sem suporte ou com movimento reduzido, tudo já aparece. */

@@ -265,6 +265,43 @@
   });
 
 
+  /* Modelos: cena ilustrada própria (js/site-modelos.js), cores próprias e acabamento animado.
+     Grátis ou da coleção especial; o preço de cada faixa está no servidor (api/_lib/modelos.js) e em js/config.js. */
+  const TIERS = ['gratis', 'especial', 'premium'];
+  const MODELS = [
+    /* chave, nome, faixa, cores (as cinco), depois como em LOOKS a partir do estilo; por fim divisa, títulos e frase */
+    ['alvorada', 'Alvorada', 0, '#2f4a6d #c65f45 #f4b860 #fff8ef #fbe9d6', 'cinematic', 'fraunces', 'full', 'left', 'pill', 'elevated', 'round', 'waves', 'columns', 'glow', 'natural', 'rise', 'airy', 'base surface primary', 'turismo agro imoveis', 'wave', 'left', 'Montanhas ao nascer do sol, com névoa e pássaros'],
+    ['fornada', 'Fornada', 0, '#5a3018 #a5622f #e8a94a #fdf6e9 #f5e4c8', 'organic', 'fraunces', 'overlap', 'center', 'pill', 'tint', 'round', 'leaves', 'columns', 'plain', 'arch', 'rise', 'regular', 'base surface primary', 'padaria confeitaria restaurante hamburgueria', 'curve', 'center', 'Forno aceso, pão quente e trigo balançando'],
+    ['mare', 'Maré', 0, '#0f5f7a #2f8fa3 #f2a65a #f5fbfc #dcf0f2', 'organic', 'outfit', 'full', 'floating', 'pill', 'elevated', 'round', 'waves', 'band', 'plain', 'natural', 'slide', 'regular', 'base surface gradient', 'turismo sorveteria saude', 'wave', 'left', 'Veleiro no mar, com ondas que se mexem'],
+    ['folhagem', 'Folhagem', 0, '#24563f #4f8059 #e0a458 #f8f6ec #e7ecd8', 'organic', 'lora', 'split', 'center', 'soft', 'flat', 'round', 'leaves', 'columns', 'glow', 'arch', 'soft', 'airy', 'base surface primary', 'beleza agro saude eventos', 'curve', 'left', 'Folhas grandes à luz da manhã'],
+    ['pulso', 'Pulso', 0, '#1c1f2e #4b5478 #ff5a36 #0d0e14 #1a1c27', 'bold', 'bebas', 'full', 'left', 'cut', 'line', 'sharp', 'diagonals', 'band', 'glow', 'natural', 'zoom', 'regular', 'base surface gradient', 'academia', 'slant', 'left', 'Energia, luz e batimento para quem treina'],
+    ['corte', 'Corte fino', 0, '#3a2418 #8c2f2b #cf9b57 #17110d #261c15', 'classic', 'playfair', 'split', 'center', 'outline', 'bordered', 'soft', 'lines', 'simple', 'glow', 'framed', 'soft', 'regular', 'base surface', 'barbearia', 'straight', 'center', 'Poste girando, tesoura e navalha em latão'],
+    ['aconchego', 'Aconchego', 0, '#3f2a22 #8a5a3c #e2a35c #fbf4ea #efe0cd', 'boutique', 'dmserif', 'overlap', 'left', 'pill', 'elevated', 'round', 'rings', 'columns', 'plain', 'natural', 'soft', 'airy', 'base surface primary', 'cafeteria padaria confeitaria', 'curve', 'left', 'Café com vapor e chuva na janela'],
+    ['patas', 'Patas', 0, '#2f7a68 #3d8ba0 #f29c4b #fffaf1 #fdecd2', 'startup', 'outfit', 'overlap', 'pills', 'pill', 'tint', 'round', 'dots', 'band', 'plain', 'natural', 'rise', 'regular', 'base surface primary', 'pet infantil', 'wave', 'center', 'Cachorro e gato no jardim, com bola pulando'],
+    ['cuidar', 'Bem cuidar', 0, '#1f7a8c #4c9a93 #f28482 #f7fcfc #e2f3f2', 'corporate', 'sora', 'split', 'floating', 'soft', 'elevated', 'round', 'orbs', 'columns', 'glow', 'natural', 'soft', 'airy', 'base surface primary', 'saude beleza', 'curve', 'left', 'Saúde com leveza, bolhas e batimento'],
+    ['medida', 'Justa medida', 0, '#22304a #5b6b88 #c29a52 #f8f5ee #e9e1d1', 'classic', 'cormorant', 'full', 'center', 'square', 'line', 'sharp', 'lines', 'columns', 'plain', 'natural', 'soft', 'airy', 'base surface primary', 'juridico imoveis', 'straight', 'left', 'Balança em equilíbrio entre colunas de pedra'],
+    ['planta', 'Planta viva', 0, '#1d3f63 #4f7ba3 #f2a53a #f5f8fb #dfe9f2', 'corporate', 'grotesk', 'split', 'bar', 'soft', 'bordered', 'soft', 'grid', 'columns', 'dotted', 'natural', 'slide', 'regular', 'base surface primary', 'imoveis tecnologia', 'slant', 'left', 'Prédio subindo sobre a planta da obra'],
+    ['conexao', 'Conexão', 0, '#23265c #5b6ee1 #3ee0c0 #0c0e22 #181b3a', 'futuristic', 'grotesk', 'split', 'floating', 'gradient', 'glass', 'round', 'grid', 'simple', 'mesh', 'natural', 'zoom', 'regular', 'base surface gradient', 'tecnologia', 'straight', 'left', 'Dados correndo entre plataformas de luz'],
+    ['confete', 'Confete', 0, '#7b3fa0 #c74a78 #ffc145 #fffaf6 #ffe9ee', 'bold', 'outfit', 'overlap', 'pills', 'pill', 'gradient', 'round', 'dots', 'band', 'plain', 'natural', 'zoom', 'regular', 'base surface gradient', 'eventos infantil confeitaria sorveteria', 'zigzag', 'center', 'Bolo, balões e confete caindo'],
+    ['cabide', 'Cabide', 0, '#4a3a46 #a9677a #c79a5b #fdf9f6 #f2e6e1', 'ecommerce', 'cormorant', 'mosaic', 'center', 'square', 'flat', 'soft', 'arcs', 'simple', 'glow', 'natural', 'soft', 'airy', 'base surface', 'moda beleza', 'straight', 'center', 'Arara de roupas em vitrine iluminada'],
+    ['motor', 'Motor', 0, '#1e2a3d #a83232 #ff8f3f #0e1218 #1b222d', 'cinematic', 'archivo', 'full', 'left', 'cut', 'elevated', 'sharp', 'diagonals', 'band', 'glow', 'natural', 'slide', 'regular', 'base surface gradient', 'automotivo', 'slant', 'left', 'Carro na avenida à noite, com faróis e velocidade'],
+    ['dourada', 'Hora dourada', 1, '#3d3550 #9c5640 #f0a94e #fdf6ec #f3e0c8', 'cinematic', 'cormorant', 'full', 'center', 'pill', 'elevated', 'round', 'waves', 'columns', 'glow', 'natural', 'soft', 'airy', 'base surface primary', 'turismo eventos agro imoveis', 'curve', 'left', 'Lago no fim da tarde, com reflexo e barco'],
+    ['ceramica', 'Cerâmica', 1, '#5c5f45 #a07c5c #b9623f #faf3ea #ecdccb', 'boutique', 'fraunces', 'split', 'left', 'soft', 'elevated', 'round', 'arcs', 'simple', 'glow', 'arch', 'soft', 'airy', 'base surface primary', 'restaurante moda confeitaria beleza', 'curve', 'left', 'Barro, luz de janela e sombra de folhas'],
+    ['recife', 'Recife', 1, '#0d4a63 #2b8797 #f27f5f #f4fbfb #d9efee', 'organic', 'outfit', 'full', 'floating', 'pill', 'glass', 'round', 'waves', 'band', 'glow', 'natural', 'rise', 'airy', 'base surface gradient', 'turismo infantil pet saude', 'wave', 'left', 'Fundo do mar com raios de sol e peixes'],
+    ['metropole', 'Noite na cidade', 1, '#2a2f55 #7a5a8c #f0a35e #0d0f1d #1a1d33', 'cinematic', 'syne', 'full', 'minimal', 'gradient', 'glass', 'soft', 'blocks', 'columns', 'mesh', 'natural', 'zoom', 'regular', 'base surface gradient', 'hamburgueria imoveis tecnologia restaurante automotivo eventos', 'straight', 'left', 'Prédios acesos e reflexo na água'],
+    ['seda', 'Seda', 2, '#7a2140 #b0526c #d9ae6a #fdf6f4 #f5e1df', 'luxury', 'playfair', 'overlap', 'center', 'square', 'line', 'soft', 'waves', 'simple', 'glow', 'natural', 'soft', 'airy', 'base surface primary', 'joalheria beleza moda eventos', 'curve', 'left', 'Tecido em movimento e joia com fio de ouro'],
+    ['marmore', 'Mármore e latão', 2, '#23403a #6d7d75 #c39a4e #faf8f4 #ebe7df', 'luxury', 'cormorant', 'split', 'center', 'outline', 'bordered', 'sharp', 'rings', 'simple', 'plain', 'framed', 'soft', 'airy', 'base surface primary', 'joalheria juridico imoveis moda saude', 'straight', 'left', 'Pedra com veios, latão polido e luz da janela'],
+    ['boreal', 'Aurora boreal', 2, '#1f4a5c #5f7fc4 #4fd8a4 #0b1420 #152335', 'cinematic', 'sora', 'full', 'floating', 'gradient', 'glass', 'round', 'waves', 'columns', 'mesh', 'natural', 'zoom', 'airy', 'base surface gradient', 'tecnologia turismo academia sorveteria', 'wave', 'left', 'Aurora sobre as montanhas, neve e chalé'],
+    ['estufa', 'Jardim de inverno', 2, '#1f4d3c #5f8f5a #e9a85c #0e1a17 #182a24', 'luxury', 'fraunces', 'full', 'center', 'pill', 'elevated', 'round', 'leaves', 'columns', 'glow', 'arch', 'soft', 'airy', 'base surface primary', 'restaurante eventos beleza cafeteria agro', 'curve', 'center', 'Estufa à noite, lampiões e vaga-lumes'],
+  ].map((l) => {
+    const design = { style: l[4], divider: l[19], align: l[20], size: 'regular' };
+    ['type', 'hero', 'header', 'buttons', 'cards', 'corners', 'motif', 'footer', 'backdrop', 'images', 'motion', 'space'].forEach((k, i) => { design[k] = l[5 + i]; });
+    return { key: l[0], name: l[1], tier: TIERS[l[2]], about: l[21], palette: [l[1]].concat(l[3].split(' ')), design, tones: l[17].split(' '), segments: l[18].split(' ') };
+  });
+  const findLook = (key) => LOOKS.concat(MODELS).find((l) => l.key === key);
+  /** O modelo do projeto, ou undefined. */
+  const modelOf = (project) => MODELS.find((m) => m.key === project.design.model);
+
   /* ---------- Projeto ---------- */
   const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
   // eslint-disable-next-line no-control-regex
@@ -361,6 +398,8 @@
     d.dark = luminance(base.background) < 0.18;
     for (const k of Object.keys(OPTIONS)) d[k] = OPTIONS[k].includes(raw[k]) ? raw[k] : OLD[k] || OPTIONS[k][0];
     d.motifAlt = OPTIONS.motif.includes(raw.motifAlt) && raw.motifAlt !== d.motif ? raw.motifAlt : OPTIONS.motif[(OPTIONS.motif.indexOf(d.motif) + 4) % OPTIONS.motif.length];
+    /* scene: desenho animado na abertura. Desligado, entra a foto. Projeto sem modelo não ganha campo novo. */
+    if (MODELS.some((m) => m.key === raw.model)) { d.model = raw.model; d.scene = raw.scene !== false; }
     return d;
   }
   /**
@@ -456,8 +495,11 @@
     d.concept = '';
   }
   function applyLook(project, key, keepColors) {
-    const look = LOOKS.find((l) => l.key === key);
+    const look = findLook(key);
     if (!look) return;
+    delete project.design.model;
+    delete project.design.scene;
+    if (look.tier) { project.design.model = key; project.design.scene = true; }
     /* o tamanho das letras é conforto de leitura, não estilo: continua o que a pessoa escolheu */
     Object.assign(project.design, look.design, { label: look.name, size: project.design.size });
     if (project.design.motifAlt === project.design.motif) project.design.motifAlt = OPTIONS.motif[(OPTIONS.motif.indexOf(project.design.motif) + 4) % OPTIONS.motif.length];
@@ -588,6 +630,8 @@
     say(before.title !== after.title, `Nome do site: de "${short(before.title)}" para "${short(after.title)}"`);
     say(before.tagline !== after.tagline, 'Frase de apresentação alterada');
     say(!same(before.design.colors, after.design.colors), 'Cores alteradas');
+    const model = (p) => (modelOf(p) || { name: 'nenhum' }).name;
+    say(model(before) !== model(after), `Modelo: de ${model(before)} para ${model(after)}`);
     Object.keys(GROUPS).forEach((k) => {
       const [name, options] = GROUPS[k], a = before.design[k], b = after.design[k];
       say(a !== b && !(a === undefined && b === OLD[k]), `${name}: de ${options[a] || 'outro'} para ${options[b] || 'outro'}`);
@@ -622,7 +666,7 @@
   }
 
   return {
-    compare, GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, PALETTE,
+    compare, GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, MODELS, TIERS, findLook, modelOf, PALETTE,
     contrast, mix, luminance, buildColors, buildPalette, asPalette, seeded, hash,
     clean, readCss, compileCss, isAsset, photos, mapPhotos, cleanContact, cleanSection, cleanVideo, exactPlace, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review, sensitive,
   };

@@ -46,7 +46,9 @@
     /* o YouTube só é chamado depois do toque; aberto do aparelho (file:), o link normal abre o site dele */
     "q('.site-play').forEach(function(a){a.onclick=function(e){var m=/v=([\\w-]{11})$/.exec(a.href);if(!m||!/^http/.test(location.protocol))return;e.preventDefault();var f=document.createElement('iframe');f.title=a.getAttribute('aria-label');f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.referrerPolicy='strict-origin-when-cross-origin';f.src='https://www.youtube-nocookie.com/embed/'+m[1]+'?autoplay=1&rel=0';a.replaceWith(f);f.focus()}});" +
     "if('IntersectionObserver' in window&&!s.classList.contains('motion-still')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){var o=new IntersectionObserver(function(l){l.forEach(function(x){if(x.isIntersecting){x.target.classList.remove('is-waiting');o.unobserve(x.target)}})},{rootMargin:'0px 0px -8% 0px'});" +
-    "q('.preview-section:not(.site-hero)').forEach(function(e){e.classList.add('is-waiting');o.observe(e)})}})();";
+    "q('.preview-section:not(.site-hero)').forEach(function(e){e.classList.add('is-waiting');o.observe(e)})}" +
+    /* modelos: a abertura fora da tela para de se mexer */
+    "if('IntersectionObserver' in window&&s.classList.contains('has-model')){var h=new IntersectionObserver(function(l){l.forEach(function(x){x.target.classList.toggle('is-away',!x.isIntersecting)})});q('.site-hero').forEach(function(e){h.observe(e)})}})();";
 
   /* parts.head: estilos e ícone. parts.end: comportamento. */
   function html(project, body, parts) {

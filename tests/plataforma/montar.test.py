@@ -4,10 +4,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(__file__), '../..')
 NODE = r'''
-const P=require('./js/site-projeto'),doc=require('./api/_lib/dom'),w={LKS:{projeto:P}};require('./js/site-renderer')(w,doc);
+const P=require('./js/site-projeto'),doc=require('./api/_lib/dom'),w={LKS:{projeto:P,modelos:require('./js/site-modelos')}};require('./js/site-renderer')(w,doc);
 const F='lks:'+'a'.repeat(64)+'.jpg',out=[];
 const all=Object.keys(P.SECTIONS);
-P.LOOKS.forEach((l,n)=>{const p=P.clean({title:'Café & "Cia" <b>',tagline:'Pão\u00a0quente',design:{colors:{primary:'#112233',secondary:'#445566',accent:'#cc8800',background:'#ffffff',surface:'#eeeeee'},seed:n*31+7},
+P.LOOKS.concat(P.MODELS).forEach((l,n)=>{const p=P.clean({title:'Café & "Cia" <b>',tagline:'Pão\u00a0quente',design:{colors:{primary:'#112233',secondary:'#445566',accent:'#cc8800',background:'#ffffff',surface:'#eeeeee'},seed:n*31+7},
  contact:n%3===0?{}:n%3===1?{whatsapp:'14999998888',email:'a@b.co',address:'Rua 1',hours:'8h',instagram:'x.y',facebook:'fb.x',tiktok:'tk',youtube:'can-al',phone:'1433334444'}:{email:'a@b.co'},
  sections:all.map((t,i)=>({type:t,heading:'Título '+t+(n%2?' muito comprido para caber em uma linha só':''),body:i%2?'Texto <i>x</i>':'',items:['Um','','Três'],details:['d1','','d3'],img:i%4===0?F:null,imgs:[F,null,null],faq:[{q:'P?',a:'R'}],offers:[{name:'A',price:'R$ 1',note:'n'}],quotes:[{text:'Bom',name:'Zé'},{text:'x'}],fields:['Nome','E-mail','Data desejada','Mensagem'],video:n%2?'https://youtu.be/dQw4w9WgXcQ':'',page:n%4===0?i%3:0,off:i===5&&n%5===0})),
  pages:n%4===0?['Início','Dois','Três']:[],logo:n%5===1?F:null,float:n%2===0,cta:n%7===0?{label:'Ir',link:'https://x.com/a?b=1&c=2'}:{},note:'CNPJ',notice:n%3?'Aberto <b>hoje</b> & amanhã':'',noticeLink:n%6===1?'https://x.com/a?b=1&c=2':''});
@@ -18,7 +18,7 @@ bad = 0
 with sync_playwright() as p:
     pg = p.chromium.launch().new_page()
     pg.set_content('<!doctype html><script>window.LKS={}</script>')
-    for f in ('js/site-projeto.js', 'js/site-renderer.js'): pg.add_script_tag(path=os.path.join(ROOT, f))
+    for f in ('js/site-projeto.js', 'js/site-modelos.js', 'js/site-renderer.js'): pg.add_script_tag(path=os.path.join(ROOT, f))
     for key, project, server in cases:
         browser = pg.evaluate("p=>{const r=document.createElement('main');LKS.site.render(r,p,{detached:true});return r.outerHTML}", project)
         if browser != server:

@@ -17,7 +17,7 @@ const cache = new Map();
 const file = (name) => { if (!cache.has(name)) cache.set(name, fs.readFileSync(path.join(ROOT, name))); return cache.get(name); };
 let site = null;
 function renderer() {
-  if (!site) { const window = { LKS: { projeto: P } }; require('../../js/site-renderer')(window, document); site = window.LKS.site; }
+  if (!site) { const window = { LKS: { projeto: P, modelos: require('../../js/site-modelos') } }; require('../../js/site-renderer')(window, document); site = window.LKS.site; }
   return site;
 }
 const named = (data, ext) => ({ data: Buffer.from(data), name: `${crypto.createHash('sha256').update(data).digest('hex')}.${ext}` });
