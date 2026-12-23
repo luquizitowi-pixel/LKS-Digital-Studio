@@ -430,7 +430,7 @@
   var back = new URLSearchParams(location.search), from = back.get('projeto');
   if (back.get('pagamento') && /^[0-9a-f-]{36}$/.test(from || '')) {
     history.replaceState(null, '', location.pathname + '#conta');
-    document.getElementById('acc-tab-projetos').click();
+    LKS.conta.open('projetos');
     N.me().then(function (user) { if (user) return open(from, function () { renewing = back.get('pagamento') === 'renovacao'; watch = 20; return check(); }); }).catch(function () { /* a pessoa entra de novo e abre pela lista */ });
   }
 })();

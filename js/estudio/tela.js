@@ -49,7 +49,8 @@
     box.setAttribute('role', 'status');
     box.append(el('span', '', message));
     if (action) box.append(button(action[0], function () { box.remove(); action[1](); }));
-    document.getElementById('view-builder').append(box);
+    var studio = document.getElementById('view-builder');
+    (studio && studio.classList.contains('is-active') ? studio : document.body).append(box);
     timer = setTimeout(function () { box.remove(); }, 6000);
   }
   function download(name, text, type) {

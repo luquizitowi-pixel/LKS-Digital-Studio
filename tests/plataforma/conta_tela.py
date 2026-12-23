@@ -12,7 +12,7 @@ with Plataforma() as P, sync_playwright() as pw:
     fill(pg, 'ana@teste.dev', SENHA); pg.click('#lks-auth-login'); say(pg, 'E-mail ou senha incorretos'); check('não diz se o e-mail tem conta', True)
     pg.click('#lks-auth-register'); pg.fill('#lks-auth-name', 'Ana'); pg.click('#lks-auth-register'); say(pg, 'Conta criada'); check('cadastro entra na conta', pg.inner_text('#lks-account-detail') == 'ana@teste.dev' and pg.inner_text('#lks-account-name') == 'Ana')
     check('o perfil nasce junto', P.cmd('sql', 'select count(*) from public.profiles') == '1')
-    check('mostra por onde a pessoa entra', pg.inner_text('#acc-way-email') == 'Conectado' and pg.inner_text('#acc-way-google') == 'Não conectada' and pg.inner_text('#acc-letter') == 'A')
+    check('a inicial aparece no topo', pg.inner_text('#acc-letter') == 'A')
     # Google: o botão só existe quando o servidor de login diz que está ligado
     off = page(b, P); off.evaluate("location.hash='conta'"); off.wait_for_selector('#lks-auth-form:not([hidden])'); off.wait_for_timeout(400); check('sem Google ligado, o botão não aparece', off.is_hidden('#acc-google') and off.is_hidden('#acc-ways'))
     g = page(b, P); g.context.route('**/auth/v1/settings', lambda r: r.fulfill(json={'external': {'google': True}})); g.context.route('**/auth/v1/authorize**', lambda r: r.fulfill(body='google'))

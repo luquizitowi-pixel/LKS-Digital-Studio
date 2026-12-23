@@ -346,7 +346,7 @@ with sync_playwright() as p:
     print('\nMinha conta')
     pg2.goto(B + '#conta'); pg2.wait_for_timeout(300)
     check('visitante não vê "Sair" nem e-mail de conta', not pg2.is_visible('text=Sair da conta') and pg2.is_visible('#view-conta'))
-    pg2.click('#acc-tab-seguranca'); pg2.click('#acc-erase'); pg2.click('.st-ask button:text-is("Apagar tudo")')
+    pg2.click('#acc-tab-armazenamento'); pg2.click('#acc-erase'); pg2.click('.st-ask button:text-is("Apagar tudo")')
     pg2.wait_for_selector('.st-toast', state='attached')
     check('apagar tudo limpa conversas e memória do aparelho', pg2.evaluate("(async () => (await LKS.memoria.all()).length + LKS.memoria.facts().length)()") == 0)
     check('nenhum erro de console', not errors, errors[:4])

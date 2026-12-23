@@ -34,6 +34,7 @@ Os últimos quatro usam `pip install playwright`.
 | `banco` | Regras de acesso, limites, versões e auditoria |
 | `publicacao` | Fila, falhas, retomada, fotos e endereço |
 | `pagamentos` | Ensaio antes de cobrar, pedido, assinatura, duplicidade, estorno e vencimento |
+| `conta`, `minha_conta_tela`, `email_tela` | Área Minha conta: perfil, foto, preferências, avisos, aparelhos, duas etapas, conectar e desconectar (login real, GitHub simulado), troca de e-mail, separação entre contas e falhas |
 | `comercial`, `comercial_tela` | Preços pelo painel, renovação automática, cancelamento, devolução, arquivos do site e fim da conta |
 | `modelos`, `modelos_tela` | Catálogo, publicação com qualquer modelo sem cobrança a mais e as fotos do modelo no site publicado |
 | `movimento` | Animações do site da LKS: entradas, demonstração da página inicial, pausa e opção de menos movimento |

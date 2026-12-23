@@ -48,7 +48,7 @@ const { start, runner } = require('./ambiente');
     await t('funções do servidor não podem ser chamadas pelo navegador', async () => {
       const open = db.sql(`select p.proname from pg_proc p where p.pronamespace='public'::regnamespace
         and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) order by 1`).split('\n');
-      assert.deepEqual(open, ['lks_delete_project', 'lks_recover_project', 'lks_rename_project', 'lks_restore_version', 'lks_save_project']);
+      assert.deepEqual(open, ['lks_delete_project', 'lks_recover_project', 'lks_rename_project', 'lks_restore_version', 'lks_save_project', 'lks_second_step']);
       assert.equal(db.sql(`select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')`), '0');
       assert.equal(db.sql(`select count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity`), '0');
       assert.equal(db.sql(`select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and proconfig is null`), '0', 'função sem search_path');

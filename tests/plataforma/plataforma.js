@@ -26,7 +26,7 @@ const project = (title = 'Padaria Sol', extra = {}) => ({
 });
 
 async function start({ env = {} } = {}) {
-  const db = await startDb(), hosting = await freePort(), stops = [];
+  const github = await rede.startGithub(), db = await startDb({ github: github.url }), hosting = await freePort(), stops = [github.stop];
   /* Porta na frente do motor da Cloudflare, para simular queda, lentidão e recusa da hospedagem */
   const { Miniflare, convertV4MiniflareOptions } = require(path.join(ROOT, 'hospedagem/node_modules/miniflare'));
   const mf = new Miniflare(convertV4MiniflareOptions({ modules: [{ type: 'ESModule', path: 'worker.mjs', contents: fs.readFileSync(path.join(ROOT, 'hospedagem/worker.mjs'), 'utf8') }], compatibilityDate: '2026-08-01', r2Buckets: ['BUCKET'], bindings: { ADMIN_TOKEN: TOKEN, ADMIN_HOST: '127.0.0.1', USAGE_FLUSH_MS: '300' }, port: 0, host: '127.0.0.1' }));
@@ -68,7 +68,7 @@ async function start({ env = {} } = {}) {
     http.get({ host: '127.0.0.1', port: hosting, path: where, agent: false, headers: { Host: `${host}:${hosting}` } }, (res) => { const p = []; res.on('data', (c) => p.push(c)).on('end', () => resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(p).toString() })); }).on('error', reject);
   });
   return {
-    db, api, visit, fault, mp, dns, cf, mail, port, hosting, DOMAIN, CRON, mf,
+    db, github, api, visit, fault, mp, dns, cf, mail, port, hosting, DOMAIN, CRON, mf,
     /* Abre o painel como a pessoa faria: cadastra o celular na primeira vez e digita o código. */
     async panel(who) {
       if (!who.secret) { const made = await api(who, 'POST', 'admin', { acao: 'codigo_novo' }); if (made.status !== 200) throw new Error(made.body.toString()); Object.assign(who, { secret: made.json.chave, factor: made.json.fator }); }

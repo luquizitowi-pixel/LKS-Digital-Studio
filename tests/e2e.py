@@ -246,7 +246,8 @@ with sync_playwright() as p:
         ctx.close()
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, errors)
     pg.goto(B)
-    imgs = pg.evaluate("Array.from(document.images).map(i=>i.currentSrc)")
+    # a foto da pessoa só tem endereço depois que ela entra e escolhe uma
+    imgs = pg.evaluate("Array.from(document.images).filter(i=>i.id !== 'c-foto-topo').map(i=>i.currentSrc)")
     miss = [u for u in imgs if urllib.request.urlopen(u).status != 200]
     check(f'todas as {len(imgs)} imagens da página carregam (HTTP 200)', not miss, miss)
     for a in ['logo-lks.png', 'argola-lks.png', 'favicon.png', 'og.jpg', 'argola-lks.webp', 'apple-touch-icon.png', 'icon-192.png', 'favicon-48.png', 'fonts/Inter-Regular.woff']:

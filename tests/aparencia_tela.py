@@ -51,14 +51,14 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(); pages = []
 
     print('\nCores')
-    pg = open_page(b, False); pages.append(pg); go(pg, 'aparencia')
+    pg = open_page(b, False); pages.append(pg); go(pg, 'preferencias')
     check('a conta aparece na vitrine, com preto e cinza de início', pg.evaluate(ACTIVE) == 'view-conta' and pg.is_checked('[value=escuro]') and pg.evaluate(BG) == BLACK)
     check('são só três opções de cor', pg.locator('.acc-theme strong').all_inner_texts() == ['Preto e cinza', 'Branco e cinza', 'Cor do sistema'])
     pick(pg, 'claro'); until(pg, f"{BG} === '{WHITE}'")
     check('branco e cinza troca na hora, até a barra do navegador', pg.get_attribute('meta[name="theme-color"]', 'content') == '#ffffff')
     pg.reload(wait_until='commit'); until(pg, "!!document.body")
     check('e continua ao voltar, desde o começo', pg.evaluate("document.documentElement.classList.contains('claro')") and pg.evaluate(BG) == WHITE)
-    pg.click('#acc-tab-aparencia'); pg.wait_for_timeout(700); pick(pg, 'sistema'); until(pg, f"{BG} === '{WHITE}'")
+    pg.click('#acc-tab-preferencias'); pg.wait_for_timeout(700); pick(pg, 'sistema'); until(pg, f"{BG} === '{WHITE}'")
     pg.emulate_media(color_scheme='dark'); until(pg, f"{BG} === '{BLACK}'"); pg.emulate_media(color_scheme='light'); until(pg, f"{BG} === '{WHITE}'")
     check('cor do sistema acompanha o aparelho sem recarregar', True)
     pick(pg, 'escuro'); until(pg, f"{BG} === '{BLACK}'"); check('voltar ao original não deixa nada guardado', pg.evaluate("localStorage.getItem('lks-tema')") is None)
@@ -71,30 +71,38 @@ with sync_playwright() as pw:
         pg.evaluate('v => { location.hash = v }', v); until(pg, f"{ACTIVE} === 'view-{v}'"); wide.append(pg.evaluate('document.documentElement.scrollWidth - innerWidth'))
     check('com o texto maior nada sobra na lateral', max(wide) <= 0, wide)
     pg.reload(); check('o tamanho continua ao voltar', pg.evaluate(size) == before * 1.25)
-    pg.click('#acc-tab-aparencia'); pick(pg, 'normal')
+    pg.click('#acc-tab-preferencias'); pick(pg, 'normal')
     pg.click('#pref-motion'); pg.click('#pref-intro')
     pg.reload(); check('reduzir animações continua ligado', pg.evaluate("document.documentElement.classList.contains('reduce-motion')"))
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, storage_state=pg.context.storage_state()); no = ctx.new_page(); no.goto(B); check('sem abertura, o site já entra na página', no.is_hidden('#intro'))
     ctx = b.new_context(viewport={'width': 390, 'height': 844}); yes = ctx.new_page(); yes.goto(B); check('quem não mudou nada vê a abertura', yes.is_visible('#intro'))
 
     print('\nPreferências')
-    pg.click('#acc-tab-preferencias'); pg.fill('#acc-name-field', '  Ana   Lima '); pg.click('#acc-name-form button')
+    pg.click('#acc-tab-perfil'); pg.fill('#acc-name-field', '  Ana   Lima '); pg.click('#acc-name-form button')
     check('o nome e a inicial aparecem no topo', pg.inner_text('#lks-account-name') == 'Ana Lima' and pg.inner_text('#acc-letter') == 'A')
     pg.reload(); check('e continuam ao voltar', pg.inner_text('#lks-account-name') == 'Ana Lima')
     check('o login fechado é dito com clareza, sem botão que não funciona', pg.locator('#acc-ways em').all_inner_texts() == ['Abre em breve'] * 2 and pg.is_hidden('#acc-google') and pg.is_hidden('#lks-auth-form') and 'ainda não está aberto' in pg.inner_text('#lks-auth-off'))
     pg.click('#acc-now-go'); until(pg, ACTIVE + " === 'view-ias'"); pg.fill('#eq-name', 'Padaria Aurora'); pg.click('.eq-field .btn'); until(pg, "document.querySelector('.eq').dataset.step === 'type'")
     pg.evaluate("location.hash = 'conta'"); until(pg, "document.getElementById('acc-now-title').textContent === 'Continue o site de Padaria Aurora'")
     check('a conta oferece continuar o rascunho', pg.inner_text('#acc-now-go') == 'Continuar rascunho')
-    pg.click('#acc-tab-preferencias'); pg.click('#acc-team-delete'); pg.click('.st-ask .btn-primary'); until(pg, "document.getElementById('acc-team-text').textContent === 'Nenhum rascunho guardado.'")
+    pg.click('#acc-tab-armazenamento'); pg.click('#acc-team-delete'); pg.click('.st-ask .btn-primary'); until(pg, "document.getElementById('acc-team-text').textContent === 'Nenhum rascunho guardado.'")
     check('apagar o rascunho apaga', pg.is_hidden('#acc-team-delete') and not pg.evaluate("(JSON.parse(localStorage.getItem('lks-equipe')) || {}).name"))
-    check('na vitrine some o que depende da IA', pg.is_hidden('#acc-tab-atividade') and pg.is_hidden('#acc-forget') and pg.is_hidden('#acc-backup'))
-    pg.focus('#acc-tab-projetos'); pg.click('#acc-tab-projetos'); pg.keyboard.press('ArrowRight'); check('as setas do teclado pulam a aba escondida', pg.evaluate('document.activeElement.id') == 'acc-tab-aparencia')
+    check('na vitrine some o que depende da IA', pg.is_hidden('#acc-backup') and not pg.evaluate("[...document.querySelectorAll('#acc-log, #acc-forget')].some(n => n.closest('.so-ia').checkVisibility())"))
+    pg.click('#acc-tab-ajuda'); pg.focus('#acc-tab-ajuda'); pg.keyboard.press('ArrowRight'); until(pg, "document.activeElement.id === 'acc-tab-geral'"); check('as setas do teclado percorrem as seções e dão a volta', pg.is_visible('#acc-geral'))
+    check('as 11 seções estão lá', pg.locator('.acc-tabs [role=tab] span').count() == 11)
+    asks = [k for k in ('perfil', 'seguranca', 'avisos') if pg.click('#acc-tab-' + k) or 'login ainda não está aberto' not in pg.inner_text(f'#acc-{k} .acc-need')]
+    check('sem login, a seção diz isso em vez de mostrar botão morto', not asks and pg.locator('.acc-need button:visible').count() == 0, asks)
+    pg.click('#acc-tab-conexoes'); check('conexão sem configuração é dita com clareza', pg.locator('#c-conexoes .acc-tag').all_inner_texts() == ['Disponível após configuração'] * 4 and pg.locator('#c-conexoes button').count() == 0)
+    pg.click('#acc-tab-planos'); check('planos mostram os preços de verdade', '29,90' in pg.inner_text('#c-opcoes') and '12,00' in pg.inner_text('#c-opcoes') and '79,90' in pg.inner_text('#c-opcoes'))
+    pg.click('#acc-tab-projetos'); pg.click('#c-modelos'); pg.wait_for_selector('.ct[open]'); check('ver modelos abre o catálogo', True); pg.keyboard.press('Escape')
+    pg.click('#acc-tab-ajuda'); pg.click('.acc-faq summary'); check('a ajuda responde na própria tela', '29,90' in pg.inner_text('.acc-faq [open]'))
+    pg.click('#c-problema'); until(pg, ACTIVE + " === 'view-contato'"); check('relatar problema abre o formulário já começado', pg.input_value('#f-message').startswith('Quero relatar um problema'))
 
-    full = open_page(b, True); pages.append(full); go(full, 'preferencias')
+    full = open_page(b, True); pages.append(full); go(full, 'privacidade')
     full.evaluate("LKS.memoria.learn(['Vende pão'])"); full.evaluate("location.hash = 'inicio'"); full.evaluate("location.hash = 'conta'"); until(full, "document.getElementById('acc-facts').textContent.startsWith('1 informação')")
     full.click('#acc-forget'); full.click('.st-ask .btn-primary'); until(full, 'LKS.memoria.facts().length === 0'); check('esquecer tudo limpa a memória da IA', True)
-    full.click('#acc-backup'); check('backup sem conversas explica', 'Ainda não há conversas' in full.inner_text('.st-toast'))
-    full.fill('#acc-name-field', 'Bia'); full.click('#acc-name-form button'); full.click('#acc-tab-seguranca'); full.click('#acc-erase'); full.click('.st-ask .btn-primary'); until(full, "document.getElementById('lks-account-name').textContent === 'Visitante'")
+    full.click('#acc-tab-armazenamento'); full.click('#acc-backup'); check('backup sem conversas explica', 'Ainda não há conversas' in full.inner_text('.st-toast') and full.is_visible('.st-toast'))
+    full.click('#acc-tab-perfil'); full.fill('#acc-name-field', 'Bia'); full.click('#acc-name-form button'); full.click('#acc-tab-armazenamento'); full.click('#acc-erase'); full.click('.st-ask .btn-primary'); until(full, "document.getElementById('lks-account-name').textContent === 'Visitante'")
     check('apagar tudo leva também o nome', full.evaluate("localStorage.getItem('lks-nome')") is None)
 
     look = "JSON.stringify([...document.querySelectorAll('.ct-show .site, .ct-show .site *')].map(n => { const s = getComputedStyle(n); return [...s].filter(p => /color|background|border|shadow|fill|font|filter/.test(p)).map(p => s.getPropertyValue(p)); }))"
@@ -105,7 +113,7 @@ with sync_playwright() as pw:
         faint = []
         for v in ('inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'contato', 'builder', 'conta', 'privacidade', 'cookies'):
             pg.goto(B + '#' + v); pg.reload(); until(pg, f"{ACTIVE} === 'view-{v}'"); pg.wait_for_timeout(250)
-            for tab in (('geral', 'projetos', 'aparencia', 'preferencias', 'seguranca') if v == 'conta' else (None,)):
+            for tab in (('geral', 'perfil', 'conexoes', 'seguranca', 'preferencias', 'avisos', 'planos', 'projetos', 'armazenamento', 'privacidade', 'ajuda') if v == 'conta' else (None,)):
                 if tab: pg.click('#acc-tab-' + tab); pg.wait_for_timeout(300)
                 faint += [f'{v}: {x}' for x in pg.evaluate(CONTRAST)]
         check(f'{width} px: todo texto se lê no branco e cinza', not faint, faint[:12])

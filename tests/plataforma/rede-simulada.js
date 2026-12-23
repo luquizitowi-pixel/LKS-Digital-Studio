@@ -60,4 +60,30 @@ async function startEmail() {
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
   return { state, TOKEN, url: `http://127.0.0.1:${server.address().port}`, stop: () => { server.closeAllConnections(); server.close(); } };
 }
-module.exports = { startDns, startCertificates, startEmail };
+/* Página de autorização e API do GitHub: só o que o login (GoTrue) usa. Confere o segredo e o código, como o verdadeiro. */
+async function startGithub() {
+  const state = { asked: [], deny: false, id: 4242, email: 'ana-dev@exemplo.com' };
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x'), send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (url.pathname === '/login/oauth/authorize') {
+      state.asked.push(Object.fromEntries(url.searchParams));
+      const back = new URL(url.searchParams.get('redirect_uri'));
+      back.searchParams.set('state', url.searchParams.get('state'));
+      if (state.deny) { back.searchParams.set('error', 'access_denied'); back.searchParams.set('error_description', 'The user denied access'); } else back.searchParams.set('code', 'codigo-do-github');
+      res.writeHead(302, { Location: back.href });
+      return res.end();
+    }
+    let raw = '';
+    req.on('data', (c) => { raw += c; }).on('end', () => {
+      if (url.pathname === '/login/oauth/access_token') return send(raw.includes('codigo-do-github') ? 200 : 400, { access_token: 'ficha-do-github', token_type: 'bearer', scope: 'user:email' });
+      if (!/ficha-do-github/.test(req.headers.authorization || '')) return send(401, {});
+      if (url.pathname.endsWith('/user/emails')) return send(200, [{ email: state.email, primary: true, verified: true }]);
+      if (url.pathname.endsWith('/user')) return send(200, { id: state.id, login: 'ana-dev', name: 'Ana Dev', avatar_url: '' });
+      return send(404, {});
+    });
+    return undefined;
+  });
+  await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
+  return { state, url: `http://127.0.0.1:${server.address().port}`, stop: () => { server.closeAllConnections(); server.close(); } };
+}
+module.exports = { startGithub, startDns, startCertificates, startEmail };

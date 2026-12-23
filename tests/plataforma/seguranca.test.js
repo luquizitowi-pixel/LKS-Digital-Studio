@@ -34,9 +34,9 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       const policies = JSON.parse(db.sql("select json_object_agg(tablename, qual) from pg_policies where schemaname='public' and tablename like 'lks\\_%' and cmd in ('SELECT','ALL')"));
       for (const table of readable) assert.match(policies[table], /auth\.uid\(\)/, table); assert.deepEqual(readable, ['lks_assets', 'lks_deployments', 'lks_domains', 'lks_orders', 'lks_project_versions', 'lks_projects', 'lks_requests', 'lks_sites', 'lks_subscriptions']);
     });
-    await t('o navegador só alcança as 5 funções do cliente', async () => {
+    await t('o navegador só alcança as 5 funções do cliente e a regra das duas etapas', async () => {
       const list = (role) => db.sql(`select coalesce(string_agg(p.proname, ' ' order by p.proname),'') from pg_proc p where p.pronamespace='public'::regnamespace and has_function_privilege('${role}', p.oid, 'EXECUTE')`);
-      assert.equal(list('anon'), ''); assert.equal(list('authenticated'), 'lks_delete_project lks_recover_project lks_rename_project lks_restore_version lks_save_project');
+      assert.equal(list('anon'), ''); assert.equal(list('authenticated'), 'lks_delete_project lks_recover_project lks_rename_project lks_restore_version lks_save_project lks_second_step');
     });
     await t('funções com poder do dono têm caminho de busca fixo', async () => assert.equal(db.sql("select count(*) from pg_proc where pronamespace='public'::regnamespace and prosecdef and not coalesce(array_to_string(proconfig, ','),'') like '%search_path=%'"), '0'));
     await t('painel: visitante e cliente são barrados em todas as ações', async () => {

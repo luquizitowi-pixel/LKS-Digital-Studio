@@ -5,6 +5,7 @@ Todas as rotas recebem `acao` e devolvem JSON. O login vai no cabeçalho `Author
 | Rota | GET | POST |
 |---|---|---|
 | `/api/projetos` | `listar`, `abrir`, `versoes`, `versao`, `foto` | `salvar`, `foto`, `renomear`, `voltar`, `duplicar`, `excluir`, `recuperar`, `conta_nome`, `conta_encerrar` |
+| `/api/conta` | `ver`, `exportar` | `perfil`, `foto`, `preferencias`, `avisar`, `avisos_lidos`, `avisos_limpar`, `acesso_encerrar`, `contato_pedir`, `contato_confirmar`, `contato_tirar`, `duas_etapas` |
 | `/api/publicacao` | `config` (sem login), `situacao`, `endereco`, `dominio`, `arquivos` | `endereco`, `publicar`, `andamento`, `cancelar`, `despublicar`, `dominio`, `verificar_dominio`, `remover_dominio` |
 | `/api/pagamentos` | `pedidos` | `criar`, `conferir`, `renovar`, `parar_renovacao`, `cancelar_plano`, `pedir_devolucao`; com `?origem=mercadopago`, o aviso assinado |
 | `/api/admin` | `eu`, `pronto`, `equipe`, `resumo`, `projetos`, `clientes`, `projeto`, `pagamentos`, `publicacoes`, `dominios`, `eventos`, `acessos`, `ia`, `precos`, `assinaturas`, `devolucoes` | `codigo_novo`, `codigo`, `acesso_encerrar`, `equipe_celular`, `ia_mudar`, `ia_liberar`, `precos_mudar`, `devolver`, `devolucao_recusar`, `parar_renovacao`, `equipe_mudar`, `email_teste`, `suspender`, `reativar`, `despublicar`, `tentar_de_novo`, `conferir_pagamento` |

@@ -16,7 +16,7 @@ with Plataforma() as P, sync_playwright() as pw:
     pg.evaluate("""() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'); x.fillStyle = '#c04020'; x.fillRect(0, 0, 400, 300); const u = c.toDataURL('image/jpeg');
       LKS.estudio.change(p => { p.sections[0].img = u; p.logo = c.toDataURL('image/png'); }) }""")
     pg.click('#pl-projetos >> text=Salvar na conta')
-    until(pg, "() => document.querySelector('.pl-say').textContent === 'Projeto salvo na conta.'", limit=15)
+    until(pg, "() => document.querySelector('#pl-projetos .pl-say').textContent === 'Projeto salvo na conta.'", limit=15)
     check('salva na conta com as fotos', P.cmd('sql', 'select count(*) from public.lks_assets') == '2')
     title = pg.inner_text('.pl-card h3'); check('cartão mostra a situação', 'Não publicado' in pg.inner_text('.pl-card'))
     shot(pg, 'projetos'); check('sem rolagem lateral no celular', overflow(pg) <= 0)
@@ -47,7 +47,7 @@ with Plataforma() as P, sync_playwright() as pw:
     # lista
     tab(two); two.wait_for_selector('.pl-card')
     two.evaluate("const real = window.realFetch = fetch; window.fetch = (u, o) => /listar/.test(u) ? new Promise(r => setTimeout(r, 1200)).then(() => real(u, o)) : real(u, o); void LKS.projetosDaConta()")
-    until(two, "() => document.querySelector('.pl-say').textContent.includes('Buscando')"); two.locator('.pl-card').first.get_by_text('Abrir').click()
+    until(two, "() => document.querySelector('#pl-projetos .pl-say').textContent.includes('Buscando')"); two.locator('.pl-card').first.get_by_text('Abrir').click()
     until(two, "() => location.hash === '#builder'", limit=12); check('tocar em Abrir durante a atualização da lista funciona', True)
     two.evaluate('window.fetch = realFetch'); tab(two)
     two.click('.pl-card >> text=Duplicar'); until(two, "() => document.querySelectorAll('#pl-projetos > .pl-list .pl-card').length === 2", limit=15)
@@ -90,7 +90,7 @@ with Plataforma() as P, sync_playwright() as pw:
     check('a mudança é contada no projeto da conta', held[0].startswith('Bearer ') and int(ops("count(*) filter (where o.project_id is not null and o.kind = 'edicao')")) > 0)
 
     # outra pessoa no mesmo aparelho
-    pg.evaluate("location.hash='conta'"); pg.click('#lks-auth-logout'); pg.wait_for_selector('#lks-auth-form:not([hidden])')
+    pg.evaluate("location.hash='conta'"); pg.click('#acc-tab-geral'); pg.click('#lks-auth-logout'); pg.wait_for_selector('#lks-auth-form:not([hidden])')
     check('sair esconde os projetos da conta', pg.locator('#pl-projetos').is_hidden())
     login(pg, 'bia@teste.dev'); tab(pg); until(pg, "() => document.querySelector('.pl-none')")
     check('outra conta não vê nada da Ana', 'Nenhum projeto salvo na conta ainda' in pg.inner_text('#pl-projetos'))

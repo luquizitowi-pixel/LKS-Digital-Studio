@@ -53,7 +53,7 @@ function mailbox() {
 }
 
 /* confirma: o cadastro só vale depois do link do e-mail, como está no Supabase real */
-async function start({ vazio = false, confirma = process.env.LKS_TESTE_CONFIRMA === '1' } = {}) {
+async function start({ vazio = false, confirma = process.env.LKS_TESTE_CONFIRMA === '1', github = '' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lks-amb-')), stops = [];
   /* a mesma versão do Supabase da LKS (17), quando baixada por scripts/baixar-servicos-teste.sh */
   const own = path.join(process.env.LKS_PG17 || '/opt/lks-pg17', 'usr'), pg17 = fs.existsSync(`${own}/lib/postgresql/17/bin/postgres`);
@@ -90,6 +90,7 @@ async function start({ vazio = false, confirma = process.env.LKS_TESTE_CONFIRMA 
     PATH: process.env.PATH, GOTRUE_DB_DRIVER: 'postgres', DATABASE_URL: `postgres://supabase_auth_admin@127.0.0.1:${pg}/postgres`, GOTRUE_DB_MIGRATIONS_PATH: path.join(BIN, 'auth/migrations'),
     GOTRUE_API_HOST: '127.0.0.1', PORT: String(auth), API_EXTERNAL_URL: `http://127.0.0.1:${auth}`, GOTRUE_SITE_URL: 'http://localhost', GOTRUE_JWT_SECRET: SECRET, GOTRUE_JWT_EXP: '3600',
     GOTRUE_JWT_AUD: 'authenticated', GOTRUE_JWT_DEFAULT_GROUP_NAME: 'authenticated', GOTRUE_MAILER_AUTOCONFIRM: String(!confirma), GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true',
+    GOTRUE_SECURITY_MANUAL_LINKING_ENABLED: 'true', ...(github ? { GOTRUE_EXTERNAL_GITHUB_ENABLED: 'true', GOTRUE_EXTERNAL_GITHUB_CLIENT_ID: 'lks-teste', GOTRUE_EXTERNAL_GITHUB_SECRET: 'segredo-do-github-de-teste', GOTRUE_EXTERNAL_GITHUB_URL: github, GOTRUE_EXTERNAL_GITHUB_REDIRECT_URI: `http://127.0.0.1:${auth}/callback`, GOTRUE_URI_ALLOW_LIST: 'http://localhost:*/**' } : {}),
     ...(inbox ? { GOTRUE_SMTP_HOST: '127.0.0.1', GOTRUE_SMTP_PORT: String(inbox.port), GOTRUE_SMTP_ADMIN_EMAIL: 'avisos@lks.teste', GOTRUE_URI_ALLOW_LIST: 'http://localhost:*/**' } : {}),
   } });
   await ready(async () => (await fetch(`http://127.0.0.1:${auth}/health`)).ok, 'login (GoTrue)');

@@ -32,6 +32,35 @@
     return lib && typeof lib.createClient === 'function' ? lib : null;
   }
 
+  function create(options) {
+    return sdk().createClient(config.url, config.anonKey, { auth: { persistSession: true, storageKey: 'lks-auth-session', ...options } });
+  }
+  /* Google, GitHub e Microsoft usam PKCE: o código que volta no endereço só serve neste navegador, que guardou a outra metade.
+     Os links de e-mail continuam no formato comum, porque muita gente pede no computador e abre no celular. */
+  let oauth = null;
+  function pkce() {
+    if (!oauth) oauth = create({ flowType: 'pkce', autoRefreshToken: false, detectSessionInUrl: false });
+    return oauth.auth;
+  }
+  /* A ficha de acesso ao Google ou ao GitHub não é usada para nada: não fica guardada no navegador. */
+  function dropTokens() {
+    try {
+      const saved = JSON.parse(global.localStorage.getItem('lks-auth-session'));
+      delete saved.provider_token;
+      delete saved.provider_refresh_token;
+      global.localStorage.setItem('lks-auth-session', JSON.stringify(saved));
+    } catch (e) { /* nada guardado */ }
+  }
+  let finishing = null;
+  function finishOAuth() {
+    const here = global.location ? new URL(global.location.href) : null, code = here && here.searchParams.get('conta') && here.searchParams.get('code');
+    if (!code) return finishing || Promise.resolve();
+    here.searchParams.delete('code');
+    global.history.replaceState(null, '', here); /* o código não fica no histórico */
+    finishing = pkce().exchangeCodeForSession(code).then(({ error }) => { state.error = error ? 'oauth_failed' : null; dropTokens(); });
+    return finishing;
+  }
+
   async function getClient() {
     if (state.client) return state.client;
     await load();
@@ -41,14 +70,9 @@
       state.error = 'AUTH_NOT_CONFIGURED';
       throw new Error('Autenticação não configurada. Informe URL e chave pública do Supabase.');
     }
-    state.client = sdk().createClient(config.url, config.anonKey, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-        storageKey: 'lks-auth-session'
-      }
-    });
+    await finishOAuth();
+    if (state.client) return state.client;
+    state.client = create({ autoRefreshToken: true, detectSessionInUrl: true });
     state.ready = true;
     return state.client;
   }
@@ -61,6 +85,9 @@
     [/weak_password|password should/i, 'Escolha uma senha mais forte, com letras e números.'],
     [/insufficient_aal/i, 'Digite também o código do seu celular.'],
     [/mfa_verification_failed|mfa_challenge_expired/i, 'Código errado. Digite o que aparece agora no aplicativo.'],
+    [/identity_already_exists/i, 'Esta conta já está ligada a outra conta da LKS.'],
+    [/single_identity|email_conflict_identity/i, 'Esta é a única forma de entrar na sua conta. Crie uma senha antes de desconectar.'],
+    [/manual_linking_disabled|provider is not enabled|validation_failed/i, 'Esta conexão ainda não foi ligada pela LKS.'],
     [/same_password|different from the old/i, 'A senha nova precisa ser diferente da atual.'],
     [/rate_limit|security purposes|too many/i, 'Muitas tentativas. Espere alguns minutos e tente de novo.'],
     [/otp_expired|expired|session_not_found|session missing/i, 'Este link expirou. Peça um novo em "Esqueci a senha".'],
@@ -95,20 +122,42 @@
 
   /* Vai para a página do Google e volta para redirectTo já dentro da conta. */
   async function signInWithGoogle(redirectTo) {
-    const { error } = await (await getClient()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+    await getClient();
+    const { error } = await pkce().signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (error) throw new Error(explain(error));
   }
   /* O servidor de login diz se o Google está ligado: o botão só aparece quando funciona. */
-  async function hasGoogle() {
-    try {
-      const r = await fetch(`${config.url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: config.anonKey } });
-      return r.ok && (await r.json()).external?.google === true;
-    } catch (e) { return false; }
+  let external = null;
+  function providers() {
+    if (!configured()) return Promise.resolve({});
+    if (!external) external = settings().catch(() => { external = null; return {}; });
+    return external;
+  }
+  async function hasGoogle() { return (await providers()).google === true; }
+  async function settings() {
+    const r = await fetch(`${config.url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: config.anonKey } });
+    if (!r.ok) throw new Error(r.status);
+    return (await r.json()).external || {};
+  }
+  /* Liga uma conta de fora à conta LKS já aberta. Pede só nome, e-mail e foto. */
+  async function link(provider, redirectTo) {
+    await getClient();
+    const { error } = await pkce().linkIdentity({ provider, options: { redirectTo, ...(provider === 'azure' ? { scopes: 'email' } : {}) } });
+    if (error) throw new Error(explain(error));
+  }
+  async function unlink(provider) {
+    const { auth } = await getClient(), { data, error } = await auth.getUserIdentities();
+    if (error) throw new Error(explain(error));
+    const identity = data.identities.find((i) => i.provider === provider);
+    if (!identity) return;
+    const { error: refused } = await auth.unlinkIdentity(identity);
+    if (refused) throw new Error(explain(refused));
+    await auth.refreshSession();
   }
 
-  /* everywhere: encerra a conta em todos os aparelhos, inclusive neste */
-  async function signOut(everywhere) {
-    const { error } = await (await getClient()).auth.signOut({ scope: everywhere === true ? 'global' : 'local' });
+  /* true: encerra a conta em todos os aparelhos, inclusive neste; 'others': em todos menos neste */
+  async function signOut(where) {
+    const { error } = await (await getClient()).auth.signOut({ scope: where === true ? 'global' : where === 'others' ? 'others' : 'local' });
     if (error) throw new Error(explain(error));
     return true;
   }
@@ -151,18 +200,73 @@
     return true;
   }
 
+  /* Confere a senha sem mexer no login aberto: o acesso criado pela conferência é fechado na hora. */
+  async function prove(email, password) {
+    const call = (path, token, body) => fetch(`${config.url.replace(/\/$/, '')}/auth/v1${path}`, { method: 'POST', headers: { apikey: config.anonKey, 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body || {}) });
+    let r;
+    try { r = await call('/token?grant_type=password', '', { email, password }); } catch (e) { throw new Error('Sem conexão. Verifique sua internet.'); }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(/invalid/i.test(`${data.error_code} ${data.msg}`) ? 'A senha atual está errada.' : explain({ code: data.error_code, message: data.msg }));
+    await call('/logout?scope=local', data.access_token).catch(() => { /* vence sozinho */ });
+  }
   /* Quem já está na conta: prova a senha atual antes de escolher outra. */
   async function changePassword(email, before, password) {
     checkPassword(password);
+    await prove(email, before);
     const { auth } = await getClient();
-    const { error } = await auth.signInWithPassword({ email, password: before });
-    if (error) throw new Error(/invalid/i.test(`${error.code} ${error.message}`) ? 'A senha atual está errada.' : explain(error));
     const { error: refused } = await auth.updateUser({ password });
     if (refused) throw new Error(/insufficient_aal/.test(refused.code) ? 'Você tem um celular cadastrado no painel. Troque a senha por "Esqueci a senha", que pede o código dele.' : explain(refused));
   }
   /* Depois de mudar o nome: o login passa a mostrar o novo também nos outros aparelhos. */
   async function rename(name) {
     const { data, error } = await (await getClient()).auth.updateUser({ data: { display_name: name } });
+    if (error) throw new Error(explain(error));
+    return data.user;
+  }
+
+  /* O e-mail só muda depois dos links enviados. Quem tem senha prova que é a própria pessoa. */
+  async function changeEmail(before, email, password, redirectTo) {
+    const to = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error('Informe um e-mail válido.');
+    if (to === before) throw new Error('Este já é o seu e-mail.');
+    if (password !== null) await prove(before, password);
+    const { data, error } = await (await getClient()).auth.updateUser({ email: to }, { emailRedirectTo: redirectTo });
+    if (error) throw new Error(/email_exists|already/i.test(`${error.code} ${error.message}`) ? 'Não foi possível usar este e-mail. Tente outro.' : explain(error));
+    return data.user;
+  }
+
+  /* ---------- Duas etapas ---------- */
+  /* A conta pede código e este acesso ainda não o digitou? */
+  async function needsStep() {
+    const { auth } = await getClient(), { data: { session } } = await auth.getSession();
+    if (!session || !session.user.app_metadata?.lks_etapas) return false;
+    const { data } = await auth.mfa.getAuthenticatorAssuranceLevel();
+    return Boolean(data) && data.currentLevel === 'aal1' && data.nextLevel === 'aal2';
+  }
+  /* Primeira vez: devolve o desenho e a chave para o aplicativo. Quem já tem celular cadastrado (a equipe) só digita o código. */
+  async function enrollStep() {
+    const { auth } = await getClient(), { data, error } = await auth.mfa.listFactors();
+    if (error) throw new Error(explain(error));
+    if (data.totp.length) return { id: data.totp[0].id };
+    for (const old of data.all) await auth.mfa.unenroll({ factorId: old.id });
+    const made = await auth.mfa.enroll({ factorType: 'totp', friendlyName: `Conta ${Date.now()}`, issuer: 'LKS Digital Studio' });
+    if (made.error) throw new Error(explain(made.error));
+    return { id: made.data.id, image: made.data.totp.qr_code, secret: made.data.totp.secret };
+  }
+  async function verifyStep(code, id) {
+    const digits = String(code || '').replace(/\D/g, ''), { auth } = await getClient();
+    if (digits.length !== 6) throw new Error('Digite os 6 números do aplicativo.');
+    let factorId = id;
+    if (!factorId) {
+      const { data, error } = await auth.mfa.listFactors();
+      if (error || !data.totp.length) throw new Error(explain(error));
+      factorId = data.totp[0].id;
+    }
+    const { error } = await auth.mfa.challengeAndVerify({ factorId, code: digits });
+    if (error) throw new Error(explain(error));
+  }
+  async function refresh() {
+    const { data, error } = await (await getClient()).auth.refreshSession();
     if (error) throw new Error(explain(error));
     return data.user;
   }
@@ -188,7 +292,7 @@
 
   global.LKSAuth = Object.freeze({
     isConfigured: configured,
-    signUp, signIn, signInWithGoogle, hasGoogle, signOut, getSession, getUser, requestPasswordReset, updatePassword, changePassword, rename, setSession, explain,
+    signUp, signIn, signInWithGoogle, hasGoogle, providers, link, unlink, changeEmail, needsStep, enrollStep, verifyStep, refresh, signOut, getSession, getUser, requestPasswordReset, updatePassword, changePassword, rename, setSession, explain,
     getState: () => ({ ready: state.ready, error: state.error })
   });
 })(window);

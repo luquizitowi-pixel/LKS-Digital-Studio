@@ -48,6 +48,7 @@ async function check(user, name, state) {
 }
 async function removeFactors(id) {
   for (const f of await auth(`/admin/users/${D.needId(id)}/factors`, server()) || []) await auth(`/admin/users/${id}/factors/${D.needId(f.id)}`, { ...server(), method: 'DELETE' });
+  await D.rpc('lks_account_save', { p_user: id, p: { two_step: false } }); /* sem celular, não há como pedir o código em Minha conta */
 }
 /** Primeiro acesso: mostra o desenho e a chave para o aplicativo de códigos. Só vale depois que o primeiro código der certo. */
 async function enroll(user) {

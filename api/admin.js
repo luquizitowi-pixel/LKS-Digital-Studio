@@ -151,6 +151,7 @@ module.exports = D.route({
     }),
   },
 }, {
+  ownDoor: true,
   guard: async (user, name) => {
     const find = async () => (await D.select(`lks_admins?user_id=eq.${user.id}&select=role`))[0];
     let row = await find();

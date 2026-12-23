@@ -33,6 +33,7 @@
     } catch (e) { throw fail('offline', 'Sem conexão. Verifique sua internet.'); }
     if (response.ok) return /json/.test(response.headers.get('content-type')) ? response.json() : response.blob();
     var body = await response.json().catch(function () { return {}; });
+    if (body.error && body.error.code === 'code_required') document.dispatchEvent(new CustomEvent('lks:codigo'));
     throw fail((body.error && body.error.code) || 'internal', (body.error && body.error.message) || 'Não foi possível concluir agora. Tente de novo.');
   }
 

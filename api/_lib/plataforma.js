@@ -10,6 +10,7 @@ const { unreachable } = require('./rede');
 
 const MESSAGES = {
   login_required: [401, 'Entre na sua conta para continuar.'],
+  code_required: [403, 'Digite o código do seu celular em Minha conta para continuar.'],
   forbidden: [403, 'Esta área é só para a equipe da LKS.'],
   not_found: [404, 'Projeto não encontrado na sua conta.'],
   version_not_found: [404, 'Essa versão não existe mais.'],
@@ -68,7 +69,8 @@ async function currentUser(req) {
   if (!data || !data.id) throw new AppError('login_required');
   /* o login acabou de confirmar a assinatura deste token, então o que está dentro dele pode ser lido */
   const claims = JSON.parse(Buffer.from(match[1].split('.')[1], 'base64url').toString());
-  return { id: data.id, email: data.email || '', token: match[1], session: isId(claims.session_id) ? claims.session_id : null };
+  return { id: data.id, email: data.email || '', token: match[1], session: isId(claims.session_id) ? claims.session_id : null, aal: claims.aal || 'aal1',
+    factors: (data.factors || []).filter((f) => f.status === 'verified'), etapas: Boolean(data.app_metadata && data.app_metadata.lks_etapas) };
 }
 async function limit(key, max, seconds) {
   if (!(await rpc('lks_hit', { p_key: key, p_max: max, p_seconds: seconds }))) throw new AppError('rate_limited');
@@ -82,7 +84,7 @@ function sameSecret(a, b) {
  * Monta uma função da Vercel a partir de ações: { GET: { listar }, POST: { salvar } }.
  * Confere configuração, origem, tipo, tamanho, conta e limite antes de qualquer ação.
  */
-function route(actions, { maxBody = 400 * 1024, messages = {}, open = [], perMinute = 120, guard } = {}) {
+function route(actions, { maxBody = 400 * 1024, messages = {}, open = [], perMinute = 120, guard, ownDoor = false } = {}) {
   const known = { ...MESSAGES, ...messages };
   return async function handler(req, res) {
     S.setCommonHeaders(res);
@@ -104,6 +106,8 @@ function route(actions, { maxBody = 400 * 1024, messages = {}, open = [], perMin
       if (open.includes(name)) return res.status(200).json(await action(input, null, req, res));
       if (!configured()) throw new AppError('not_configured');
       const user = await currentUser(req);
+      /* quem ligou as duas etapas não faz nada só com a senha; o painel tem a própria porta */
+      if (!ownDoor && user.etapas && user.factors.length && user.aal !== 'aal2') throw new AppError('code_required');
       if (guard) await guard(user, name);
       await limit(`api:${user.id}`, perMinute, 60);
       const result = await action(input, user, req, res);

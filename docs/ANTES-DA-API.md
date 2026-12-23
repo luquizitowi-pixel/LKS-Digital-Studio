@@ -10,6 +10,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 |---|---|---|---|
 | Construtor | Sim | Sim, IA simulada | Não |
 | Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Estrutura e isolamento, sim. Nenhuma conta foi criada lá |
+| Minha conta (perfil, conexões, duas etapas, avisos, dados) | Sim | Sim, com login e banco de verdade; GitHub e e-mail simulados | Não. Falta aplicar a migração 011 |
 | Edição e salvamento | Sim | Sim | Não |
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
 | Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
@@ -31,8 +32,10 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 35 de 35 | 1103 passaram, 0 falharam |
-| Cloudflare simulada | 35 de 35 | 1102 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
+| Atual (Node) | 39 de 39 | 1213 passaram, 0 falharam |
+| Cloudflare simulada | 39 de 39 | 1212 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
+
+Uma verificação de `minha_conta_tela` (a nova seção começa pelo título, no celular) falhou uma vez em 23/12/2026 e não se repetiu em 5 execuções seguidas nem na bateria seguinte. A causa não foi encontrada; o teste agora registra os detalhes se acontecer de novo.
 
 O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, rascunho montado por regras prontas e pedido pelo formulário.
 
@@ -42,6 +45,7 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
+| Aplicar a migração 011 no Supabase | Grátis | | Eu, com autorização |
 | Domínio `.com.br` | R$ 40 por ano | Não há: cada cliente precisa de um endereço próprio dentro dele, e os endereços grátis não permitem isso | Você compra |
 | DNS do domínio na Cloudflare | Grátis | | Conector pronto ([passos](plataforma/CONECTAR-DOMINIO.md)), testado só com Cloudflare simulada |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |

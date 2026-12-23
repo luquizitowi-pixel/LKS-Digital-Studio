@@ -78,6 +78,9 @@
     "api/projetos.js": {
       "maxDuration": 60
     },
+    "api/conta.js": {
+      "maxDuration": 30
+    },
     "api/publicacao.js": {
       "maxDuration": 60,
       "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
