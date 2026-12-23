@@ -125,7 +125,7 @@ console.error = (...a) => { if (process.env.VERBOSE) error(...a); };
     /* ---------- Falhas ---------- */
     const wake = () => db.sql("update public.lks_deployments set next_attempt_at=now(), lease_until=now()-interval '1 second' where status in ('na_fila','preparando','publicando','verificando')");
     await t('hospedagem fora do ar: tenta de novo com espera e o site antigo continua', async () => {
-      L.fault.on = (q) => (q.method === 'PUT' && q.url.includes('/file/') ? 503 : null);
+      L.fault.on = (q) => (q.method === 'PUT' && q.url.includes('/release/') ? 503 : null);
       await act(ana, 'publicar', id); let r = await act(ana, 'andamento', id);
       assert.equal(r.json.site.status, 'aguardando_processamento'); assert.equal(r.json.deployments[0].error_code, 'hosting_down'); assert(L.fault.calls >= 3);
       assert.equal((await L.visit(L.host('padaria-sol'))).status, 200);

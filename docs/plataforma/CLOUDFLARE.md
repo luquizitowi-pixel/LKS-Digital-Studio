@@ -6,15 +6,15 @@ Este guia prepara a troca da Vercel pela Cloudflare. **Nada aqui foi publicado.*
 
 | Peça | Para quê | Custo |
 |---|---|---|
-| Worker `lks-app` (`nuvem/`) | As funções de `/api` e o relógio da fila | Incluído nos US$ 5 por mês do Workers Paid |
+| Worker `lks-app` (`nuvem/`) | As funções de `/api` e o relógio da fila | Grátis até 100 mil pedidos por dia |
 | Arquivos estáticos do Worker | As páginas da LKS | Grátis e sem limite de acessos |
-| Worker `lks-sites` (`hospedagem/`) | Os sites dos clientes | Os mesmos US$ 5 |
-| R2 | Arquivos e fotos dos clientes | Grátis até 10 GB |
-| Cloudflare for SaaS | Domínio próprio dos clientes | Grátis até 100 domínios |
+| Worker `lks-sites` (`hospedagem/`) | Os sites dos clientes | O mesmo teto de 100 mil |
+| D1 | Arquivos e fotos dos clientes | Grátis até 500 MB |
+| Zonas grátis | Domínio próprio dos clientes | Grátis |
 
-**Não são usados:** D1 (o banco é o Supabase, com as regras de acesso e o login), KV (demora para atualizar em todos os lugares, ruim para limites), Durable Objects e Queues (o banco já faz a trava e a fila). Cada peça a mais seria mais um lugar para falhar.
+**Não são usados por pedirem cartão ou cobrarem:** Workers Paid, R2 e Cloudflare for SaaS. **Nem por necessidade:** KV, Durable Objects e Queues (o banco já faz a trava e a fila). As contas e os projetos continuam no Supabase.
 
-O plano pago é obrigatório: o grátis permite 50 chamadas externas por pedido, e publicar um site com 16 fotos usa 47.
+O plano grátis permite 50 chamadas externas e 10 milésimos de segundo de processamento por pedido. Por isso as publicações sobem em lote, e a fila roda em 5 partes separadas, com uma publicação por minuto. **O tempo de processamento ainda não foi medido na Cloudflare real:** é o primeiro item a conferir em `teste.lksdigital.com.br`.
 
 ## O que mudou no código
 
@@ -35,7 +35,7 @@ As páginas públicas e os cabeçalhos de segurança saem de `.vercelignore` e `
 
 **Caminho curto:** `scripts/conectar-dominio.js` faz sozinho os passos 2, 3, 5, 7, 8 e 10 ([CONECTAR-DOMINIO.md](CONECTAR-DOMINIO.md)). O passo a passo abaixo é o caminho manual.
 
-Precisa de computador, de um domínio com DNS na Cloudflare, do plano Workers Paid e de a hospedagem dos clientes já estar ligada ([CONFIGURAR.md](CONFIGURAR.md)).
+Precisa de computador, de um domínio com DNS na Cloudflare e de a hospedagem dos clientes já estar ligada ([CONFIGURAR.md](CONFIGURAR.md)).
 
 1. Confira o pacote, sem publicar: `cd hospedagem && npm install && npm run conferir:app`.
 2. Em `nuvem/wrangler.toml`, troque `lksdigital.com.br` pelo seu domínio. Para testar antes, use `teste.SEU-DOMINIO/*` na rota.
@@ -58,7 +58,8 @@ Só apague o projeto da Vercel depois de algumas semanas sem problema.
 ## O que só a Cloudflare de verdade pode provar
 
 - Os sites dos clientes e a hospedagem ficam na mesma zona do `lks-app`. A opção `global_fetch_strictly_public` existe para isso, mas o motor local a ignora.
-- Emissão de certificado para domínio de cliente.
+- Tempo de processamento dentro do limite grátis.
+- Domínio próprio de um cliente, da troca dos servidores ao certificado.
 - Cancelamento quando a pessoa fecha a página: o motor local nunca cancela.
 - Tempo de resposta entre a Cloudflare e o Supabase.
 

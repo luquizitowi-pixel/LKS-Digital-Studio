@@ -51,16 +51,16 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
     let id;
     await t('o cliente paga, o site vai ao ar e os dois são avisados, uma vez só', async () => {
       db.sql('delete from public.lks_notices'); mail.state.sent.length = 0; /* tira os avisos de celular cadastrado */ id = await novo('com-aviso'); await buy(id, 'mensal', 41.9); await L.queue(); await L.queue(); await L.queue();
-      assert.equal(L.site(id).status, 'publicado'); assert.equal(inbox('ana@teste.dev').length, 1); const m = last('ana@teste.dev');
+      assert.equal(L.site(id).status, 'publicado'); assert.deepEqual(inbox('ana@teste.dev').map((x) => x.subject.split(':')[0]), ['Pagamento confirmado', 'Seu site está no ar']); assert.match(inbox('ana@teste.dev')[0].text, /R\$ 41,90/); const m = last('ana@teste.dev');
       assert.match(m.subject, /está no ar/); assert(m.text.includes(`com-aviso.${L.DOMAIN}`)); assert.equal(m.from, 'LKS Digital Studio <avisos@lks.teste>'); assert.equal(m.reply_to, 'Dona@teste.dev');
       assert.equal(inbox('dona@teste.dev').length, 1); assert.match(last('dona@teste.dev').subject, /Venda: R\$ 41,90/); assert.equal(inbox('beto@teste.dev').length, 0, 'só o proprietário recebe vendas');
-      await api(ana, 'POST', 'projetos', { acao: 'salvar', id, project: project('com-aviso', { tagline: 'Mudou' }) }); await api(ana, 'POST', 'publicacao', { acao: 'publicar', id }); await L.queue(); assert.equal(L.site(id).live_version, 2); assert.equal(inbox('ana@teste.dev').length, 1, 'atualizar não manda e-mail');
+      await api(ana, 'POST', 'projetos', { acao: 'salvar', id, project: project('com-aviso', { tagline: 'Mudou' }) }); await api(ana, 'POST', 'publicacao', { acao: 'publicar', id }); await L.queue(); assert.equal(L.site(id).live_version, 2); assert.equal(inbox('ana@teste.dev').length, 2, 'atualizar não manda e-mail');
     });
     await t('plano perto de vencer, vencido, suspenso e de volta', async () => {
       const until = async (v) => { db.sql(`update public.lks_sites set paid_until=${v} where project_id='${id}'`); await L.queue(); await L.queue(); return last('ana@teste.dev').subject; };
       const n = inbox('ana@teste.dev').length; await until("now()+interval '6 days'"); assert.equal(inbox('ana@teste.dev').length, n, 'cedo demais');
       assert.match(await until("now()+interval '4 days'"), /vence em/); assert.match(await until("now()-interval '1 day'"), /venceu/); assert.equal(inbox('ana@teste.dev').length, n + 2);
-      assert.match(await until("now()-interval '8 days'"), /saiu do ar/); assert.equal(L.site(id).status, 'suspenso'); await buy(id, 'mensal', 12); await L.queue(); assert.match(last('ana@teste.dev').subject, /voltou/); assert.equal(L.site(id).status, 'publicado');
+      assert.match(await until("now()-interval '8 days'"), /saiu do ar/); assert.equal(L.site(id).status, 'suspenso'); await buy(id, 'mensal', 12); await L.queue(); assert.deepEqual(inbox('ana@teste.dev').slice(-2).map((x) => /voltou|Pagamento confirmado/.exec(x.subject)[0]).sort(), ['Pagamento confirmado', 'voltou']); assert.equal(L.site(id).status, 'publicado');
     });
     await t('serviço de e-mail fora do ar: tenta de novo depois e não atrapalha nada', async () => {
       const n = inbox('dona@teste.dev').length; mail.state.fail = [429, 'daily_quota_exceeded']; const twice = mp.pay(db.sql("select id from public.lks_orders where kind='publicacao' and status='aprovado' limit 1"), 41.9); await L.notify(twice);
@@ -70,9 +70,14 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
     await t('problema passageiro e problema do conteúdo dizem coisas diferentes', async () => {
       const { compose } = require('../../api/_lib/avisos'), base = { title: '<b>Loja</b>', project_id: id, slug: 'x', detail: {} };
       assert.match(compose({ ...base, kind: 'falha', audience: 'cliente', detail: { motivo: 'hosting_down' } }).text, /não precisa fazer nada/); assert.match(compose({ ...base, kind: 'falha', audience: 'cliente', detail: { motivo: 'asset_missing' } }).text, /diz o que ajustar/);
-      const kinds = [['no_ar', 'cliente'], ['falha', 'dono'], ['suspenso', 'cliente'], ['suspenso_pagamento', 'cliente'], ['voltou', 'cliente'], ['dominio_ativo', 'cliente'], ['vence', 'cliente'], ['venceu', 'cliente'], ['venda', 'dono'], ['conferir_pagamento', 'dono'], ['registrar_dominio', 'dono'], ['cobranca_segurada', 'dono']];
-      for (const [kind, audience] of kinds) { const m = compose({ ...base, kind, audience, paid_until: new Date().toISOString(), detail: { dominio: 'www.x.com', centavos: 100, resultado: 'duplicado', pagamento: '1', motivo: 'fila_parada' } }); assert(m.subject && !/undefined|NaN|null/.test(m.subject + m.text), kind + m.text); assert(!m.html.includes('<b>'), 'o nome do projeto não vira HTML'); }
-      const used = db.sql("select pg_get_functiondef('public.lks_notice_from_audit'::regproc) || pg_get_functiondef('public.lks_notice_due'::regproc)"); for (const [kind] of kinds) assert(used.includes(`'${kind}'`), kind);
+      const kinds = [['pago', 'cliente'], ['pedido', 'cliente'], ['no_ar', 'cliente'], ['falha', 'dono'], ['suspenso', 'cliente'], ['suspenso_pagamento', 'cliente'], ['voltou', 'cliente'], ['dominio_ativo', 'cliente'], ['vence', 'cliente'], ['venceu', 'cliente'], ['venda', 'dono'], ['conferir_pagamento', 'dono'], ['registrar_dominio', 'dono'], ['cobranca_segurada', 'dono']];
+      for (const [kind, audience] of kinds) { const m = compose({ ...base, kind, audience, paid_until: new Date().toISOString(), detail: { dominio: 'www.x.com', centavos: 100, resultado: 'duplicado', pagamento: '1', motivo: 'fila_parada', codigo: 'ABC234' } }); assert(m.subject && !/undefined|NaN|null/.test(m.subject + m.text), kind + m.text); assert(!m.html.includes('<b>'), 'o nome do projeto não vira HTML'); }
+      const used = db.sql("select pg_get_functiondef('public.lks_notice_from_audit'::regproc) || pg_get_functiondef('public.lks_notice_due'::regproc) || pg_get_functiondef('public.lks_notice_paid'::regproc) || pg_get_functiondef('public.lks_shop_buy'::regproc)"); for (const [kind] of kinds) assert(used.includes(`'${kind}'`), kind);
+    });
+    await t('e-mail de entrega traz tudo o que o cliente precisa; modelos do login estão em dia', () => {
+      const { compose } = require('../../api/_lib/avisos'), m = compose({ kind: 'no_ar', audience: 'cliente', title: 'Padaria <i>Ana</i>', slug: 'padaria-ana', plan: 'mensal', project_id: id, detail: {} });
+      for (const part of ['Obrigado', 'Padaria <i>Ana</i>', L.host('padaria-ana'), 'Endereço da LKS', '#conta', 'Baixar os arquivos do site', 'Abrir o site']) assert(m.text.includes(part), part); assert(m.html.includes('Padaria &lt;i&gt;Ana') && !/<img|<script|<link/.test(m.html)); assert.match(m.html, /background:#0a0b0c/);
+      const { MODELS, make, DIR } = require('../../scripts/modelos-email'); for (const n of Object.keys(MODELS)) { const saved = require('fs').readFileSync(`${DIR}/${n}.html`, 'utf8'); assert.equal(saved, make(n)); assert(saved.includes('href="{{ .ConfirmationURL }}"')); }
     });
     await t('aviso antigo não é enviado quando o e-mail é ligado depois', async () => {
       db.sql(`insert into public.lks_notices (key, kind, audience, project_id, created_at) values ('velho', 'voltou', 'cliente', '${id}', now()-interval '2 days')`); const n = mail.state.calls; await L.queue(); assert.equal(mail.state.calls, n);

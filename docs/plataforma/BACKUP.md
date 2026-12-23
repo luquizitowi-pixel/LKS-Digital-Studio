@@ -22,7 +22,7 @@ O resultado aparece no painel, em **Pronto para vender**. Se falhar ou passar de
 
 ## Custo
 
-R$ 0 no tamanho atual: o GitHub não cobra agendamentos em repositório público, e o R2 tem 10 GB grátis por mês, somando sites e cópias. Se o repositório virar privado, o plano grátis do GitHub tem um limite mensal de uso.
+R$ 0 no tamanho atual: o GitHub não cobra agendamentos em repositório público, e o balde das cópias cabe no plano grátis de um serviço compatível com S3. Se o repositório virar privado, o plano grátis do GitHub tem um limite mensal de uso.
 
 ## Ligar pela primeira vez
 
@@ -39,13 +39,15 @@ A tela mostra a **chave pública**, que começa com `age1`. O arquivo `chave-lks
 
 **Guarde a chave secreta em dois lugares fora do celular** (papel e um gerenciador de senhas, por exemplo). Sem ela ninguém abre as cópias, nem a LKS, nem o Supabase. Nunca envie por mensagem e nunca coloque no GitHub.
 
-### 2. Criar o balde das cópias (na Cloudflare)
+### 2. Criar o balde das cópias
 
-1. R2, **Create bucket**, nome `lks-copias`. Deixe sem acesso público.
-2. Nas configurações dele, em **Bucket lock rules**, crie uma regra que impede apagar por 7 dias. Assim, nem quem roubar a chave consegue destruir as cópias recentes.
-3. Em **Manage API tokens**, crie duas chaves: uma de **leitura e escrita só no `lks-copias`** e outra de **só leitura no `lks-sites`**.
+O R2 da Cloudflare pede cartão, então ele não é usado. Serve qualquer serviço compatível com S3. Sugestão: **Backblaze B2**, que oferece 10 GB grátis; confira no cadastro se continua sem pedir cartão.
 
-As cópias do banco ficam em outra empresa (o banco é do Supabase). Os arquivos dos sites ficam na mesma empresa, em outro balde. Para separar também esses, use qualquer serviço compatível com S3: só mudam as quatro chaves `LKS_BACKUP_S3_*` e `LKS_BACKUP_S3_REGION`.
+1. Crie um balde **privado**, por exemplo `lks-copias`.
+2. Ligue o **Object Lock** por 7 dias, para nem quem roubar a chave conseguir destruir as cópias recentes.
+3. Crie uma chave de acesso **só para esse balde**.
+
+Os arquivos dos sites são lidos pela própria hospedagem, com uma chave que só lê: gere uma com `openssl rand -hex 32` e grave no Worker com `npx wrangler secret put BACKUP_TOKEN`. Banco, sites e cópias ficam em três empresas diferentes.
 
 ### 3. Dar a senha ao leitor do banco (no Supabase)
 
@@ -68,9 +70,9 @@ Em Settings, Secrets and variables, Actions.
 | Onde | Nome | Valor |
 |---|---|---|
 | Secrets | `LKS_BACKUP_DB_URL` | o endereço do passo 3 |
-| Secrets | `LKS_BACKUP_S3_URL` e `LKS_SITES_S3_URL` | `https://CODIGO-DA-CONTA.r2.cloudflarestorage.com` |
+| Secrets | `LKS_BACKUP_S3_URL` | o endereço S3 do serviço do passo 2 |
 | Secrets | `LKS_BACKUP_S3_BUCKET`, `LKS_BACKUP_S3_KEY`, `LKS_BACKUP_S3_SECRET` | `lks-copias` e a chave de leitura e escrita |
-| Secrets | `LKS_SITES_S3_BUCKET`, `LKS_SITES_S3_KEY`, `LKS_SITES_S3_SECRET` | `lks-sites` e a chave de só leitura |
+| Secrets | `LKS_SITES_HOSPEDAGEM_URL`, `LKS_SITES_HOSPEDAGEM_CHAVE` | `https://hospedagem.SEU-DOMINIO` e o `BACKUP_TOKEN` |
 | Variables | `LKS_BACKUP_CHAVE_PUBLICA` | a chave que começa com `age1` (pode ter duas, separadas por vírgula) |
 | Variables | `LKS_BACKUP` | `ligado` |
 
@@ -115,4 +117,4 @@ Se algo der errado, `LKS_BACKUP_DETALHES=1` mostra a mensagem completa. Não use
 
 `node tests/tudo.js backup` faz o caminho inteiro com PostgreSQL 17 e o login do Supabase de verdade, em bancos isolados: cópia, cifra, restauração em outro "projeto", entrada com a mesma senha e o mesmo celular, e o site abrindo igual em outra hospedagem.
 
-Ainda não foi executado contra o Supabase e o R2 reais: depende da sua autorização e das chaves acima.
+Ainda não foi executado contra o Supabase e a hospedagem reais: depende da sua autorização e das chaves acima.

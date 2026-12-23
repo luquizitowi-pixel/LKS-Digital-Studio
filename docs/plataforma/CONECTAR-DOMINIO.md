@@ -1,29 +1,31 @@
 # Conectar o domínio
 
-Um comando liga `lksdigital.com.br` à Cloudflare. **Ele ainda não foi usado na conta real:** foi testado contra uma Cloudflare simulada, porque o domínio ainda não foi comprado.
+Um comando liga `lksdigital.com.br` à Cloudflare. O domínio foi comprado e a zona grátis já existe na Cloudflare real, esperando a troca dos servidores DNS. **O conector ainda não foi usado na conta real:** foi testado contra uma Cloudflare simulada.
+
+**Servidores para colar no registro.br:** `eleanor.ns.cloudflare.com` e `johnathan.ns.cloudflare.com`.
 
 ## Ordem
 
 | # | Quem | O quê | Custo |
 |---|---|---|---|
-| 1 | Proprietário | Comprar `lksdigital.com.br` no [registro.br](https://registro.br) | Taxa anual do registro.br |
+| 1 | Proprietário | Comprar `lksdigital.com.br` no [registro.br](https://registro.br) | Feito |
 | 2 | Proprietário | Criar o token da Cloudflare (abaixo) e salvar no formulário seguro | Grátis |
 | 3 | Conector | Cadastrar o domínio, criar o DNS e os desvios | Grátis |
-| 4 | Proprietário | No registro.br, **Alterar servidores DNS** e colar os dois nomes que o conector mostrar | Grátis |
-| 5 | Proprietário | Ativar o R2 e o Workers Paid no painel da Cloudflare | R2 grátis até 10 GB; Workers Paid US$ 5 por mês |
-| 6 | Conector | Publicar em `teste.lksdigital.com.br`, com chaves internas novas | Incluído |
+| 4 | Proprietário | No registro.br, **Alterar servidores DNS** e colar os dois nomes acima | Grátis |
+| 5 | Conector | Criar o banco grátis dos sites (D1) | Grátis |
+| 6 | Conector | Publicar em `teste.lksdigital.com.br`, com chaves internas novas | Grátis |
 | 7 | Proprietário | Preencher no painel as chaves que só ele tem (o conector lista os nomes) | |
 | 8 | Conector | Conferir os endereços reais (`testar`) | |
-| 9 | Conector | Ligar o `www`, **só com autorização** | Incluído |
+| 9 | Conector | Ligar o `www`, **só com autorização** | Grátis |
 
 ## Token da Cloudflare
 
 **My Profile > API Tokens > Create Token > Create Custom Token**, só para a conta da LKS:
 
-- Conta: Account Settings (Read), Workers Scripts (Edit), Workers R2 Storage (Edit)
-- Zona, em "All zones from an account": Zone (Edit), DNS (Edit), Workers Routes (Edit), SSL and Certificates (Edit), Single Redirect (Edit)
+- Conta: Account Settings (Read), Workers Scripts (Edit), D1 (Edit)
+- Zona, em "All zones from an account": Zone (Edit), DNS (Edit), Workers Routes (Edit), Single Redirect (Edit)
 
-O token nunca vai para o chat nem para arquivos. Depois da ligação, ele pode ser apagado. A chave `LKS_CF_API_TOKEN`, que o site usa todo dia, é outra e só precisa de SSL and Certificates (Edit) nessa zona.
+O token nunca vai para o chat nem para arquivos. Depois da ligação, ele pode ser apagado. A chave `LKS_CF_API_TOKEN`, que o site usa todo dia, é outra: Zone (Edit), DNS (Edit) e Workers Routes (Edit), em todas as zonas da conta, porque cada domínio de cliente vira uma zona.
 
 ## Comandos
 
@@ -39,7 +41,7 @@ No ambiente de nuvem, use `NODE_USE_ENV_PROXY=1` antes do comando. Domínio e da
 ## O que ele nunca faz
 
 - Trocar ou apagar um registro de DNS ou desvio que não criou: avisa e deixa como está.
-- Contratar plano: se faltar, para e explica.
+- Contratar plano ou usar algo que peça cartão.
 - Mostrar uma chave, ou aceitar chave secreta no lugar da pública.
 - Mudar o repositório: endereço e login entram só na cópia que vai para a Cloudflare. A Vercel e a prévia não mudam.
 

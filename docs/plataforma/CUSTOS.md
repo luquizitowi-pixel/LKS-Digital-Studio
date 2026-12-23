@@ -2,38 +2,47 @@
 
 Preços consultados em dezembro de 2026, por busca nas páginas oficiais. **Confira antes de contratar.** A conta do painel está em `api/_lib/custos.js`.
 
-## Fixo por mês
+## Fixo por mês: R$ 0
 
-| Serviço | Com a LKS na Cloudflare | Com a LKS na Vercel |
+Tudo o que a LKS usa cabe em plano grátis que aceita uso comercial. Nenhum pede cartão.
+
+| Serviço | Grátis até | Ao passar do limite |
 |---|---|---|
-| Cloudflare Workers | US$ 5 | US$ 5 |
-| Cloudflare R2 (arquivos) | Grátis até 10 GB | Grátis até 10 GB |
-| Vercel | Não usa | Cerca de US$ 20. O [plano grátis](https://vercel.com/docs/plans/hobby) é [não comercial](https://vercel.com/docs/limits/fair-use-guidelines) |
-| Supabase | Grátis no começo | Grátis no começo |
-| Domínio .com.br da LKS | R$ 40 por ano | R$ 40 por ano |
-| **Total** | **Cerca de R$ 33** | **Cerca de R$ 150** |
+| Cloudflare Workers (LKS, sites e fila) | 100 mil acessos por dia; 10 milésimos de segundo por pedido | Para até o dia virar. Sem cobrança |
+| Cloudflare D1 (arquivos dos sites) | 500 MB por banco | Recusa gravar. A LKS para em 450 MB |
+| Cloudflare DNS e certificados | Sem limite de acessos | |
+| Supabase Free | 500 MB de banco, 5 GB de saída por mês | Só leitura, ou pausa. Sem cobrança |
+| Resend Free | 100 e-mails por dia, 3 mil por mês, 1 domínio | O resto espera a vez |
+| Pexels | 200 buscas por hora | Site sai com ilustração |
+| Vercel Hobby | **Não serve para vender:** é [não comercial](https://vercel.com/docs/limits/fair-use-guidelines) | Por isso o destino é a Cloudflare |
 
-O Supabase grátis tem 500 MB de banco e 5 GB de saída por mês, não faz cópia e pausa após 1 semana sem uso. A fila da LKS usa o banco a cada minuto. As cópias da LKS ([BACKUP.md](BACKUP.md)) cobrem a falta de cópia.
+Pagos: o domínio (R$ 40 por ano, comprado) e a IA (crédito pré-pago, ainda não comprado).
 
-## Projeção com a LKS na Cloudflare
+**Retirados do projeto por pedirem cartão ou cobrarem:** Workers Paid, R2, Cloudflare for SaaS e Vercel Pro.
+
+## Quantos clientes cabem
 
 Saída de `node scripts/projecao-custos.js`:
 
-| Clientes | Cloudflare | Supabase | IA | Domínio da LKS | Total por mês | Mensalidades recebidas |
-|---|---|---|---|---|---|---|
-| 10 | R$ 29,31 | R$ 0,00 | R$ 3,14 | R$ 3,33 | **R$ 35,78** | R$ 84,00 |
-| 30 | R$ 29,31 | R$ 0,00 | R$ 9,42 | R$ 3,33 | **R$ 42,07** | R$ 252,00 |
-| 50 | R$ 29,31 | R$ 0,00 | R$ 15,71 | R$ 3,33 | **R$ 48,35** | R$ 420,00 |
-| 100 | R$ 29,31 | R$ 0,00 | R$ 31,41 | R$ 3,33 | **R$ 64,05** | R$ 840,00 |
-| 500 | R$ 75,50 | R$ 146,54 | R$ 157,06 | R$ 3,33 | **R$ 382,43** | R$ 4200,00 |
+| Teto grátis | Clientes que cabem |
+|---|---|
+| Acessos | 696 |
+| **Arquivos dos sites** | **90** |
+| Banco | 400 |
+| E-mails | 500 |
 
-Passa de R$ 70 por mês: 115 clientes. Supabase Pro: 115 clientes. Cloudflare acima dos US$ 5: 278 clientes.
+| Clientes | Serviços | IA | Domínio da LKS | Total por mês |
+|---|---|---|---|---|
+| 10 | R$ 0,00 | R$ 3,14 | R$ 3,33 | **R$ 6,47** |
+| 30 | R$ 0,00 | R$ 9,42 | R$ 3,33 | **R$ 12,76** |
+| 50 | R$ 0,00 | R$ 15,71 | R$ 3,33 | **R$ 19,04** |
+| 90 | R$ 0,00 | R$ 28,27 | R$ 3,33 | **R$ 31,60** |
 
-**O consumo é hipótese**, porque ainda não há clientes para medir: 3.000 visitas por site ao mês, 6 arquivos por visita, 5 MB guardados, 30% com domínio próprio, 3 projetos e 10 mudanças com IA por cliente ao mês, 1 MB de banco por cliente. Troque pelos números do painel: `node scripts/projecao-custos.js visitas=1000 comDominio=0.5`.
+**O consumo é hipótese**, porque ainda não há clientes para medir: 1.000 visitas por site ao mês, 4 pedidos por visita, 5 MB guardados, 6 e-mails, 3 projetos e 10 mudanças com IA por cliente ao mês. Troque pelos números do painel: `node scripts/projecao-custos.js visitas=3000 guardadoMb=8`.
 
-- O valor recebido é só das mensalidades de R$ 12,00, antes das taxas. Ficam de fora as publicações, os domínios, os impostos e o registro do domínio de cada cliente, que a LKS paga.
-- A conta passa para o Supabase Pro aos 80% do que é grátis. A saída de dados, por causa das cópias diárias, chega antes do espaço.
-- A IA nunca passa do orçamento do painel, que começa em US$ 5 por mês e US$ 1 por dia. Pela hipótese acima, ele aperta perto de 100 clientes: aumente no painel, ou a IA para antes do fim do mês.
+- O teto de acessos é **de todos os sites juntos**. Um site que viraliza pode parar os outros naquele dia. É o principal risco de ficar no grátis.
+- O Supabase grátis pausa após 1 semana sem uso; a fila usa o banco a cada minuto. Ele não faz cópia: ligue a da LKS ([BACKUP.md](BACKUP.md)).
+- A IA nunca passa do orçamento do painel, que começa em US$ 5 por mês e US$ 1 por dia.
 
 Taxas do Mercado Pago: Pix 0,99%; cartão de 3,98% a 4,99%. Em R$ 12,00: cerca de R$ 0,12 no Pix e R$ 0,60 no cartão.
 
@@ -51,7 +60,7 @@ O cliente pode escrever até 20.000 linhas (ou 1 milhão de letras). A IA lê tu
 | Publicações, falhas, recebido, banco, fotos | **Medido** no banco |
 | Tokens de IA | **Medido** em cada resposta |
 | Custo em dólar e taxa de pagamento | **Estimado** com a tabela de preços |
-| Vercel e Supabase | **Fora da conta.** Veja a fatura deles |
+| Limites dos planos grátis | **Medido** no banco e na hospedagem. Os acessos ao site da LKS e à fila aparecem só no painel da Cloudflare |
 
 ## Limites contra abuso
 
@@ -61,6 +70,8 @@ O cliente pode escrever até 20.000 linhas (ou 1 milhão de letras). A IA lê tu
 | Foto | 3 MB |
 | Versões guardadas por projeto | 50 |
 | Domínios por site | 3 |
+| Produtos por loja | 100 |
+| Fotos por projeto e por conta | 20 MB e 60 MB |
 | Pedidos à API | 120 por minuto por conta |
 | Gasto com IA | Orçamento por dia e por mês no banco, um só para todos os servidores |
 

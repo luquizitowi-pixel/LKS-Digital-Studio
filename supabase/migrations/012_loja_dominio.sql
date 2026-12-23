@@ -391,7 +391,7 @@ do $$ declare t text; begin
 end $$;
 alter table public.lks_shop_items enable row level security;
 drop policy if exists lks_shop_items_own on public.lks_shop_items;
-create policy lks_shop_items_own on public.lks_shop_items for select to authenticated using (exists (select 1 from public.lks_shop_orders o where o.id = order_id));
+create policy lks_shop_items_own on public.lks_shop_items for select to authenticated using (exists (select 1 from public.lks_shop_orders o where o.id = order_id and o.owner_id = (select auth.uid())));
 revoke all on public.lks_shop_items from anon, authenticated;
 grant select on public.lks_shop_items to authenticated;
 grant select, insert, update, delete on public.lks_shop_items to service_role;

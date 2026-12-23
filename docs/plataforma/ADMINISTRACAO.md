@@ -5,7 +5,7 @@ Fica em `/admin`. O primeiro acesso está em [CONFIGURAR.md](CONFIGURAR.md), pas
 | Seção | Para quê |
 |---|---|
 | Pronto para vender | Testa na hora banco, hospedagem, endereços, fila, Mercado Pago, IA, fotos, domínios e e-mail, e diz o que fazer em cada problema |
-| Resumo | Números do mês, custo estimado, pagamentos para conferir, falhas e sites com consumo alto |
+| Resumo | Números do mês, lojas, quanto de cada limite grátis foi usado (aviso a partir de 80%), custo estimado, pagamentos para conferir, falhas e sites com consumo alto |
 | Projetos | Busca por nome, e-mail, endereço ou código. Filtros: no ar, fora, aguardando pagamento, inadimplentes, cancelados pelo cliente, falha, suspensos, domínio para registrar, excluídos |
 | Clientes | Contas, sites no ar e total pago |
 | Pagamentos, Publicações, Domínios | Listas completas |

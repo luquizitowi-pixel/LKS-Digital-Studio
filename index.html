@@ -626,6 +626,7 @@
         <li><strong>Avisos e acessos:</strong> os avisos da sua conta, por 90 dias, e os aparelhos em que ela está aberta, com navegador, data e hora, para você reconhecer um acesso estranho.</li>
         <li><strong>Projetos salvos na conta:</strong> textos, cores, contatos e fotos do site, com as versões anteriores. Um projeto excluído pode ser recuperado por 30 dias e depois é apagado.</li>
         <li><strong>Pagamentos:</strong> valor, data, situação, meio usado e o número do pagamento. O número do cartão é digitado na página do Mercado Pago e nunca chega à LKS. Esses registros são mantidos mesmo que o projeto seja excluído.</li>
+        <li><strong>Pedidos em lojas:</strong> quando alguém compra em uma loja criada aqui, guardamos nome, celular, endereço de entrega, recado e os produtos do pedido. Esses dados pertencem à relação entre o comprador e a loja: só o dono da loja os vê, e a LKS os guarda em nome dele para o pedido acontecer.</li>
         <li><strong>Sites publicados:</strong> contamos quantos acessos e quantos dados cada site usou por dia, sem guardar quem visitou. Ações importantes, como publicar ou suspender, ficam em um registro de segurança.</li>
         <li><strong>Dados técnicos:</strong> como em qualquer site, seu endereço IP e dados do navegador chegam ao servidor da hospedagem. Usamos o IP apenas para limitar o excesso de requisições e proteger o serviço; ele é guardado só na forma de um código, que não mostra o endereço, por até 100 dias.</li>
         <li><strong>Uso da IA:</strong> registramos data, tipo de pedido, tamanho e custo de cada uso, ligados à sua conta se você estiver nela, sem o texto da conversa. A última resposta fica guardada por 15 minutos, para você não a perder se a internet cair.</li>
@@ -644,12 +645,13 @@
         <li><strong>Serviço de formulário:</strong> as mensagens enviadas pelo formulário são encaminhadas a um serviço de recebimento de formulários (Formspree) e entregues à equipe.</li>
         <li><strong>Conta e projetos:</strong> ficam no Supabase, serviço de login e banco de dados.</li>
         <li><strong>Pagamento:</strong> feito no Mercado Pago, que recebe seus dados conforme a política dele. A LKS envia o valor, o código do pedido e o nome do projeto. Se você ligar a renovação automática, envia também o e-mail que você informar, e não o guarda.</li>
+        <li><strong>E-mails de aviso:</strong> são enviados pela Resend, que recebe o seu e-mail e o texto do aviso.</li>
         <li><strong>Sites dos clientes:</strong> ficam na Cloudflare. Tudo o que você publica no seu site fica visível para qualquer pessoa.</li>
         <li><strong>Hospedagem:</strong> o provedor de hospedagem do site pode manter registros técnicos de acesso.</li>
       </ul>
       <p>A LKS não grava as conversas com as IAs em banco de dados próprio. O histórico das conversas em “IAs da LKS” fica apenas na memória temporária do seu navegador (sessionStorage) e some quando você fecha a aba ou inicia uma nova conversa. As conversas, as fotos e os sites de “Criar meu site”, e o que a IA lembra sobre você, ficam guardados neste aparelho até você apagar, em “Minha conta &gt; Armazenamento”. Um site só vai para a conta quando você salva ou publica; apagar o aparelho não apaga o que está na conta. Se você baixar um backup, o arquivo contém esses dados: guarde em lugar seguro. A cada mensagem, o trecho necessário da conversa e da memória é enviado à IA para ela responder.</p>
       <h2>Seus direitos</h2>
-      <p>Você pode pedir informações sobre os dados que tratamos, correção ou exclusão das mensagens que nos enviou, da sua conta e dos seus projetos, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Em “Minha conta” você mesmo corrige os dados (Perfil), baixa uma cópia deles e apaga a conta (Privacidade), com projetos, fotos e sites. Ficam só os registros de pagamento e de segurança, sem o seu nome de conta nem o seu e-mail, e as cópias de segurança até vencerem. Para o resto, use o formulário de contato.</p>
+      <p>Você pode pedir informações sobre os dados que tratamos, correção ou exclusão das mensagens que nos enviou, da sua conta e dos seus projetos, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Em “Minha conta” você mesmo corrige os dados (Perfil), baixa uma cópia deles e apaga a conta (Privacidade), com projetos, fotos e sites. Apagar o projeto ou a conta apaga também a loja, os produtos e os pedidos dela. Se você comprou em uma loja feita aqui, peça a correção ou a exclusão primeiro à própria loja. Ficam só os registros de pagamento e de segurança, sem o seu nome de conta nem o seu e-mail, e as cópias de segurança até vencerem. Para o resto, use o formulário de contato.</p>
       <h2>Crianças e adolescentes</h2>
       <p>Este site não é voltado a menores de 18 anos.</p>
       <h2>Alterações</h2>
@@ -676,6 +678,16 @@
         <li>Você responde pelo conteúdo que publica. A LKS pode suspender sites com conteúdo ilegal, golpes ou que violem direitos de outras pessoas.</li>
         <li>O domínio próprio só é ligado depois que você prova que ele é seu, e é desligado se deixar de apontar para a LKS.</li>
       </ul>
+      <h2>Lojas virtuais</h2>
+      <ul>
+        <li>A loja é de quem criou o site. O dono da loja vende, recebe, entrega, emite nota fiscal, troca e devolve. A LKS fornece a ferramenta e não participa da venda.</li>
+        <li>O pagamento vai por Pix direto do comprador para a conta do dono da loja. O dinheiro não passa pela LKS, que não confere nem garante esse pagamento e não cobra comissão.</li>
+        <li>O dono da loja precisa informar preço, frete e prazo corretos, mostrar no site quem é e como falar com ele, respeitar o Código de Defesa do Consumidor, inclusive os 7 dias para desistir de compras pela internet, e usar os dados dos compradores só para atender os pedidos.</li>
+        <li>Cada loja tem até 100 produtos. Pedido sem pagamento confirmado por 3 dias é cancelado.</li>
+        <li>É proibido vender produtos ilegais, falsificados ou que exijam autorização que o vendedor não tem.</li>
+      </ul>
+      <h2>Limites de uso</h2>
+      <p>Cada site tem um espaço para fotos e arquivos, e a hospedagem tem um limite diário de acessos dividido entre todos os sites. Se um site usar muito além do normal, a LKS entra em contato antes de qualquer medida, salvo em caso de ataque ou risco para os outros clientes.</p>
       <h2>Assistentes de inteligência artificial</h2>
       <ul>
         <li>As IAs da LKS (LKS Atendimento, LKS Web, LKS Criativa e LKS Estúdio) são sistemas automatizados. Elas orientam e organizam ideias, mas podem cometer erros ou respostas imprecisas.</li>
@@ -710,7 +722,7 @@
         <li><strong>Banco de dados do navegador (IndexedDB):</strong> guarda neste aparelho as conversas, fotos e sites de “Criar meu site”. Cada conversa pode ser apagada no menu de conversas.</li>
       </ul>
       <h2>Serviços de terceiros</h2>
-      <p>O Mercado Pago pode gravar cookies na página dele quando você vai pagar. Os sites publicados pela LKS não gravam cookies.</p>
+      <p>O Mercado Pago pode gravar cookies na página dele quando você vai pagar. Os sites publicados pela LKS não gravam cookies. As lojas guardam no aparelho do comprador a sacola, o link do último pedido e os dados que ele digitou, para não precisar escrever de novo.</p>
       <h2>Como controlar</h2>
       <p>Você pode apagar os dados do site a qualquer momento nas configurações do navegador. Se o site passar a usar cookies de análise ou publicidade, esta política será atualizada e pediremos o seu consentimento antes.</p>
     </div>

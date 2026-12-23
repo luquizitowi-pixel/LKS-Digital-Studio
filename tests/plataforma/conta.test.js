@@ -53,9 +53,9 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       assert(ok(await post(ana, 'avisos_lidos')).avisos.every((n) => n.lido)); assert.deepEqual(ok(await post(ana, 'avisos_limpar')).avisos, []); assert.deepEqual((await ver(ana)).avisos, []);
     });
     await t('avisos por e-mail: o opcional desliga, o essencial não, e a tela recebe os dois', async () => {
-      assert.equal((await post(ana, 'avisar', { sites: false })).code, 'invalid_request'); const a = ok(await post(ana, 'avisar', { sites: false, dominios: true, novidades: true })); assert.deepEqual(a.email_desligado, ['sites']); assert(a.novidades); assert.equal(ok(await post(ana, 'avisar', { sites: false, dominios: true, novidades: true })).novidades, a.novidades, 'a data do aceite não muda sozinha');
+      assert.equal((await post(ana, 'avisar', { sites: false })).code, 'invalid_request'); const a = ok(await post(ana, 'avisar', { sites: false, loja: true, dominios: true, novidades: true })); assert.deepEqual(a.email_desligado, ['sites']); assert(a.novidades); assert.equal(ok(await post(ana, 'avisar', { sites: false, loja: true, dominios: true, novidades: true })).novidades, a.novidades, 'a data do aceite não muda sozinha');
       for (const kind of ['no_ar', 'vence']) db.sql(`insert into public.lks_notices (key, kind, audience, project_id) values ('teste:${kind}', '${kind}', 'cliente', '${id}')`);
-      assert.equal(db.sql("select string_agg(kind, ' ') from public.lks_notices where key like 'teste:%'"), 'vence'); assert.deepEqual((await ver(ana)).avisos.map((n) => n.kind).sort(), ['no_ar', 'vence']); assert.equal(ok(await post(ana, 'avisar', { sites: true, dominios: true, novidades: false })).novidades, null);
+      assert.equal(db.sql("select string_agg(kind, ' ') from public.lks_notices where key like 'teste:%'"), 'vence'); assert.deepEqual((await ver(ana)).avisos.map((n) => n.kind).sort(), ['no_ar', 'vence']); assert.equal(ok(await post(ana, 'avisar', { sites: true, loja: true, dominios: true, novidades: false })).novidades, null);
     });
     const codeIn = () => /\d{6}/.exec(mail.state.sent.at(-1).subject)[0];
     await t('e-mail de contato: só vale com o código recebido, e passa a receber os avisos', async () => {

@@ -4,9 +4,9 @@ Todas as rotas recebem `acao` e devolvem JSON. O login vai no cabeçalho `Author
 
 | Rota | GET | POST |
 |---|---|---|
-| `/api/projetos` | `listar`, `abrir`, `versoes`, `versao`, `foto` | `salvar`, `foto`, `renomear`, `voltar`, `duplicar`, `excluir`, `recuperar`, `conta_nome`, `conta_encerrar` |
+| `/api/projetos` | `listar`, `abrir`, `versoes`, `versao`, `foto`, `loja` | `salvar`, `foto`, `renomear`, `voltar`, `duplicar`, `excluir`, `recuperar`, `conta_nome`, `conta_encerrar`, `loja_salvar`, `produto_salvar`, `produto_excluir`, `produtos_trazer`, `pedido_situacao` |
 | `/api/conta` | `ver`, `exportar` | `perfil`, `foto`, `preferencias`, `avisar`, `avisos_lidos`, `avisos_limpar`, `acesso_encerrar`, `contato_pedir`, `contato_confirmar`, `contato_tirar`, `duas_etapas` |
-| `/api/publicacao` | `config` (sem login), `situacao`, `endereco`, `dominio`, `arquivos` | `endereco`, `publicar`, `andamento`, `cancelar`, `despublicar`, `dominio`, `verificar_dominio`, `remover_dominio` |
+| `/api/publicacao` | `config` (sem login), `situacao`, `endereco`, `dominio`, `arquivos`; só para a hospedagem: `loja_vitrine`, `loja_pedido` | `endereco`, `publicar`, `andamento`, `cancelar`, `despublicar`, `dominio`, `verificar_dominio`, `remover_dominio`; só para a hospedagem: `loja_comprar` |
 | `/api/pagamentos` | `pedidos` | `criar`, `conferir`, `renovar`, `parar_renovacao`, `cancelar_plano`, `pedir_devolucao`; com `?origem=mercadopago`, o aviso assinado |
 | `/api/admin` | `eu`, `pronto`, `equipe`, `resumo`, `projetos`, `clientes`, `projeto`, `pagamentos`, `publicacoes`, `dominios`, `eventos`, `acessos`, `ia`, `precos`, `assinaturas`, `devolucoes` | `codigo_novo`, `codigo`, `acesso_encerrar`, `equipe_celular`, `ia_mudar`, `ia_liberar`, `precos_mudar`, `devolver`, `devolucao_recusar`, `parar_renovacao`, `equipe_mudar`, `email_teste`, `suspender`, `reativar`, `despublicar`, `tentar_de_novo`, `conferir_pagamento` |
 | `/api/processar` | | A fila. Só com `LKS_CRON_SECRET` |
@@ -20,4 +20,8 @@ Todas as rotas recebem `acao` e devolvem JSON. O login vai no cabeçalho `Author
 
 ## Fila (`/api/processar`)
 
-Etapas: conferir pagamentos, conferir renovações, vencimentos, sincronizar endereços, insistir nas publicações pagas que falharam, publicar, enviar avisos por e-mail, conferir domínios, medir consumo e limpar. Uma etapa com erro não impede as outras.
+Etapas: conferir pagamentos, conferir renovações, vencimentos, sincronizar endereços, insistir nas publicações pagas que falharam, publicar, enviar avisos por e-mail, conferir domínios, medir consumo e limpar. Uma etapa com erro não impede as outras. Na Cloudflare, `?parte=` divide as etapas em 5 chamadas.
+
+## Loja no site publicado
+
+`GET /loja/vitrine`, `GET /loja/pedido?codigo=&chave=` e `POST /loja/pedido`, no endereço do próprio site. O Worker repassa com a chave interna e o código do site; direto na API, sem essa chave, a resposta é 404.

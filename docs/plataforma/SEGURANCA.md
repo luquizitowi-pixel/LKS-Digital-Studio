@@ -12,7 +12,10 @@
 | Valor alterado | O preço vem do servidor e o pedido é imutável | `pagamentos` |
 | Servidor abrir endereço interno (SSRF) | IPs internos bloqueados na hora da conexão, sem seguir redirecionamento | `dominios` |
 | Pedido forjado por outro site (CSRF) | Login no cabeçalho, sem cookies | |
-| Tomada de domínio | TXT exclusivo e conferência diária | `dominios` |
+| Tomada de domínio | Troca dos servidores DNS, TXT exclusivo em disputa e conferência diária | `dominios` |
+| Comprador mudar preço ou comprar sem estoque | Preço, frete e estoque vêm do banco, com trava | `loja` |
+| Alguém ver o pedido de outra pessoa | Link com chave de 128 bits, que não mostra nome nem endereço | `loja` |
+| Pedidos falsos em massa | 12 por hora em cada conexão, 20 e-mails por dia por loja, expiração em 3 dias. Muitas conexões diferentes ainda conseguem prender estoque: o lojista cancela | `loja` |
 | Excesso de uso da API | Limites por conta no banco | `seguranca`, `banco` |
 | Gasto sem limite com a IA | O banco conta por conta, visita, endereço e projeto. Cada chamada reserva o custo máximo antes de sair, com trava contra pedidos simultâneos. Banco fora do ar: a IA para | `ia` |
 | Visitante trocar cabeçalhos para parecer outra pessoa | O endereço só vale quando escrito pela hospedagem (Vercel ou Cloudflare) | `api`, `ia`, `nuvem` |

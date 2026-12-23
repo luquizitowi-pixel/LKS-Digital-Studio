@@ -1,6 +1,6 @@
 # Arquitetura da publicação de sites
 
-Outros documentos: [ligar tudo](CONFIGURAR.md) · [hospedagem](HOSPEDAGEM.md) · [publicação](PUBLICACAO.md) · [pagamentos](PAGAMENTOS.md) · [domínios](DOMINIOS.md) · [painel da equipe](ADMINISTRACAO.md) · [API](API.md) · [banco](BANCO.md) · [segurança](SEGURANCA.md) · [custos](CUSTOS.md) · [testes](TESTES.md)
+Outros documentos: [ligar tudo](CONFIGURAR.md) · [hospedagem](HOSPEDAGEM.md) · [publicação](PUBLICACAO.md) · [pagamentos](PAGAMENTOS.md) · [domínios](DOMINIOS.md) · [loja](LOJA.md) · [painel da equipe](ADMINISTRACAO.md) · [API](API.md) · [banco](BANCO.md) · [segurança](SEGURANCA.md) · [custos](CUSTOS.md) · [testes](TESTES.md)
 
 A LKS roda hoje na Vercel. O mesmo código também roda inteiro na Cloudflare, pronto para a troca: [CLOUDFLARE.md](CLOUDFLARE.md).
 
@@ -10,9 +10,9 @@ Decisão tomada em dezembro de 2026. Vale para a primeira versão.
 
 | Parte | Serviço | Por quê |
 |---|---|---|
-| Sites dos clientes | **Cloudflare: um Worker e um bucket R2** | Um só projeto atende todos os sites; sem cobrança de tráfego; subdomínios e domínios próprios com SSL |
+| Sites dos clientes | **Cloudflare: um Worker e um banco D1** | Um só projeto atende todos os sites; sem cobrança de tráfego; subdomínios e domínios próprios com SSL |
 | Contas, projetos, fila e pagamentos | **Supabase** (já existente) | Login pronto e regras de acesso no próprio banco |
-| Painel, IA e API | **Vercel** (já existente) | Nada muda |
+| Painel, IA e API | Hoje **Vercel**; para vender, **Cloudflare** | O plano grátis da Vercel não permite uso comercial |
 | Pagamento | **Mercado Pago, Checkout Pro** | Pix e cartão na página deles; a LKS nunca vê o cartão |
 
 ## Alternativas comparadas
@@ -21,7 +21,8 @@ Valores consultados em dezembro de 2026, por busca nas páginas oficiais. As pá
 
 | Opção | Custo | Sites e domínios | Motivo da decisão |
 |---|---|---|---|
-| **Workers + R2** | Grátis até 100 mil acessos por dia e 10 GB. Depois, US$ 5 por mês com 10 milhões de acessos; US$ 0,30 por milhão extra; US$ 0,015 por GB guardado; tráfego grátis | 100 domínios próprios incluídos; US$ 0,10 por mês cada extra | **Escolhida** |
+| **Workers + D1** | Grátis até 100 mil acessos por dia e 500 MB, sem cartão | Domínio próprio como zona grátis | **Escolhida** |
+| Workers + R2 | Grátis até 100 mil acessos por dia e 10 GB, com cartão. Depois, US$ 5 por mês com 10 milhões de acessos; US$ 0,30 por milhão extra; US$ 0,015 por GB guardado; tráfego grátis | 100 domínios próprios incluídos; US$ 0,10 por mês cada extra | Pede cartão. É o caminho natural se os 500 MB acabarem |
 | Cloudflare Pages | Parecido | Um projeto por site | Limite de projetos por conta |
 | Vercel | Pro cerca de US$ 20 por mês; tráfego cobrado além da cota | Um projeto ou domínio por site | Mistura os sites dos clientes com o painel. O plano grátis é para uso não comercial |
 | Supabase Storage | Grátis: 1 GB e 5 GB de tráfego. Pro: US$ 25, 250 GB de tráfego, US$ 0,09 por GB extra | Sem domínio por site | Não é hospedagem de páginas; tráfego pago |
@@ -35,29 +36,27 @@ Navegador ── login ──────────────► Supabase Au
     └── /api (Vercel) ── RLS ────► Supabase: projetos, versões, fila, pedidos, auditoria
              │
              ├── pagamento ──────► Mercado Pago ── aviso assinado ──► /api/pagamentos
-             └── publicação ─────► Worker (endereço de administração, com token) ──► R2
+             └── publicação ─────► Worker (endereço de administração, com token) ──► D1
                                       ▲
 Visitante ── cliente.lksdigital.com.br┘        A cada minuto o Worker acorda /api/processar
 ```
 
 1. **O servidor monta o site.** O cliente envia só o projeto (textos, cores e fotos). O HTML é gerado pelo mesmo desenho da prévia; não há como subir código.
-2. **Arquivos imutáveis.** O nome de cada arquivo é o hash do conteúdo, e o R2 confere o hash ao gravar.
+2. **Arquivos imutáveis.** O nome de cada arquivo é o hash do conteúdo, e a hospedagem confere o hash ao gravar.
 3. **Troca por ponteiro.** O endereço aponta para uma publicação já conferida. Uma falha antes da troca não afeta o site no ar.
 4. **Ordem das mudanças.** Cada ponteiro tem um número que só cresce: uma tarefa atrasada não desfaz uma suspensão.
 5. **Fila no banco.** Cada publicação é uma linha com estado, tentativas e prazo de trava. Se a função cair, outra continua.
 
 ## Isolamento
 
-- Cada site tem um espaço próprio no R2, com identificador aleatório.
+- Cada site tem um espaço próprio na hospedagem, com identificador aleatório.
 - O Worker só entrega arquivos do site dono do endereço.
 - A administração só responde no endereço próprio dela e com token.
 - No banco, as regras (RLS) filtram pelo dono; pagamento, estado e endereço só mudam por funções do servidor.
 
 ## Consequências financeiras
 
-- **Fixo mínimo:** zero para homologar. Para vender, o recomendado é Workers pago (US$ 5) e Supabase Pro (US$ 25): o Supabase grátis pausa após 7 dias com pouco uso e tem 500 MB. A Vercel Pro soma cerca de US$ 20.
-- **Por site:** quase nada. O exemplo calculado está em [CUSTOS.md](CUSTOS.md).
-- **O que cresce:** acessos acima de 10 milhões por mês e domínios próprios acima de 100.
+Fixo de R$ 0 por mês, com limites. Os tetos, o que acontece ao chegar neles e quantos clientes cabem estão em [CUSTOS.md](CUSTOS.md).
 
 ## Migração futura
 

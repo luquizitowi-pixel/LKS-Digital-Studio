@@ -60,15 +60,21 @@ const OWNER = {
   copia_atrasada: (n) => ['A cópia de segurança está atrasada', [`Faz ${n.detail.horas} horas que nenhuma cópia de segurança termina. O normal é uma por dia.`, 'Abra o GitHub, em Actions, e veja se o agendamento "Cópia de segurança" foi desligado.'], ['Ver no painel', `${home()}/admin#pronto`]],
   cobranca_segurada: (n) => ['A LKS parou de cobrar: algo precisa de atenção', [`Um cliente tentou pagar e o teste antes da cobrança falhou: ${why(n.detail.motivo)}.`, 'Ninguém foi cobrado. Enquanto o problema continuar, novas vendas ficam bloqueadas.'], ['Ver o que está errado', `${home()}/admin#pronto`]],
 };
+/** Desenho dos e-mails da LKS. Também gera os modelos do login (scripts/modelos-email.js). */
+function design(subject, lines, links) {
+  const pairs = (l) => Object.entries(l);
+  /* Preto e prata da LKS, só com estilos que todo programa de e-mail entende. Sem imagem de fora: nada informa quem abriu. */
+  const p = (l) => `<p style="margin:0 0 16px">${escape(l)}</p>`;
+  const facts = (l) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;border-top:1px solid #d9dce0">${pairs(l).map(([k, v]) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #d9dce0;color:#5d636b;font-size:14px;vertical-align:top;width:34%">${escape(k)}</td><td style="padding:10px 0;border-bottom:1px solid #d9dce0;font-weight:bold;word-break:break-word">${escape(v)}</td></tr>`).join('')}</table>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(subject)}</title></head><body style="margin:0;padding:0;background:#e9ebee"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9ebee"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#16181b"><tr><td style="background:#0a0b0c;padding:26px 28px;border-bottom:3px solid #b9bfc7"><span style="color:#ffffff;font-size:24px;font-weight:bold;letter-spacing:5px">LKS</span><br><span style="color:#b9bfc7;font-size:12px;letter-spacing:3px">DIGITAL STUDIO</span></td></tr><tr><td style="padding:28px"><h1 style="margin:0 0 18px;font-size:21px;line-height:1.3">${escape(subject)}</h1>${lines.map((l) => (typeof l === 'string' ? p(l) : facts(l))).join('')}${links.map((b, i) => `<p style="margin:${i ? 0 : 8}px 0 14px"><a href="${escape(b[1])}" style="display:inline-block;padding:14px 24px;text-decoration:none;font-weight:bold;${i ? 'color:#0a0b0c;border:1px solid #0a0b0c' : 'color:#ffffff;background:#0a0b0c;border:1px solid #0a0b0c'}">${escape(b[0])}</a></p>`).join('')}</td></tr><tr><td style="padding:18px 28px;background:#f4f5f6;color:#5d636b;font-size:13px">Este é um aviso sobre a sua conta na LKS Digital Studio. A LKS nunca pede senha nem código por e-mail.</td></tr></table></td></tr></table></body></html>`;
+}
+
 function compose(n) {
   const make = (n.audience === 'dono' ? OWNER : TEXTS)[n.kind];
   const [subject, lines, button, second] = make({ ...n, title: n.title || 'projeto apagado', detail: n.detail || {} });
   const pairs = (l) => Object.entries(l), links = [button, second].filter(Boolean);
   const text = `${lines.map((l) => (typeof l === 'string' ? l : pairs(l).map(([k, v]) => `${k}: ${v}`).join('\n'))).join('\n\n')}${links.map((b) => `\n\n${b[0]}: ${b[1]}`).join('')}\n\nLKS Digital Studio`;
-  /* Preto e prata da LKS, só com estilos que todo programa de e-mail entende. Sem imagem de fora: nada informa quem abriu. */
-  const p = (l) => `<p style="margin:0 0 16px">${escape(l)}</p>`;
-  const facts = (l) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;border-top:1px solid #d9dce0">${pairs(l).map(([k, v]) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #d9dce0;color:#5d636b;font-size:14px;vertical-align:top;width:34%">${escape(k)}</td><td style="padding:10px 0;border-bottom:1px solid #d9dce0;font-weight:bold;word-break:break-word">${escape(v)}</td></tr>`).join('')}</table>`;
-  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(subject)}</title></head><body style="margin:0;padding:0;background:#e9ebee"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9ebee"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#16181b"><tr><td style="background:#0a0b0c;padding:26px 28px;border-bottom:3px solid #b9bfc7"><span style="color:#ffffff;font-size:24px;font-weight:bold;letter-spacing:5px">LKS</span><br><span style="color:#b9bfc7;font-size:12px;letter-spacing:3px">DIGITAL STUDIO</span></td></tr><tr><td style="padding:28px"><h1 style="margin:0 0 18px;font-size:21px;line-height:1.3">${escape(subject)}</h1>${lines.map((l) => (typeof l === 'string' ? p(l) : facts(l))).join('')}${links.map((b, i) => `<p style="margin:${i ? 0 : 8}px 0 14px"><a href="${escape(b[1])}" style="display:inline-block;padding:14px 24px;text-decoration:none;font-weight:bold;${i ? 'color:#0a0b0c;border:1px solid #0a0b0c' : 'color:#ffffff;background:#0a0b0c;border:1px solid #0a0b0c'}">${escape(b[0])}</a></p>`).join('')}</td></tr><tr><td style="padding:18px 28px;background:#f4f5f6;color:#5d636b;font-size:13px">Este é um aviso sobre a sua conta na LKS Digital Studio. A LKS nunca pede senha nem código por e-mail.</td></tr></table></td></tr></table></body></html>`;
+  const html = design(subject, lines, links);
   return { subject: subject.replace(/[\r\n]+/g, ' ').slice(0, 150), text, html };
 }
 
@@ -108,4 +114,4 @@ async function status() {
   const found = (data.data || []).find((d) => domain === d.name || domain.endsWith(`.${d.name}`));
   return { domain, verified: Boolean(found && found.status === 'verified') };
 }
-module.exports = { configured, compose, send, deliver, status };
+module.exports = { configured, compose, design, send, deliver, status };

@@ -54,7 +54,7 @@ with Plataforma() as P, sync_playwright() as pw:
     upd = pg.locator('button:has-text("Atualizar o site no ar")'); upd.wait_for(); check('avisa que há mudanças não publicadas', not upd.is_disabled() and 'Há mudanças' in pg.inner_text('.pb'))
     pg.click('text=Ver o que mudou'); pg.wait_for_selector('.pb .pl-changes'); check('mostra o que mudou desde a versão no ar', 'Seção "Título novo no ar": textos' in pg.inner_text('.pb .pl-changes'), pg.inner_text('.pb .pl-changes'))
     site.reload(); check('site no ar não muda antes de atualizar', 'Título novo no ar' not in site.content())
-    P.cmd('fault', '/file/'); upd.click(); until(pg, "() => document.querySelector('.pb').textContent.includes('Tentando de novo sozinho')", limit=20)
+    P.cmd('fault', '/release/'); upd.click(); until(pg, "() => document.querySelector('.pb').textContent.includes('Tentando de novo sozinho')", limit=20)
     check('falha da hospedagem aparece e o site antigo segue', site.reload().status == 200); shot(pg, 'pub-andamento')
     P.cmd('fault'); P.cmd('sql', "update public.lks_deployments set next_attempt_at=now() where status='na_fila'")
     until(pg, SAY, 'Seu site está no ar', limit=30); site.wait_for_timeout(5200); site.reload(); check('atualização chega ao site', 'Título novo no ar' in site.content() and site.inner_text('.site-notice') == 'Aberto no feriado')

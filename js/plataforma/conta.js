@@ -425,7 +425,7 @@
   ['sites', 'loja', 'dominios', 'novidades'].forEach(function (k) {
     $('c-m-' + k).addEventListener('change', async function (e) {
       var input = e.target;
-      try { await post({ acao: 'avisar', sites: $('c-m-sites').checked, dominios: $('c-m-dominios').checked, novidades: $('c-m-novidades').checked }); T.toast('Escolha salva.'); }
+      try { await post({ acao: 'avisar', sites: $('c-m-sites').checked, loja: $('c-m-loja').checked, dominios: $('c-m-dominios').checked, novidades: $('c-m-novidades').checked }); T.toast('Escolha salva.'); }
       catch (error) { input.checked = !input.checked; T.toast('Não foi salvo. ' + error.message); }
     });
   });
