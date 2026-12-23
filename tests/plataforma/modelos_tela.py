@@ -1,4 +1,5 @@
 """Catálogo de modelos pela tela: ver, usar, comprar, voltar do pagamento e publicar. Mercado Pago simulado."""
+import re
 from playwright.sync_api import sync_playwright
 from tela import *
 
@@ -47,6 +48,11 @@ with Plataforma() as P, sync_playwright() as pw:
     # teclado e movimento reduzido
     calm = b.new_context(viewport={'width': 390, 'height': 844}, reduced_motion='reduce').new_page(); calm.goto(P.url); calm.evaluate('LKS.catalogo.show("compasso")'); calm.wait_for_selector('.ct-show .site-hero'); check('quem pediu menos movimento vê a prévia parada', calm.evaluate("document.querySelector('.ct-show .site').getAnimations({subtree: true}).filter(a => a.playState === 'running' && a.effect.getTiming().iterations === Infinity).length") == 0)
     calm.keyboard.press('Escape'); check('Esc fecha a prévia', calm.locator('.ct-show').count() == 0)
+    calm.close(); free = b.new_context(viewport={'width': 390, 'height': 844}).new_page(); free.goto(P.url); free.wait_for_function('window.LKS && LKS.arquivo && LKS.projeto')
+    out = free.evaluate('''async () => { const Q = LKS.projeto, p = Q.clean({ title: 'Café Sol', sections: [{ type: 'hero', heading: 'Café' }, { type: 'catalog', heading: 'Catálogo', items: ['Um', 'Dois', 'Três'] }] }); Q.applyLook(p, 'balcao', false);
+      return { html: await LKS.arquivo.html(p), files: await LKS.arquivo.source(p) }; }''')
+    images = len(re.findall(r'<img[^>]+src="data:image/webp;base64,[A-Za-z0-9+/=]{5000,}"', out['html']))
+    check('o arquivo exportado leva as fotos do modelo dentro dele', images >= 4 and '@foto' not in out['html'] and 'assets/modelos' not in out['html'] and 'src="fotos/' in out['files']['html'], images)
     check('nenhum erro no navegador', not pg.problems and not live.problems and not a.problems, pg.problems + live.problems + a.problems)
     b.close()
 finish()

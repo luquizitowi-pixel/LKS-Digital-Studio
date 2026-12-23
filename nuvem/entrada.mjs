@@ -13,15 +13,15 @@ import publicacao from '../api/publicacao.js';
 import pagamentos from '../api/pagamentos.js';
 import admin from '../api/admin.js';
 import processar from '../api/processar.js';
-import { env } from 'cloudflare:workers';
 import vercel from '../vercel.json';
 
 /* Na Cloudflare só a borda dela diz quem é o visitante. Fica no código para não depender de alguém lembrar de configurar. */
 process.env.LKS_PROXY = 'cloudflare';
 
 /* Fotos ilustrativas dos modelos: lidas da pasta pública, para não pesarem dentro do programa. */
+let publico;
 globalThis.LKS_ARQUIVO = async (name) => {
-  const response = await env.PUBLICO.fetch(`https://publico.interno/${name}`);
+  const response = await publico.fetch(`https://publico.interno/${name}`);
   if (!response.ok) throw new Error(`arquivo ausente: ${name}`);
   return Buffer.from(await response.arrayBuffer());
 };
@@ -75,7 +75,8 @@ function call(handler, request, raw) {
   });
 }
 
-async function api(request, ctx) {
+async function api(request, env, ctx) {
+  publico = env && env.PUBLICO;
   const name = /^\/api\/([a-z]+)$/.exec(new URL(request.url).pathname), handler = name && ROUTES.get(name[1]);
   if (!handler) return reply(404, 'not_found', 'Não encontrado.');
   const raw = await readBody(request);
@@ -88,7 +89,7 @@ async function api(request, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
-    try { return protect(await api(request, ctx)); } catch (e) {
+    try { return protect(await api(request, env, ctx)); } catch (e) {
       console.error('api', new URL(request.url).pathname, (e && e.stack) || 'erro');
       return protect(reply(500, 'internal', 'Erro interno.'));
     }
@@ -97,7 +98,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (!process.env.LKS_CRON_SECRET) return;
     const request = new Request('https://fila.interna/api/processar', { method: 'POST', headers: { Authorization: `Bearer ${process.env.LKS_CRON_SECRET}` } });
-    const response = await api(request, ctx), result = await response.json();
+    const response = await api(request, env, ctx), result = await response.json();
     if (!response.ok || !result.ok) console.error('fila', response.status, JSON.stringify(result.etapas || (result.error && result.error.code)));
   },
 };
