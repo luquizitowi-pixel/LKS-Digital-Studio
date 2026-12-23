@@ -10,7 +10,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 |---|---|---|---|
 | Construtor | Sim | Sim, IA simulada | Não |
 | Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Estrutura e isolamento, sim. Nenhuma conta foi criada lá |
-| Minha conta (perfil, conexões, duas etapas, avisos, dados) | Sim | Sim, com login e banco de verdade; GitHub e e-mail simulados | Não. Falta aplicar a migração 011 |
+| Minha conta (perfil, conexões, duas etapas, avisos, dados) | Sim | Sim, com login e banco de verdade; GitHub e e-mail simulados | Migração 011 aplicada no Supabase real. Nenhuma conta foi criada lá |
 | Edição e salvamento | Sim | Sim | Não |
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
 | Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
@@ -24,6 +24,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 
 ## Comprovado no Supabase real
 
+- A migração 011 foi aplicada em 23/12/2026, com backup antes. Estrutura idêntica à do ensaio, dados sem mudança.
 - As migrações 007, 008 e 009 foram aplicadas em 22/12/2026. Funções, colunas, índices, regras e políticas são idênticos aos do banco de testes.
 - Quem não entrou recebe recusa nas 25 tabelas e nas 6 funções testadas. Foram só leituras e chamadas recusadas: nada foi gravado.
 - O cadastro exige confirmar o e-mail.
@@ -43,7 +44,6 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
-| Aplicar a migração 011 no Supabase | Grátis | | Eu, com autorização |
 | Domínio `.com.br` | R$ 40 por ano | Não há: cada cliente precisa de um endereço próprio dentro dele, e os endereços grátis não permitem isso | Você compra |
 | DNS do domínio na Cloudflare | Grátis | | Conector pronto ([passos](plataforma/CONECTAR-DOMINIO.md)), testado só com Cloudflare simulada |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |

@@ -1,6 +1,6 @@
 # Minha conta: análise, arquitetura e o que falta ligar
 
-Escrito em 23/12/2026. Tudo está só na branch de desenvolvimento; a migração 011 ainda **não** foi aplicada no banco real.
+Escrito em 23/12/2026. A migração 011 foi aplicada no banco real em 23/12/2026, com backup antes e conferência depois: estrutura idêntica à do ensaio e dados sem mudança.
 
 ## O que existia
 
@@ -29,7 +29,7 @@ Decisões:
 
 | Parte | O que falta |
 | --- | --- |
-| Toda a conta | Aplicar a migração 011 no Supabase e ligar login e hospedagem ([CONFIGURAR.md](CONFIGURAR.md)). Variáveis: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `LKS_HOSTING_URL`, `LKS_HOSTING_TOKEN`, `LKS_SITES_DOMAIN`. |
+| Toda a conta | Ligar login e hospedagem ([CONFIGURAR.md](CONFIGURAR.md)). Variáveis: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `LKS_HOSTING_URL`, `LKS_HOSTING_TOKEN`, `LKS_SITES_DOMAIN`. |
 | Google | Supabase, Authentication, Providers, Google: Client ID e Secret do Google Cloud (gratuito). |
 | GitHub (opcional) | O mesmo caminho, com um OAuth App do GitHub. |
 | Microsoft (opcional) | O mesmo caminho, provedor Azure, com um aplicativo do Microsoft Entra. |
