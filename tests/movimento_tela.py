@@ -56,17 +56,38 @@ with sync_playwright() as pw:
     pg.click('.mv-demo .btn-primary')
     pg.wait_for_selector('#builder-prompt', state='visible')
     check('o botão da demonstração abre o construtor', pg.evaluate('location.hash') == '#builder')
-    for name in ['inicio', 'servicos', 'solucoes', 'estudio', 'ias']:
+    for name in ['inicio', 'servicos', 'solucoes', 'estudio', 'ias', 'contato', 'conta']:
         pg.evaluate("n => { location.hash = n }", name)
         pg.wait_for_timeout(150); walk(pg)
         until(pg, f"({HIDDEN})('{name}') === 0")
         check(f'{name}: nada fica escondido e nada sobra na lateral', pg.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+    pg.evaluate("location.hash = 'servicos'"); until(pg, "document.querySelector('.view.is-active').id === 'view-servicos'", limit=5)
+    check('cada serviço tem a sua cena, e só a que está na tela se move', pg.locator('.service .cn-art').count() == 5 and pg.evaluate("(() => { scrollTo({ top: 0, behavior: 'instant' }); return new Promise(ok => setTimeout(() => { const s = [...document.querySelectorAll('.service .cn-art')]; ok(s[0].classList.contains('cn-on') && !s[4].classList.contains('cn-on') && getComputedStyle(s[4].querySelector('.wait')).animationPlayState === 'paused'); }, 400)); })()"))
+    pg.evaluate("location.hash = 'solucoes'"); pg.click('#tab-marca')
+    glide = "(q => { const a = document.querySelector(q + ' [aria-selected=true]').getBoundingClientRect(), b = document.querySelector(q + ' .cn-glide').getBoundingClientRect(); return Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2 && Math.abs(a.top - b.top) < 2; })"
+    until(pg, glide + "('.solution-tabs')", limit=5)
+    check('soluções: a marca desliza até a aba escolhida', pg.is_visible('#panel-marca'))
+    pg.evaluate("location.hash = 'conta'"); pg.click('#acc-tab-seguranca')
+    until(pg, glide + "('.acc-tabs')", limit=5)
+    check('conta: a marca desliza até a aba escolhida', pg.is_visible('#acc-seguranca'))
+    pg.evaluate("location.hash = 'contato'"); full = "document.querySelector('.cn-fill').style.getPropertyValue('--full')"
+    start = pg.evaluate(full); pg.fill('#f-name', 'Ana'); pg.fill('#f-email', 'errado')
+    check('contato: a linha só enche com campo válido', start == '0' and pg.evaluate(full) == '0.25')
+    pg.fill('#f-email', 'ana@exemplo.com.br')
+    check('contato: e segue enchendo', pg.evaluate(full) == '0.5')
+    pg.evaluate("location.hash = 'builder'"); pg.evaluate("document.activeElement.blur()")
+    until(pg, "document.getElementById('builder-prompt').placeholder.startsWith('Quero um site')", limit=8)
+    pg.focus('#builder-prompt')
+    check('criar site: os exemplos param quando a pessoa toca no campo', pg.get_attribute('#builder-prompt', 'placeholder') == 'Conte sobre o site que você quer' and pg.input_value('#builder-prompt') == '')
     check('sem erros na página', not pg.problems)
 
     calm = open_page(browser, reduced_motion='reduce')
     calm.click('.mv-tabs button:has-text("Café")')
     check('com movimento reduzido, o exemplo escolhido aparece pronto', calm.evaluate(STEP) == '7' and calm.inner_text('.mv-win .mv-bar b') == 'Seu café')
     check('com movimento reduzido, tudo já aparece pronto', calm.evaluate(HIDDEN, 'inicio') == 0 and calm.evaluate(STEP) == '7' and not calm.is_visible('.mv-pause'))
+
+    calm.evaluate("location.hash = 'servicos'"); calm.wait_for_timeout(300)
+    check('com movimento reduzido, as cenas ficam paradas e completas', calm.evaluate("[...document.querySelectorAll('.cn-art *')].every(n => getComputedStyle(n).animationName === 'none') && getComputedStyle(document.querySelector('.cn-chat .talk>g')).opacity === '1'"))
 
     pg = open_page(browser)
     pg.evaluate("document.documentElement.classList.add('reduce-motion')")
