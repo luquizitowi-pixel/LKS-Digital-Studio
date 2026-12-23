@@ -16,7 +16,7 @@
 ## Depois da entrega
 
 - **Migração 012 aplicada no banco real** em 23/12/2026, com backup conferido e restaurado antes. Estrutura idêntica à do ensaio nos 7 grupos comparados; as duas linhas que existiam (preços e limites da IA) não mudaram.
-- **Ambiente de teste isolado** preparado no conector, ainda não ligado: espera a troca dos servidores DNS.
+- **Ambiente de teste isolado** preparado no conector, no ar em `teste.lksdigital.com.br` desde 23/12/2026. Situação e testes reais em [TESTE-REAL.md](TESTE-REAL.md).
 
 ## Corrigido
 
