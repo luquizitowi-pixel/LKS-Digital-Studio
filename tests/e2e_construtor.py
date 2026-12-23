@@ -111,6 +111,7 @@ with sync_playwright() as p:
               label in text and label in pg.inner_text('.lks-pix h3') and pix_fields(code)['54'] == value, (text, code))
         check(f'{option}: código Pix íntegro (CRC) e com QR', crc(code[:-4]) == code[-4:] and pg.evaluate("document.querySelector('.lks-pix canvas').width") > 100, code)
     pg.click('.lks-pix button:has-text("Já paguei")')
+    pg.wait_for_selector('#view-builder', state='hidden', timeout=5000); pg.wait_for_selector('#view-contato h1', timeout=5000)  # a troca de aba é animada
     message = pg.input_value('#f-message')
     check('ir ao formulário fecha a tela cheia', not pg.is_visible('#view-builder') and pg.is_visible('#view-contato h1'))
     check('"Já paguei" leva pedido e valor ao formulário', 'Mensalidade (R$ 12,00)' in message and 'Padaria Nova' in message, message)

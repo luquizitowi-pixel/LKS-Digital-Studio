@@ -15,7 +15,7 @@ Os valores iniciais estão em `api/_lib/planos.js` e `js/config.js`, e só valem
 
 ## Modelos de site
 
-Os 73 modelos estão incluídos: nenhum é cobrado à parte, por decisão do proprietário. Origem das fotos ilustrativas: [FOTOS.md](FOTOS.md).
+Os 124 modelos estão incluídos: nenhum é cobrado à parte, por decisão do proprietário. Origem das fotos ilustrativas: [FOTOS.md](FOTOS.md).
 
 ## Renovação automática
 
