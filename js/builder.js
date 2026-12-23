@@ -372,6 +372,7 @@
       else if (q) drawQuestion(c, q);
       else {
         if (c.offer || (c.questions && !c.project)) chip(c.project ? 'Criar nova versão' : 'Criar meu site', function () { create(c); }, 'is-next');
+        if (c.project && !c.offer && LKS.publicar) chip('Publicar no ar', function () { var go = studio.querySelector('[data-a="publicar"]'); if (go) go.click(); }, 'is-next');
         if (c.canUndo && trail(c).undo.length) chip('Desfazer a mudança', function () { c.canUndo = false; LKS.estudio.undo(); });
         if (c.offerBack && c.versions.length) chip('Voltar para a versão anterior', function () { restore(c.versions.length - 1); });
       }
@@ -576,7 +577,7 @@
       done(c);
       if (c.look) {
         /* cor pedida na conversa vale mais que a do estilo escolhido */
-        var own = c.answers.some(function (a) { return /\bcor(es)?\b/i.test(a.question) && !/escolher por mim|estilo|não decidiu; recomendação/i.test(a.answer); });
+        var own = c.answers.some(function (a) { return /\bcor(es)?\b/i.test(a.question) && !/escolher por mim|manter as cores|estilo|não decidiu; recomendação/i.test(a.answer); });
         P.applyLook(project, c.look, own);
         c.look = null;
       }
@@ -792,7 +793,7 @@
     /* no celular, Enter pula linha; quem envia é o botão */
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); }
   });
-  document.addEventListener('lks:view', function (e) { if (e.detail.view !== 'builder') { LKS.voz.stop(); closeSide(); } });
+  document.addEventListener('lks:view', function (e) { if (e.detail.view !== 'builder') { LKS.voz.stop(); closeSide(); } else if (question(chat)) requestAnimationFrame(bottom); }); /* quem chega com uma pergunta aberta vê a pergunta */
 
   /* o teclado do celular não pode cobrir o campo de mensagem */
   if (window.visualViewport) {

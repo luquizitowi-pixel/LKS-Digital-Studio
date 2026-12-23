@@ -203,9 +203,9 @@
       }, s.parts, true), T.button('Está bom assim', function () { go('done'); }, 'btn btn-primary')];
     }],
     done: ['', '', function () {
-      var acts = el('div', 'eq-acts'), send = T.button(only() ? 'Enviar para a LKS' : 'Mandar para a equipe', order, 'btn ' + (only() ? 'btn-primary' : 'btn-ghost'));
-      if (!only()) acts.append(T.button('Continuar com a IA', carry, 'btn btn-primary'));
-      acts.append(send, T.button('Ver em tela cheia', full, 'btn btn-ghost'), T.button('Começar de novo', function () { reset(); go('name'); }, 'eq-again'));
+      var acts = el('div', 'eq-acts');
+      if (!only()) acts.append(T.button('Enviar para a IA', carry, 'btn btn-primary'));
+      acts.append(T.button('Ver em tela cheia', full, 'btn ' + (only() ? 'btn-primary' : 'btn-ghost')), T.button('Começar de novo', function () { reset(); go('name'); }, 'eq-again'));
       return [acts];
     }]
   };
@@ -215,10 +215,18 @@
   function wish() {
     return 'Negócio: ' + s.name + ' (' + kind() + ')\nModelo: ' + modelName(modelNow()) + (s.mood ? '\nSensação: ' + MOODS[s.mood][0].toLowerCase() : '') + '\nSeções: ' + (s.parts.map(function (k) { return PARTS[k].toLowerCase(); }).join(', ') || 'só a abertura e o contato');
   }
-  function order() { LKS.contato('Olá! Montei o rascunho do meu site na LKS e quero continuar.\n\n' + wish(), build(modelNow()), 'Site institucional'); }
+  /* O rascunho entra na conversa da IA com as perguntas que faltam: cores, catálogo e os dados da loja.
+     Depois da última resposta a IA escreve o site, no modelo escolhido, e o cliente publica e paga ali mesmo. */
   function carry() {
-    var p = build(modelNow());
-    LKS.estudio.open([{ title: p.title, project: p, siteAt: 2, version: 1, msgs: [{ mine: true, text: 'Quero um site para o meu negócio.\n' + wish() }, { mine: false, text: 'Este é o rascunho que a equipe montou. Os textos ainda são exemplos: conte mais sobre o seu negócio e peça as mudanças aqui.' }] }]);
+    var p = build(modelNow()), first = 'Quais cores você quer no seu site?';
+    p.contact = {}; /* o endereço do rascunho é só exemplo */
+    var questions = [
+      { text: first, options: ['Manter as cores do modelo', 'Azul', 'Verde', 'Vermelho', 'Rosa', 'Marrom', 'Preto e dourado', 'Pode escolher por mim'], multiple: false },
+      { text: 'Quer mudar alguma coisa nos produtos ou serviços? Escreva os nomes e, se quiser, os preços.', options: ['Deixar assim por enquanto'], multiple: false },
+      { text: 'Para terminar, preciso dos dados da sua loja. É com eles que os botões do site funcionam: WhatsApp, ligação, e-mail e mapa.', options: [], multiple: false, form: true }
+    ];
+    LKS.estudio.open([{ title: p.title, project: p, siteAt: 1, version: 1, look: modelNow(), questions: questions, store: { name: s.name },
+      msgs: [{ mine: true, text: 'Quero um site para o meu negócio.\n' + wish() }, { mine: false, text: 'Recebi o seu rascunho. Faltam três respostas para eu escrever o site de verdade.\n\n' + first }] }]);
     location.hash = 'builder';
   }
   function full() {
@@ -236,7 +244,7 @@
   function draw(quiet) {
     var q = ASK[s.step], who = WHO[s.step], title = el('h2', '', s.step === 'done' ? s.name + ' já tem rosto.' : q[0]), at = ORDER.indexOf(s.step);
     title.tabIndex = -1;
-    talk.replaceChildren(el('p', 'eq-who', 'LKS ' + TEAM[who][1]), title, el('p', 'eq-help', s.step !== 'done' ? q[1] : only() ? 'Mande o rascunho para a equipe da LKS. Ele vai junto com a mensagem, e a gente termina com você.' : 'Continue com a IA em "Criar meu site", ou mande para a equipe da LKS.'));
+    talk.replaceChildren(el('p', 'eq-who', 'LKS ' + TEAM[who][1]), title, el('p', 'eq-help', s.step !== 'done' ? q[1] : only() ? 'O rascunho está guardado neste aparelho. A IA que termina e publica o site ainda não abriu: quando abrir, volte aqui e envie para ela.' : 'Envie para a IA: ela pergunta o que falta, escreve o site e deixa pronto para você publicar.'));
     talk.append.apply(talk, q[2]());
     box.dataset.step = s.step;
     art.style.setProperty('--at', STOP[s.step] + '%');
