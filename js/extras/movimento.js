@@ -88,12 +88,13 @@
     var box = el('section', 'container mv-demo'), copy = el('div', 'mv-copy'), stage = el('div', 'mv-stage');
     box.setAttribute('aria-labelledby', 'mv-title');
     var title = el('h2', '', 'Você descreve. O site aparece.'); title.id = 'mv-title';
-    var go = el('a', 'btn btn-primary', 'Criar meu site'); go.href = '#builder';
+    var go = el('a', 'btn btn-primary', 'Criar meu site'); go.href = '#builder'; go.dataset.vitrine = 'Montar meu rascunho';
     var pause = el('button', 'mv-pause', 'Pausar demonstração'); pause.type = 'button';
     var actions = el('div', 'actions'), tabs = el('div', 'mv-tabs'); actions.append(go, pause);
     tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Escolher o exemplo da demonstração');
     EXAMPLES.forEach(function (x, i) { var b = el('button', '', x.tab); b.type = 'button'; b.addEventListener('click', function () { show(i); }); tabs.append(b); });
-    copy.append(title, el('p', '', 'Conte o que você precisa, do seu jeito. A LKS monta o site, e você muda o que quiser conversando.'), tabs, actions);
+    var lead = el('p', '', 'Conte o que você precisa, do seu jeito. A LKS monta o site, e você muda o que quiser conversando.'); lead.dataset.vitrine = 'Responda poucas perguntas e veja o rascunho do seu site na hora. Depois, a equipe da LKS termina com você.';
+    copy.append(title, lead, tabs, actions);
     stage.setAttribute('aria-hidden', 'true'); /* ilustração: o texto ao lado já diz o mesmo */
     var ask = el('p', 'mv-ask'), typed = el('span'), state = el('p', 'mv-state'), label = el('span');
     var win = el('div', 'mv-win'), top = el('div', 'mv-top'), view = el('div', 'mv-view'), pal = el('div', 'mv-pal'), phone = el('div', 'mv-phone'), prog = el('div', 'mv-prog');

@@ -48,7 +48,7 @@ async function situation(id, user) {
     }),
   };
 }
-const config = async () => { const { publicacao, mes, ano } = await Plans.show(); return { prices: { publicacao, mes, ano }, enabled: D.configured(), payments: MP.configured(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null }; };
+const config = async () => { const { publicacao, mes, ano } = await Plans.show(); return { prices: { publicacao, mes, ano }, enabled: D.configured(), ia: Boolean(process.env.ANTHROPIC_API_KEY), payments: MP.configured(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null }; };
 
 module.exports = D.route({
   GET: {

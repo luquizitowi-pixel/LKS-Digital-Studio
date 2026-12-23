@@ -228,9 +228,13 @@
     stage.setAttribute('aria-label', 'Prévia do modelo ' + model.name);
     page.inert = true;
     stage.append(page);
-    function pick(text, look, fresh) { return button(text, function () { win.close(); if (box) box.close(); use(model, fresh); }, 'btn ' + look); }
-    acts.append(pick(project ? 'Usar neste site' : 'Usar este modelo', 'btn-primary'));
-    if (project) acts.append(pick('Começar outro site', 'btn-ghost', true));
+    function shut() { win.close(); if (box) box.close(); }
+    function pick(text, look, fresh) { return button(text, function () { shut(); use(model, fresh); }, 'btn ' + look); }
+    if (LKS.vitrine()) {
+      acts.append(button('Quero este modelo', function () { shut(); LKS.contato('Olá! Vi os modelos no site da LKS e quero o modelo "' + model.name + '" para o meu negócio.\n\nMeu negócio: ', null, 'Site institucional'); }, 'btn btn-primary'),
+        button('Testar com o meu nome', function () { shut(); LKS.equipe.start(model.key); }, 'btn btn-ghost'));
+    } else acts.append(pick(project ? 'Usar neste site' : 'Usar este modelo', 'btn-primary'));
+    if (project && !LKS.vitrine()) acts.append(pick('Começar outro site', 'btn-ghost', true));
     head.append(el('h2', '', model.name), T.iconButton('i-close', 'Fechar', function () { win.close(); }));
     foot.append(acts);
     win.append(head, stage, el('p', 'ct-note', 'Exemplo com nome e textos inventados. No seu site entram os seus.'), foot);
@@ -250,7 +254,9 @@
     var h = el('h2', 'section-title', 'Modelos que já nascem bonitos'), all = button('Ver todos os modelos', function () { open(); }, 'btn btn-ghost');
     h.id = 'ct-home-title';
     chosen.forEach(function (key) { var c = card(P.MODELS.find(function (m) { return m.key === key; })); c.querySelector('button').removeAttribute('aria-pressed'); row.append(c); });
-    shelf.append(h, el('p', 'ct-lead', 'São ' + P.MODELS.length + ' modelos, todos incluídos. Escolha um e conte sobre o seu negócio: a IA escreve o resto.'), row, all);
+    var lead = el('p', 'ct-lead', 'São ' + P.MODELS.length + ' modelos, todos incluídos. Escolha um e conte sobre o seu negócio: a IA escreve o resto.');
+    lead.dataset.vitrine = 'São ' + P.MODELS.length + ' modelos, todos incluídos. Escolha um, teste com o nome do seu negócio e peça pelo formulário.';
+    shelf.append(h, lead, row, all);
     home.append(shelf);
   }
 })();

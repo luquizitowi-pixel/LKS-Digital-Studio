@@ -37,6 +37,7 @@ Os últimos quatro usam `pip install playwright`.
 | `comercial`, `comercial_tela` | Preços pelo painel, renovação automática, cancelamento, devolução, arquivos do site e fim da conta |
 | `modelos`, `modelos_tela` | Catálogo, publicação com qualquer modelo sem cobrança a mais e as fotos do modelo no site publicado |
 | `movimento` | Animações do site da LKS: entradas, demonstração da página inicial, pausa e opção de menos movimento |
+| `equipe_tela` | IAs da LKS: Atendimento, Criativa e Web montando o rascunho; modo vitrine, com a IA desligada, e a volta automática quando ela é ligada |
 | `conectar` | O conector do domínio contra uma Cloudflare simulada; os pacotes são montados pela ferramenta oficial, sem publicar |
 | `avancado_tela` | Modo avançado: ver e mudar o código, recusas, desfazer e as 20 versões |
 | `dominios` | Posse, certificado, tomada, abandono, SSRF e consumo |

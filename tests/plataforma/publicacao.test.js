@@ -218,6 +218,13 @@ console.error = (...a) => { if (process.env.VERBOSE) error(...a); };
       assert.equal(db.sql(`select count(*) from public.lks_projects where id='${id}'`), '0'); assert.equal(db.sql('select count(*) from public.lks_cleanup'), '0');
       assert.equal((await require('../../api/_lib/hospedagem').storage(key)).objects, 0); assert(Number(db.sql(`select count(*) from public.lks_audit where project_id='${id}'`)) > 10);
     });
+    await t('a configuração diz se a IA está ligada, sem mostrar a chave', async () => {
+      const old = process.env.ANTHROPIC_API_KEY, ask = async () => (await api(null, 'GET', 'publicacao', { acao: 'config' }));
+      try {
+        delete process.env.ANTHROPIC_API_KEY; assert.equal((await ask()).json.ia, false);
+        process.env.ANTHROPIC_API_KEY = 'segredo-xyz'; const r = await ask(); assert.equal(r.json.ia, true); assert.ok(!r.body.toString().includes('segredo'));
+      } finally { if (old === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = old; }
+    });
     await t('sem configuração, avisa em vez de fingir', async () => {
       const k = process.env.LKS_HOSTING_TOKEN; delete process.env.LKS_HOSTING_TOKEN;
       assert.equal((await api(null, 'GET', 'publicacao', { acao: 'config' })).json.enabled, false); assert.equal((await act(ana, 'publicar', id)).status, 503); assert.equal((await L.queue()).status, 503);

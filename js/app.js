@@ -51,7 +51,13 @@
     current = name;
     document.dispatchEvent(new CustomEvent('lks:view', { detail: { view: name } }));
   }
-  function onHash() { showView(routeFromHash()); }
+  /* na vitrine, criar o site e a conta ainda não abrem: quem chega por esses links vai para a equipe */
+  function onHash() {
+    var name = routeFromHash();
+    if (root.classList.contains('vitrine') && (name === 'builder' || name === 'conta')) { location.replace('#ias'); return; }
+    showView(name);
+  }
+  LKS.rota = function () { if (root.classList.contains('vitrine') && (current === 'builder' || current === 'conta')) onHash(); };
 
   /* ---------- Menu móvel ---------- */
   var toggle = $('#menu-toggle');

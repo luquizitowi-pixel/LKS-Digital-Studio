@@ -5,7 +5,7 @@
     var view = document.getElementById('view-' + name);
     if (!view) return;
     var box = document.createElement('div');
-    box.className = 'container lks-block';
+    box.className = 'container lks-block so-ia';
     box.innerHTML = '<h2>Pergunte para a IA</h2><div class="lks-chips"></div>';
     questions.forEach(function (q) {
       var b = document.createElement('button');
