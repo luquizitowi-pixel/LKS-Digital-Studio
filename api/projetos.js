@@ -4,6 +4,7 @@ const P = require('../js/site-projeto');
 const D = require('./_lib/plataforma');
 const H = require('./_lib/hospedagem');
 const image = require('./_lib/imagem');
+const Shop = require('./_lib/loja');
 
 const text = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const LIST = 'lks_projects?select=id,title,business_name,current_version,created_at,updated_at,deleted_at,lks_sites(status,slug,plan,paid_until,live_version)&order=updated_at.desc&limit=100';
@@ -24,6 +25,7 @@ const storageKey = async (id) => (await D.select(`lks_sites?project_id=eq.${id}&
 
 module.exports = D.route({
   GET: {
+    ...Shop.mine.GET,
     listar: async (_, user) => ({ projects: (await D.select(LIST, user)).map(({ lks_sites: site, ...p }) => ({ ...p, site })) }),
     abrir: async ({ id }, user) => { const p = await own(id, user); return { id: p.id, version: p.current_version, project: P.clean(p.project_data), paid_until: (await D.select(`lks_sites?project_id=eq.${id}&select=paid_until`, user))[0].paid_until }; },
     versoes: async ({ id }, user) => {
@@ -48,6 +50,7 @@ module.exports = D.route({
     },
   },
   POST: {
+    ...Shop.mine.POST,
     salvar: async ({ id, project, label, base }, user) => {
       const clean = readProject(project);
       if (id !== undefined && id !== null) {
@@ -81,17 +84,9 @@ module.exports = D.route({
       const twin = P.mapPhotos(project, () => null);
       twin.title = project.title;
       const made = await D.rpc('lks_save_project', { p_project: null, p_title: `${from.title} (cópia)`.slice(0, 100), p_business: from.business_name, p_data: twin, p_label: 'Cópia' }, user);
-      const names = [...new Set(P.photos(project).map((v) => v.slice(4)))];
-      if (names.length) try {
-        const rows = await D.select(`lks_assets?project_id=eq.${id}&select=name,mime,bytes`, user), key = await storageKey(id);
-        for (let i = 0; i < names.length; i += 6) {
-          await Promise.all(names.slice(i, i + 6).map(async (name) => {
-            const row = rows.find((r) => r.name === name);
-            if (!row) return;
-            const to = await D.rpc('lks_add_asset', { p_owner: user.id, p_project: made.id, p_name: name, p_mime: row.mime, p_bytes: row.bytes });
-            await H.putAsset(to, name, await H.getAsset(key, name));
-          }));
-        }
+      try { /* as fotos e a loja vão em um pedido só cada: o servidor grátis tem teto de chamadas */
+        const names = await D.rpc('lks_copy_shop_and_photos', { p_owner: user.id, p_from: id, p_to: made.id });
+        if (names.length) await H.copyAssets(await storageKey(id), await storageKey(made.id), names);
         await D.rpc('lks_save_project', { p_project: made.id, p_title: `${from.title} (cópia)`.slice(0, 100), p_business: from.business_name, p_data: project, p_label: 'Cópia' }, user);
       } catch (e) {
         await D.rpc('lks_delete_project', { p_project: made.id }, user); /* cópia sem as fotos não fica na lista */
@@ -130,6 +125,7 @@ module.exports = D.route({
     recuperar: async ({ id }, user) => { await D.rpc('lks_recover_project', { p_project: D.needId(id) }, user); return { ok: true }; },
   },
 }, { maxBody: 4300 * 1024, messages: {
+  ...Shop.MESSAGES,
   photos_not_sent: [400, 'As fotos do projeto ainda não foram enviadas.'],
   name_required: [400, 'Escreva o seu nome.'],
   wrong_password: [403, 'Senha incorreta. A conta não foi apagada.'],

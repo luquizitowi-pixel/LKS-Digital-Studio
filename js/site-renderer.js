@@ -11,7 +11,7 @@
   var COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'surfaceText', 'muted',
     'surfaceMuted', 'onPrimary', 'onAccent', 'accentText', 'surfaceAccent', 'gradientEnd'];
   var CHOICES = ['style'].concat(Object.keys(P.OPTIONS));
-  var NAV = { about: 'Sobre', features: 'Serviços', steps: 'Como funciona', catalog: 'Catálogo', gallery: 'Galeria', prices: 'Preços', testimonials: 'Depoimentos', team: 'Equipe', video: 'Vídeo', place: 'Onde estamos', faq: 'Dúvidas', form: 'Fale conosco', contact: 'Contato' };
+  var NAV = { about: 'Sobre', features: 'Serviços', steps: 'Como funciona', catalog: 'Catálogo', store: 'Loja', gallery: 'Galeria', prices: 'Preços', testimonials: 'Depoimentos', team: 'Equipe', video: 'Vídeo', place: 'Onde estamos', faq: 'Dúvidas', form: 'Fale conosco', contact: 'Contato' };
 
   function el(tag, className, value) {
     var node = document.createElement(tag);
@@ -303,7 +303,7 @@
     }
     var visible = thumb ? project.sections.slice(0, 1) : project.sections.filter(function (s) {
       /* no site publicado, seção sem o dado que a faz funcionar não aparece */
-      return !s.off && !(opts && opts.detached && ((s.type === 'form' && !reach()) || (s.type === 'video' && !s.video) || (s.type === 'place' && !contact.address)));
+      return !s.off && !(opts && opts.detached && ((s.type === 'store' && !opts.store) || (s.type === 'form' && !reach()) || (s.type === 'video' && !s.video) || (s.type === 'place' && !contact.address)));
     });
     function reach() { return contact.whatsapp || contact.email || contact.phone; }
     function has(type) { return visible.some(function (s) { return s.type === type; }); }
@@ -313,12 +313,13 @@
       var name = project.cta.label, wa = contact.whatsapp;
       if (project.cta.link) return link(project.cta.link, name || 'Saiba mais', 'site-button');
       if (thumb) return el('span', 'site-button', name || 'Entrar em contato');
+      if (has('store')) return jump('store', name || 'Comprar agora', 'site-button');
       if (wa) return link(wa.href, name || 'Chamar no WhatsApp', 'site-button');
       if (contact.phone) return link(contact.phone, name || 'Ligar agora', 'site-button');
       if (contact.email && !has('form')) return link(contact.email, name || 'Enviar e-mail', 'site-button');
       /* sem contato cadastrado, o site publicado leva só ao que existe */
-      var to = (opts && opts.detached && !reach() ? ['catalog', 'prices'] : ['form', 'contact', 'catalog', 'prices']).find(has);
-      return to ? jump(to, name || { form: 'Entrar em contato', contact: 'Entrar em contato', catalog: 'Ver catálogo', prices: 'Ver preços' }[to], 'site-button') : null;
+      var to = (opts && opts.detached && !reach() ? ['store', 'catalog', 'prices'] : ['form', 'contact', 'store', 'catalog', 'prices']).find(has);
+      return to ? jump(to, name || { form: 'Entrar em contato', contact: 'Entrar em contato', store: 'Ver a loja', catalog: 'Ver catálogo', prices: 'Ver preços' }[to], 'site-button') : null;
     }
     /* "Tenho interesse" de cada produto ou serviço: abre o contato já com o nome dele. */
     function askFor(name) {
@@ -478,7 +479,7 @@
 
     function build(section, index) {
       var layout = section.layout, type = section.type, items = section.items;
-      var node = el('article', 'preview-section preview-' + type + ' tone-' + section.tone + ' layout-' + layout);
+      var node = el('article', 'preview-section preview-' + type + (type === 'store' ? ' preview-catalog' : '') + ' tone-' + section.tone + ' layout-' + layout);
       var head = el('div', 'site-head');
       head.appendChild(heading(section, index));
       if (section.body) head.appendChild(bind(el('p', 'preview-body', section.body), ['sections', index, 'body']));
@@ -501,7 +502,8 @@
           });
           node.appendChild(tiles);
         }
-      } else if (type === 'team') {
+      } else if (type === 'store') node.append(shop(section));
+      else if (type === 'team') {
         var team = el('div', 'site-team');
         team.setAttribute('role', 'list');
         items.forEach(function (item, i) {
@@ -563,6 +565,24 @@
       return node;
     }
 
+    /* No site publicado quem preenche é js/site-loja.js, com os produtos do banco. Aqui aparece como a loja vai ficar. */
+    function shop(section) {
+      var box = el('div', 'site-shop');
+      if (opts && opts.detached) { box.dataset.shop = ''; box.append(el('p', 'site-note', 'Carregando os produtos...')); return box; }
+      if (section.offers.length) {
+        var tiles = el('div', 'site-tiles');
+        section.offers.forEach(function (o) {
+          var tile = el('div', 'site-tile'), text = el('div', 'site-tile-text');
+          text.append(el('strong', 'site-item', o.name));
+          if (o.note) text.append(el('p', 'site-detail', o.note));
+          if (o.price) text.append(el('b', 'site-price', o.price));
+          tile.append(text); tiles.append(tile);
+        });
+        box.append(tiles);
+      }
+      box.append(el('p', 'site-note', 'Prévia da loja. Os produtos, a sacola e os pedidos funcionam no site publicado. Cadastre tudo em Minha conta, Projetos, Loja.'));
+      return box;
+    }
     /* O vídeo abre no YouTube; no site publicado, toca na própria página (js/site-pagina.js). */
     function player(section, index) {
       var box = el('div', 'site-video');

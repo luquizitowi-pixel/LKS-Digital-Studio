@@ -56,10 +56,10 @@ module.exports = D.route({
     equipe: async () => ({ equipe: await D.rpc('lks_team') }),
     resumo: async () => {
       const month = new Date().toISOString().slice(0, 8) + '01';
-      const [numbers, heavy, flagged, failures] = await Promise.all([D.rpc('lks_month', { p_month: month }), D.rpc('lks_heavy_sites', { p_requests: costs.LIMITS.acessos, p_bytes: costs.LIMITS.bytes }),
+      const [numbers, heavy, flagged, failures, free, files] = await Promise.all([D.rpc('lks_month', { p_month: month }), D.rpc('lks_heavy_sites', { p_requests: costs.LIMITS.acessos, p_bytes: costs.LIMITS.bytes }),
         D.rpc('lks_payments_to_review'),
-        D.select('lks_deployments?status=eq.falhou&select=id,project_id,error_code,attempts,created_at&order=created_at.desc&limit=10')]);
-      return { ...costs.report(numbers), acima_do_limite: heavy, pagamentos_para_conferir: flagged, falhas_recentes: failures, configurado: { pagamentos: MP.configured(), dominios: require('./_lib/dominios').configured(), fila: Boolean(D.env('LKS_CRON_SECRET')) } };
+        D.select('lks_deployments?status=eq.falhou&select=id,project_id,error_code,attempts,created_at&order=created_at.desc&limit=10'), D.rpc('lks_free_usage'), require('./_lib/hospedagem').health().catch(() => null)]);
+      return { ...costs.report(numbers), gratis: costs.free(free, files), lojas: { abertas: free.lojas, pedidos_mes: free.pedidos_mes }, acima_do_limite: heavy, pagamentos_para_conferir: flagged, falhas_recentes: failures, configurado: { pagamentos: MP.configured(), dominios: require('./_lib/dominios').configured(), fila: Boolean(D.env('LKS_CRON_SECRET')) } };
     },
     projetos: async ({ busca, filtro, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_projects', { p_search: text(busca, 100), p_filter: text(filtro, 20), p_offset: page(pagina) })) }),
     clientes: async ({ busca, pagina }, user) => {

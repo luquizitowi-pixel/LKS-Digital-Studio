@@ -344,7 +344,7 @@
       });
     }
     Object.keys(LISTS).forEach(function (k) {
-      if (!s[k]) return;
+      if (!s[k] || s.type === 'store') return;
       var info = LISTS[k];
       if (k === 'quotes') g.append(el('p', 'st-small', 'Publique só depoimentos reais, com a autorização de quem escreveu.'));
       var readList = rows(info[0], info[1], k === 'offers' ? 20 : P.MAX.items, s[k], function (li, data) {
@@ -368,6 +368,7 @@
       g.append(video, el('p', 'st-small', 'O vídeo toca dentro do seu site. A capa é a foto desta seção, na aba Fotos.'));
       readers.push(function (t) { t.video = video.input.value.trim(); });
     }
+    if (s.type === 'store') form.append(el('p', 'st-small', 'Produtos, fotos, estoque, Pix e pedidos ficam em Minha conta, Projetos, Loja. Lá você muda preço e estoque sem publicar o site de novo.'));
     if (s.type === 'place') form.append(el('p', 'st-small', 'O endereço e o horário ficam na aba Contato. Os botões abrem o caminho no Google Maps e no Waze.'));
     if (s.type === 'contact') form.append(el('p', 'st-small', 'Telefone, endereço e horário ficam na aba Contato.'));
     var bar = el('div', 'sp-save'), save = el('button', 'btn btn-primary', 'Salvar');

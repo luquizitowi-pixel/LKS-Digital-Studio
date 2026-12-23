@@ -201,6 +201,23 @@ begin
   if not found then raise exception 'product_not_found'; end if;
 end $$;
 
+-- Duplicar: leva fotos, produtos e configuração. Pedidos e estoque são de cada loja, e a cópia nasce fechada.
+create or replace function public.lks_copy_shop_and_photos(p_owner uuid, p_from uuid, p_to uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare x record; n jsonb := '[]';
+begin
+  if (select count(*) from public.lks_projects where id in (p_from, p_to) and user_id = p_owner and deleted_at is null) <> 2 or p_from = p_to then raise exception 'not_found'; end if;
+  for x in select name, mime, bytes from public.lks_assets a where a.project_id = p_from and (exists (select 1 from public.lks_products q where q.project_id = p_from and q.photo = a.name)
+    or position(a.name in (select project_data::text from public.lks_projects where id = p_from)) > 0) loop
+    perform public.lks_add_asset(p_owner, p_to, x.name, x.mime, x.bytes); n := n || to_jsonb(x.name);
+  end loop;
+  insert into public.lks_products (project_id, owner_id, name, description, category, price_cents, stock, photo, active, position)
+    select p_to, p_owner, name, description, category, price_cents, stock, photo, active, position from public.lks_products where project_id = p_from;
+  insert into public.lks_stores (project_id, owner_id, open, pix_key, pix_name, pix_city, delivery, pickup, shipping_cents, note)
+    select p_to, p_owner, false, pix_key, pix_name, pix_city, delivery, pickup, shipping_cents, note from public.lks_stores where project_id = p_from on conflict do nothing;
+  return n;
+end $$;
+
 -- O que a vitrine mostra. Só existe enquanto o site está no ar e pago.
 create or replace function public.lks_shop_site(p_site uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
@@ -307,6 +324,21 @@ end $$;
 drop trigger if exists lks_notice_paid on public.lks_audit;
 create trigger lks_notice_paid after insert on public.lks_audit for each row execute function public.lks_notice_paid();
 
+-- Pedidos de loja saem por último: nunca atrasam um aviso de pagamento ou de site no ar.
+create or replace function public.lks_notices_next() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare out jsonb;
+begin
+  delete from public.lks_notices where created_at < now() - interval '60 days';
+  with x as (update public.lks_notices set attempts = attempts + 1, next_at = now() + make_interval(mins => 5 * (2 ^ attempts)::integer)
+    where id in (select id from public.lks_notices where status = 'pendente' and next_at <= now() and created_at > now() - interval '1 day' order by kind = 'pedido', id limit 10 for update skip locked) returning *)
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'audience', x.audience, 'attempts', x.attempts, 'detail', x.detail, 'project_id', x.project_id, 'title', p.title, 'slug', s.slug, 'plan', s.plan, 'paid_until', s.paid_until, 'live', s.live_release is not null,
+      'to', case x.audience when 'cliente' then (select jsonb_agg(coalesce(a.contact_email, u.email)) from auth.users u left join public.lks_accounts a on a.user_id = u.id where u.id = s.owner_id and u.email is not null)
+        else (select jsonb_agg(u.email) from public.lks_admins a join auth.users u on u.id = a.user_id where a.role = 'proprietario') end) order by x.id), '[]')
+    into out from x left join public.lks_projects p on p.id = x.project_id left join public.lks_sites s on s.project_id = x.project_id;
+  return out;
+end $$;
+
 -- Na tela o pagamento já aparece pelo próprio pedido (lks_inbox_from_order): aqui ele só vira e-mail. Quem desligou os e-mails da loja vê os pedidos na conta.
 create or replace function public.lks_inbox_from_notice() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -369,7 +401,7 @@ grant select (id, project_id, owner_id, code, customer_name, customer_phone, add
 
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'lks\_shop\_%' or p.proname in ('lks_add_domain', 'lks_domain_verified', 'lks_domain_zone', 'lks_domain_gone', 'lks_domains_due', 'lks_add_asset',
-    'lks_store_save', 'lks_product_save', 'lks_product_delete', 'lks_notice_paid', 'lks_free_usage', 'lks_inbox_from_notice', 'lks_unused_assets')) loop
+    'lks_store_save', 'lks_product_save', 'lks_product_delete', 'lks_copy_shop_and_photos', 'lks_notice_paid', 'lks_free_usage', 'lks_inbox_from_notice', 'lks_notices_next', 'lks_unused_assets')) loop
     execute format('revoke execute on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;

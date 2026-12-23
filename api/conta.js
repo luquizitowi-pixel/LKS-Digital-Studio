@@ -14,7 +14,7 @@ const LIMITS = { projetos: 20, bytes: 209715200, fotos_por_projeto: 60, bytes_po
 /* campo da tela -> [coluna, tamanho] */
 const FIELDS = { nome_completo: ['full_name', 120], empresa: ['company', 120], nome_comercial: ['trade_name', 120], pais: ['country', 60], estado: ['state', 60], cidade: ['city', 80] };
 const PREFS = { tema: ['escuro', 'claro', 'sistema'], texto: ['normal', 'grande', 'maior'], animacao: ['normal', 'reduzida'], abertura: ['sempre', 'nunca'] };
-const MAILS = ['sites', 'dominios'];
+const MAILS = ['sites', 'loja', 'dominios'];
 
 const save = (user, p) => D.rpc('lks_account_save', { p_user: user.id, p });
 const log = (user, action) => D.rpc('lks_log', { p_actor: user.id, p_kind: 'cliente', p_project: null, p_action: action, p_result: 'ok', p_detail: {} });

@@ -38,6 +38,7 @@
     features: ['grid', 'numbered', 'rows', 'panel'],
     steps: ['timeline', 'grid', 'rows'],
     catalog: ['grid', 'showcase', 'rows', 'carousel'],
+    store: ['grid', 'rows'],
     gallery: ['mosaic', 'strip', 'grid'],
     prices: ['table', 'cards'],
     testimonials: ['grid', 'large'],
@@ -57,6 +58,7 @@
     features: ['Destaques e serviços', 'Nossos serviços', 'Veja o que fazemos.'],
     steps: ['Como funciona', 'Como funciona', 'Do primeiro contato à entrega.'],
     catalog: ['Catálogo', 'Catálogo', 'Conheça nossos produtos.'],
+    store: ['Loja com sacola', 'Nossa loja', 'Escolha os produtos e faça o pedido por aqui.'],
     gallery: ['Galeria', 'Galeria', 'Veja nosso trabalho em fotos.'],
     prices: ['Tabela de preços', 'Preços', 'Confira os valores.'],
     testimonials: ['Depoimentos', 'O que dizem nossos clientes', 'Opiniões de quem já conhece.'],
@@ -489,7 +491,8 @@
     s.imgs = s.items.map((_, i) => ownPhoto((raw.imgs || [])[i]));
     s.stocks = s.items.map((_, i) => stockPhoto((raw.stocks || [])[i]));
     if (type === 'faq') s.faq = list(raw.faq, MAX.items, (v) => ({ q: str(v && v.q, 200), a: str(v && v.a, 600) })).filter((v) => v.q || v.a);
-    if (type === 'prices') s.offers = list(raw.offers, 20, (v) => ({ name: str(v && v.name, 100), price: str(v && v.price, 40), note: str(v && v.note, 200) })).filter((v) => v.name || v.price);
+    /* na loja, são só os produtos citados na criação: os de verdade ficam no banco, em Projetos, Loja */
+    if (type === 'prices' || type === 'store') s.offers = list(raw.offers, 20, (v) => ({ name: str(v && v.name, 100), price: str(v && v.price, 40), note: str(v && v.note, 200) })).filter((v) => v.name || v.price);
     if (type === 'testimonials') s.quotes = list(raw.quotes, MAX.items, (v) => ({ text: str(v && v.text, 500), name: str(v && v.name, 80) })).filter((v) => v.text);
     if (type === 'video') s.video = cleanVideo(raw.video);
     if (type === 'form') {
@@ -724,6 +727,7 @@
     else if (!p.contact.whatsapp) tip('Com o WhatsApp, o botão principal abre a conversa direto.', 'contato');
     if (has('form') && !p.contact.whatsapp && !p.contact.email) tip('O formulário precisa de um WhatsApp ou e-mail para enviar as mensagens.', 'contato', true);
     if (on.some((s) => s.type === 'form' && s.fields.some(sensitive))) tip('Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo para poder publicar.', 'secoes', true);
+    if (has('store')) tip('Cadastre os produtos, o Pix e a entrega em Minha conta, Projetos, Loja. A seção só aparece no site com pelo menos um produto.', 'secoes', true);
     if (on.some((s) => s.type === 'video' && !s.video)) tip('Cole o link do YouTube na seção Vídeo. Sem ele, a seção não aparece no site.', 'secoes', true);
     if (has('place') && !p.contact.address) tip('A seção Como chegar precisa do seu endereço. Sem ele, ela não aparece no site.', 'contato', true);
     else if (has('place') && !exactPlace(p.contact.address)) tip('Complete o endereço com rua e número. Só com a cidade, o mapa não leva o cliente até a sua porta.', 'contato');

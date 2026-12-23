@@ -101,11 +101,28 @@ export function d1Bucket(db) {
       }).then((done) => { used = done.at(-1).meta.size_after || used; });
       return info(key, saved);
     },
-    /* Cópia dentro do próprio banco: a foto nem passa por aqui. */
-    async copy(from, to) {
+    /* Os três abaixo fazem de uma vez o que seria uma consulta por arquivo: o plano grátis aceita 50 consultas por pedido. */
+    async headMany(keys) {
+      const found = new Map();
+      for (let i = 0; i < keys.length; i += 90) { const some = keys.slice(i, i + 90); for (const row of (await ask(`SELECT chave, tamanho, etag, gravado FROM arquivos WHERE parte = 0 AND chave IN (${some.map(() => '?').join(',')})`, ...some)).results) found.set(row.chave, info(row.chave, row)); }
+      return keys.map((k) => found.get(k) || null);
+    },
+    async putMany(list) { /* [[chave, dados, sha256]] */
       const now = Date.now();
-      if (!(await ask('UPDATE arquivos SET gravado = ? WHERE chave = ? AND parte = 0', now, to)).meta.changes) await ask('INSERT INTO arquivos SELECT ?, parte, tamanho, etag, ?, dados FROM arquivos WHERE chave = ? ON CONFLICT DO NOTHING', to, now, from);
-      return api.head(to);
+      for (const [, data, sha256] of list) if (new Uint8Array(await crypto.subtle.digest('SHA-256', data)).toHex() !== sha256) throw new Error('sha256 não confere');
+      const here = new Set((await ask(`UPDATE arquivos SET gravado = ? WHERE parte = 0 AND chave IN (${list.map(() => '?').join(',')}) RETURNING chave`, now, ...list.map((l) => l[0]))).results.map((r) => r.chave));
+      const sql = [];
+      for (const [key, data, etag] of list.filter((l) => !here.has(l[0]))) for (let n = 0; n === 0 || n * PART < data.length; n++) sql.push(db.prepare('INSERT INTO arquivos VALUES (?, ?, ?, ?, ?, unhex(?)) ON CONFLICT DO NOTHING').bind(key, n, data.length, etag, now, data.subarray(n * PART, (n + 1) * PART).toHex()));
+      if (sql.length) used = (await db.batch(sql)).at(-1).meta.size_after || used;
+    },
+    async copyMany(from, to, names) {
+      const now = Date.now();
+      for (let i = 0; i < names.length; i += 90) {
+        const some = names.slice(i, i + 90), marks = some.map(() => '?').join(',');
+        await ask(`UPDATE arquivos SET gravado = ? WHERE parte = 0 AND chave IN (${marks})`, now, ...some.map((n) => to + n));
+        await ask(`INSERT INTO arquivos SELECT ? || substr(chave, ?), parte, tamanho, etag, ?, dados FROM arquivos WHERE chave IN (${marks}) ON CONFLICT DO NOTHING`, to, from.length + 1, now, ...some.map((n) => from + n));
+      }
+      return api.headMany(names.map((n) => to + n));
     },
     async delete(keys) {
       const list = [].concat(keys);
@@ -237,6 +254,7 @@ async function shop(request, env, url, site) {
       headers: { ...(post ? { 'Content-Type': 'application/json' } : {}), 'X-LKS-Loja': env.ADMIN_TOKEN, 'X-LKS-Site': site, 'X-LKS-Visitante': request.headers.get('CF-Connecting-IP') || '' } });
   } catch (e) { return e instanceof SyntaxError ? fail(400, 'invalid') : fail(503, 'unavailable'); }
   const text = await answer.text();
+  if (post) windows.delete(site); /* depois de uma compra, ou de uma recusa por estoque, a vitrine vem nova */
   if (action === 'loja_vitrine' && answer.status === 200) { if (windows.size > 500) windows.clear(); windows.set(site, { at: Date.now(), text }); }
   return new Response(text, { status: answer.status, headers: { ...SAFE, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
@@ -313,8 +331,15 @@ async function admin(request, env, url) {
     if (b === 'file' && FILE.test(c || '') && method === 'PUT') return store(env, request, bucket, `sites/${a}/files/${c}`, c);
     if (b === 'use-asset' && FILE.test(c || '') && method === 'POST') {
       if (await crowded(env, bucket, 0)) return fail(409, 'storage_full');
-      const saved = await use(bucket, a, c);
+      const [saved] = await copyAll(bucket, `assets/${a}/`, `sites/${a}/files/`, [c]);
       return saved ? json({ ok: true, bytes: saved.size }) : fail(404, 'asset_missing');
+    }
+    /* Projeto duplicado: as fotos do outro passam a ser também deste. */
+    if (b === 'copy-assets' && method === 'POST') {
+      const body = await request.json().catch(() => null), names = body && Array.isArray(body.names) ? body.names : [];
+      if (!ID.test((body && body.from) || '') || !names.length || names.length > 200 || !names.every((n) => FILE.test(n))) return fail(400, 'invalid');
+      if (await crowded(env, bucket, 0)) return fail(409, 'storage_full');
+      return (await copyAll(bucket, `assets/${body.from}/`, `assets/${a}/`, names)).every(Boolean) ? json({ ok: true }) : fail(404, 'asset_missing');
     }
     if (b === 'release' && ID.test(c || '')) {
       if (method === 'PUT') {
@@ -322,7 +347,7 @@ async function admin(request, env, url) {
         if (body && body.error) return json(body, body.status);
         const files = body && Array.isArray(body.files) ? body.files : [];
         if (!files.length || files.length > 200 || !files.every((f) => FILE.test(f)) || !files.includes(body.index) || !body.index.endsWith('.html')) return fail(400, 'invalid');
-        const found = await Promise.all(files.map((f) => bucket.head(`sites/${a}/files/${f}`)));
+        const paths = files.map((f) => `sites/${a}/files/${f}`), found = bucket.headMany ? await bucket.headMany(paths) : await Promise.all(paths.map((p) => bucket.head(p)));
         const missing = files.filter((_, i) => !found[i]);
         if (missing.length) return json({ error: 'files_missing', missing }, 409);
         const manifest = { index: body.index, files, bytes: found.reduce((n, f) => n + f.size, 0), at: new Date().toISOString() };
@@ -374,12 +399,10 @@ async function admin(request, env, url) {
   }
   return fail(404, 'unknown');
 }
-/** Uma foto do cliente passa a fazer parte do site. */
-async function use(bucket, site, name) {
-  const from = `assets/${site}/${name}`, to = `sites/${site}/files/${name}`;
-  if (bucket.copy) return await bucket.copy(from, to);
-  const photo = await bucket.get(from);
-  return photo ? bucket.put(to, photo.body, { sha256: name.slice(0, 64) }) : null;
+/** Copia fotos de uma pasta para outra. Devolve, na mesma ordem, o que ficou gravado, ou null para a que não existe. */
+async function copyAll(bucket, from, to, names) {
+  if (bucket.copyMany) return names.length ? bucket.copyMany(from, to, names) : [];
+  return Promise.all(names.map(async (name) => { const photo = await bucket.get(from + name); return photo ? bucket.put(to + name, photo.body, { sha256: name.slice(0, 64) }) : null; }));
 }
 /**
  * Publicação inteira em um pedido só: 4 bytes com o tamanho da lista, a lista em JSON ({ index, files: [[nome, tamanho]], assets }) e os arquivos em sequência.
@@ -392,13 +415,16 @@ async function unpack(env, request, bucket, site) {
   let head = null;
   try { head = JSON.parse(new TextDecoder().decode(all.subarray(4, 4 + size))); } catch (e) { return wrong; }
   const { index, files, assets } = head || {};
-  if (!Array.isArray(files) || !Array.isArray(assets) || files.length + assets.length > 200 || !files.every((f) => Array.isArray(f) && FILE.test(f[0]) && Number.isSafeInteger(f[1]) && f[1] > 0) || !assets.every((n) => FILE.test(n))) return wrong;
+  if (!Array.isArray(files) || !Array.isArray(assets) || files.length > 90 || files.length + assets.length > 200 || !files.every((f) => Array.isArray(f) && FILE.test(f[0]) && Number.isSafeInteger(f[1]) && f[1] > 0) || !assets.every((n) => FILE.test(n))) return wrong;
   if (4 + size + files.reduce((n, f) => n + f[1], 0) !== all.length) return wrong;
   if (await crowded(env, bucket, all.length)) return { error: 'storage_full', status: 409 };
   let at = 4 + size;
   const cut = files.map(([name, length]) => { at += length; return [name, all.subarray(at - length, at)]; });
-  try { await Promise.all(cut.map(([name, data]) => bucket.put(`sites/${site}/files/${name}`, data, { sha256: name.slice(0, 64) }))); } catch (e) { return { error: 'checksum', status: 422 }; }
-  const found = await Promise.all(assets.map((name) => use(bucket, site, name)));
+  try {
+    const list = cut.map(([name, data]) => [`sites/${site}/files/${name}`, data, name.slice(0, 64)]);
+    if (bucket.putMany) { if (list.length) await bucket.putMany(list); } else await Promise.all(list.map(([key, data, sha256]) => bucket.put(key, data, { sha256 })));
+  } catch (e) { return { error: 'checksum', status: 422 }; }
+  const found = await copyAll(bucket, `assets/${site}/`, `sites/${site}/files/`, assets);
   const lost = assets.filter((_, i) => !found[i]);
   return lost.length ? { error: 'asset_missing', missing: lost, status: 404 } : { index, files: [...files.map((f) => f[0]), ...assets] };
 }

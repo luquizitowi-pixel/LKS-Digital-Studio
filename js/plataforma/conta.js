@@ -13,7 +13,7 @@
     dominio_ativo: ['Domínio ligado', 'a-conexoes'], vence: ['O plano está para vencer', 'a-planos'], venceu: ['O plano venceu', 'a-alerta'], renova: ['Renovação automática chegando', 'a-planos'], encerra: ['Últimos dias do plano', 'a-planos'],
     renovacao_ativa: ['Renovação automática ligada', 'a-planos'], renovacao_parou: ['Renovação automática desligada', 'a-alerta'], renovacao_recusada: ['O cartão não passou', 'a-alerta'], plano_cancelado: ['Plano cancelado', 'a-planos'],
     devolvido: ['Pagamento devolvido', 'a-planos'], devolucao_recusada: ['Resposta sobre a devolução', 'a-planos'], pagamento_aprovado: ['Pagamento confirmado', 'a-certo'], pagamento_recusado: ['Pagamento recusado', 'a-alerta'], pagamento_contestado: ['Pagamento contestado', 'a-alerta'],
-    acesso: ['Novo acesso à sua conta', 'a-seguranca'], conexao: ['Conta conectada', 'a-conexoes']
+    pedido: ['Pedido novo na sua loja', 'a-certo'], acesso: ['Novo acesso à sua conta', 'a-seguranca'], conexao: ['Conta conectada', 'a-conexoes']
   };
   var ACTIONS = {
     acesso_encerrado: 'Aparelho desconectado', dados_exportados: 'Cópia dos dados baixada', duas_etapas_ligadas: 'Código no celular ligado', duas_etapas_desligadas: 'Código no celular desligado', email_contato_ligado: 'E-mail de avisos confirmado', email_contato_desligado: 'E-mail de avisos retirado',
@@ -178,7 +178,7 @@
     fill('c-avisos', A.avisos.map(notice), 'Nenhum aviso por enquanto.');
     $('c-avisos-acoes').hidden = !A.avisos.length;
     $('c-lidos').hidden = !fresh;
-    ['sites', 'dominios'].forEach(function (k) { $('c-m-' + k).checked = A.email_desligado.indexOf(k) < 0; });
+    ['sites', 'loja', 'dominios'].forEach(function (k) { $('c-m-' + k).checked = A.email_desligado.indexOf(k) < 0; });
     $('c-m-novidades').checked = Boolean(A.novidades);
     $('c-emails-aviso').hidden = A.email_ligado;
     $('c-emails-aviso').textContent = 'O envio de e-mails da LKS ainda não foi ligado. Por enquanto, tudo aparece só aqui. As suas escolhas já ficam guardadas.';
@@ -422,7 +422,7 @@
   /* ---------- Notificações ---------- */
   on('c-lidos', function () { return post({ acao: 'avisos_lidos' }); });
   on('c-limpar', async function () { if (await T.ask('Limpar todos os avisos? O histórico em Segurança continua.', 'Limpar')) await post({ acao: 'avisos_limpar' }); });
-  ['sites', 'dominios', 'novidades'].forEach(function (k) {
+  ['sites', 'loja', 'dominios', 'novidades'].forEach(function (k) {
     $('c-m-' + k).addEventListener('change', async function (e) {
       var input = e.target;
       try { await post({ acao: 'avisar', sites: $('c-m-sites').checked, dominios: $('c-m-dominios').checked, novidades: $('c-m-novidades').checked }); T.toast('Escolha salva.'); }

@@ -32,6 +32,7 @@ module.exports = {
   putAsset: (site, name, data) => call('PUT', `asset/${site}/${name}`, data),
   getAsset: async (site, name) => Buffer.from(await (await call('GET', `asset/${site}/${name}`, undefined, { raw: true })).arrayBuffer()),
   dropAsset: (site, name) => call('DELETE', `asset/${site}/${name}`),
+  copyAssets: (from, to, names) => call('POST', `site/${to}/copy-assets`, { from, names }),
   useAsset: (site, name) => call('POST', `site/${site}/use-asset/${name}`),
   /* A publicação inteira em um pedido: lista e arquivos em sequência (o formato está em hospedagem/worker.mjs). */
   putRelease(site, release, { index, files, assets }) {

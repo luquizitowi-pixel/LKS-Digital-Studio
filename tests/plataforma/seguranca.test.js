@@ -69,12 +69,14 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       const body = { step: 'edit', request: 'deixe azul segredo-do-cliente', said: '', project: project('Padaria') };
       const r = await fetch(`http://localhost:${L.port}/api/builder`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); assert.equal(r.status, 200, await r.text());
       const row = db.one('select * from public.lks_ai_daily'); assert.equal(row.calls, 1); assert.equal(row.input_tokens, 2000); assert(Number(row.usd) > 0); assert.doesNotMatch(JSON.stringify(row), /segredo/);
-      const s = (await api(equipe, 'GET', 'admin', { acao: 'resumo' })).json; assert.equal(s.medidos.ia_chamadas, 1); assert(s.estimados.total_usd >= 5);
+      const s = (await api(equipe, 'GET', 'admin', { acao: 'resumo' })).json; assert.equal(s.medidos.ia_chamadas, 1); assert(s.estimados.total_usd > 0 && s.estimados.total_usd < 1); assert.equal(s.gratis.length, 5); assert(s.gratis[1].usado > 0 && s.gratis[2].usado > 0); assert.equal(s.lojas.abertas, 0);
     });
     await t('custo: conta conferida à mão', async () => {
       const { report } = require('../../api/_lib/custos'), m = { acessos: 12e6, bytes: 0, publicacoes: 0, falhas: 0, arquivos_enviados: 0, recebido_centavos: 14190, por_meio: { bank_transfer: 10000, credit_card: 4190 }, ia: { chamadas: 1, entrada: 0, saida: 0, usd: 1.5 }, fotos_bytes: 20e9, publicados_bytes: 10e9, banco_bytes: 0, projetos: 0, no_ar: 0, suspensos: 0, clientes: 0, dominios: 150 };
-      const e = report(m).estimados; /* 5 + 2x0,30 = 5,60; R2: 20 GB x 0,0185 = 0,37 e 14 mi de leituras extras x 0,36 = 5,04; domínios 50 x 0,10 = 5; IA 1,50 */
-      assert.deepEqual(e.servicos.map((x) => x.usd), [5.6, 5.41, 5, 1.5]); assert.equal(e.total_usd, 17.51); assert.equal(e.taxa_pagamento_centavos, 308);
+      const e = report(m).estimados; /* serviços grátis custam zero; IA 1,50; taxa: 100,00 x 0,99% + 41,90 x 4,99% = 3,08 */
+      assert.deepEqual(e.servicos.map((x) => x.usd), [0, 0, 0, 1.5]); assert.equal(e.total_usd, 1.5); assert.equal(e.taxa_pagamento_centavos, 308);
+      const free = require('../../api/_lib/custos').free({ acessos_hoje: 85000, banco_bytes: 262144000, emails_hoje: 5, emails_mes: 300 }, { used: 47185920, max: 471859200 }); assert.deepEqual(free.map((f) => f.parte), [85, 10, 50, 5, 10]);
+      assert.equal(require('../../api/_lib/custos').free({ acessos_hoje: 0, banco_bytes: 0, emails_hoje: 0, emails_mes: 0 }, null)[1].usado, null, 'hospedagem sem resposta não vira zero');
     });
     await t('limite por minuto protege a API', async () => { const all = await Promise.all(Array.from({ length: 130 }, () => api(bia, 'GET', 'projetos', { acao: 'listar' }))); assert(all.some((r) => r.status === 429) && all.some((r) => r.status === 200)); });
     await t('página publicada: política fechada, sem scripts de fora nem moldura', async () => {

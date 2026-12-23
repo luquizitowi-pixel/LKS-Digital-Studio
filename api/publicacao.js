@@ -5,8 +5,10 @@ const M = require('./_lib/publicacao');
 const MP = require('./_lib/mercadopago');
 const Domains = require('./_lib/dominios');
 const Plans = require('./_lib/planos');
+const Shop = require('./_lib/loja');
 
 const MESSAGES = {
+  ...Shop.MESSAGES,
   suspended: [409, 'Este site está suspenso. Fale com a LKS para reativar.'],
   payment_required: [402, 'O plano deste site ainda não está pago ou venceu.'],
   files_need_plan: [402, 'Os arquivos do site são liberados junto com o plano. Publique e baixe quando quiser.'],
@@ -56,6 +58,7 @@ const config = async () => { const { publicacao, mes, ano } = await Plans.show()
 module.exports = D.route({
   GET: {
     config: async () => config(),
+    ...Shop.open.GET, /* loja: chega pela hospedagem, sem login */
     situacao: async ({ id }, user) => situation(id, user),
     /* Os arquivos do site pronto, para o dono guardar ou levar para outra hospedagem. As fotos o navegador busca uma a uma. */
     arquivos: async ({ id }, user) => {
@@ -78,6 +81,7 @@ module.exports = D.route({
     },
   },
   POST: {
+    ...Shop.open.POST,
     endereco: async ({ id, nome }, user) => {
       await D.rpc('lks_set_slug', { p_owner: user.id, p_project: D.needId(id), p_slug: slug(nome) });
       await M.syncSite(id);
@@ -125,5 +129,5 @@ module.exports = D.route({
       return situation(id, user);
     },
   },
-}, { open: ['config'], messages: MESSAGES, perMinute: 240 });
+}, { open: ['config', 'loja_vitrine', 'loja_pedido', 'loja_comprar'], messages: MESSAGES, perMinute: 240 });
 module.exports.situation = situation;

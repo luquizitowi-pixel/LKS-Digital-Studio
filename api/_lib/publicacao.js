@@ -12,10 +12,6 @@ const slugHost = (slug) => `${slug}.${D.env('LKS_SITES_DOMAIN')}`;
 const publicUrl = (host) => (D.env('LKS_SITES_URL') || 'https://{host}').replace('{host}', host);
 const hosts = (target) => [...(target.slug ? [[slugHost(target.slug), target.state]] : []), ...target.domains.map((host) => [host, target.domains_state])];
 
-async function inGroups(list, size, work) {
-  for (let i = 0; i < list.length; i += size) await Promise.all(list.slice(i, i + size).map(work));
-}
-
 /** Faz a hospedagem mostrar o que o banco manda. Pode ser repetida à vontade. */
 async function syncSite(projectId) {
   const target = await D.rpc('lks_target', { p_project: projectId });
@@ -58,7 +54,7 @@ async function run(job) {
     return rev;
   };
   try {
-    const site = await build(job.data);
+    const site = await build(job.data, { store: true });
     await step('publicando');
     const confirmed = await send(job.site, job.release, site), rev = await step('verificando');
     const target = await D.rpc('lks_target', { p_project: job.project_id });
@@ -114,7 +110,7 @@ async function rehearse(projectId) {
   const row = (await D.select(`lks_projects?id=eq.${projectId}&select=project_data,lks_sites(storage_key,slug,live_release)`))[0], site = row.lks_sites;
   if (!site.slug) throw new D.AppError('slug_missing');
   if (site.live_release) return; /* já está no ar: renovar não depende de nada disto */
-  const made = await build(row.project_data);
+  const made = await build(row.project_data, { store: true });
   let problem = '';
   try {
     if (!(await alive())) problem = 'fila_parada';
@@ -164,4 +160,4 @@ async function cleanup() {
     } catch (e) { console.error('limpeza', row.kind, e.code); }
   }
 }
-module.exports = { run, next, syncSite, cleanup, slugHost, publicUrl, inGroups, beat, lastBeat, alive, reaches, rehearse, insist, isFinal };
+module.exports = { run, next, syncSite, cleanup, slugHost, publicUrl, beat, lastBeat, alive, reaches, rehearse, insist, isFinal };

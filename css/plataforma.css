@@ -84,3 +84,21 @@
 .st-ask :is(textarea,input){margin-top:8px}
 .st-ask input{min-height:48px}
 .st-ask .sp-error{margin:10px 0 0}
+/* Loja do cliente */
+.sj-tabs{display:flex;flex:none;flex-wrap:wrap;gap:0 18px;padding:0 22px;border-bottom:1px solid var(--line-2)}
+.sj-tab{min-height:48px;padding:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--ink-2);font:inherit;cursor:pointer}
+.sj-tab[aria-pressed=true]{border-color:var(--kffffff);color:var(--kffffff)}
+.sj .pb-say{padding-top:10px}
+.sj .pl-card p,.sj .st-small{margin:0;color:var(--ink-2);line-height:1.5;overflow-wrap:anywhere}
+.sj .st-small{color:var(--ink-3);font-size:.86rem}
+.sj .pl-card h3,.sj-form h3{margin:0;font-size:1.05rem;font-weight:500;overflow-wrap:anywhere}
+.sj .pl-actions{align-items:center}
+.sj .pl-actions a.lks-link{display:inline-flex;align-items:center;min-height:44px}
+.sj-items{margin:0;padding-left:20px;color:var(--ink-2);line-height:1.6}
+.sj-form{display:grid;gap:16px}
+.sj-form h3{padding-top:8px}
+.sj-field{display:grid;gap:6px}
+.sj-field label{color:var(--ink-2);font-size:.9rem}
+.sj-field :is(input,select,textarea){width:100%;min-height:48px;padding:10px 14px;border:1px solid rgba(var(--hi),.3);border-radius:0;background:var(--k000000);color:var(--kffffff);font:inherit}
+.sj-check{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.sj-check input{width:22px;height:22px;flex:none;accent-color:var(--kc9cfd6)}

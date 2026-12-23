@@ -22,7 +22,7 @@ const get = async (url, headers) => { const r = await fetch(url, { headers, sign
 /* chave, nome, obrigatório para vender, teste */
 const CHECKS = [
   ['contas', 'Contas e banco de dados', true, async () => {
-    await Promise.all(['lks_projects', 'lks_deployments', 'lks_orders', 'lks_domains', 'lks_notices'].map((t) => D.select(`${t}?select=*&limit=1`)));
+    await Promise.all(['lks_projects', 'lks_deployments', 'lks_orders', 'lks_domains', 'lks_notices', 'lks_products', 'lks_shop_orders'].map((t) => D.select(`${t}?select=*&limit=1`)));
     const { url, anon } = D.config(), r = await get(`${url}/auth/v1/settings`, { apikey: anon });
     if (r.status !== 200 || !r.data) return broken('O login do Supabase não respondeu.', 'Abra o painel do Supabase e veja se o projeto está ativo.');
     if (r.data.mailer_autoconfirm) return warn('O banco responde, mas a confirmação de e-mail está desligada: alguém pode criar conta com o e-mail de outra pessoa.', 'No Supabase, em Authentication, ligue a confirmação de e-mail.');
@@ -35,7 +35,10 @@ const CHECKS = [
     if (!r.data || r.data.enabled !== true) return broken(`${home} não respondeu como o site da LKS (resposta ${r.status}). Os avisos do Mercado Pago também não chegariam.`, 'Confira o endereço em LKS_PUBLIC_URL e se a proteção de acesso da Vercel está desligada na produção.');
     return ok(`${home} responde para qualquer pessoa.`);
   }],
-  ['hospedagem', 'Hospedagem dos clientes', true, async () => { await H.health(); return ok('A hospedagem responde e aceita a chave.'); }],
+  ['hospedagem', 'Hospedagem dos clientes', true, async () => {
+    const h = await H.health(), part = h.max ? Math.round((h.used || 0) / h.max * 100) : 0;
+    return part >= 80 ? warn(`A hospedagem responde, mas ${part}% do espaço grátis já foi usado.`, 'Retire projetos parados ou peça uma revisão do armazenamento antes de vender mais.') : ok(`A hospedagem responde e aceita a chave. ${part}% do espaço grátis em uso.`);
+  }],
   ['enderecos', 'Endereços dos sites, com certificado', true, async () => {
     const host = M.slugHost(`conferencia-${crypto.randomBytes(4).toString('hex')}`), problem = await M.reaches(host);
     return problem ? broken(`Um endereço de teste (${host}) não chegou à hospedagem: ${problem}.`, 'Na Cloudflare, confira o registro * no DNS com o proxy ligado e a rota */* do Worker.') : ok(`Qualquer nome.${D.env('LKS_SITES_DOMAIN')} abre na hospedagem com conexão segura.`);

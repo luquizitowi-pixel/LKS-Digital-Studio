@@ -83,19 +83,19 @@
     },
     "api/publicacao.js": {
       "maxDuration": 60,
-      "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
+      "includeFiles": "{js/site-*.js,js/vendor/qrcode.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
     },
     "api/pagamentos.js": {
       "maxDuration": 60,
-      "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
+      "includeFiles": "{js/site-*.js,js/vendor/qrcode.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
     },
     "api/admin.js": {
       "maxDuration": 60,
-      "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
+      "includeFiles": "{js/site-*.js,js/vendor/qrcode.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
     },
     "api/processar.js": {
       "maxDuration": 60,
-      "includeFiles": "{js/site-*.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
+      "includeFiles": "{js/site-*.js,js/vendor/qrcode.js,css/styles.css,css/site.css,assets/fonts/**,assets/modelos/*}"
     }
   }
 }

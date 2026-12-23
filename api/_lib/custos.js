@@ -6,31 +6,32 @@
  * A fatura do provedor é sempre a palavra final. Preços consultados em dezembro de 2026; fontes em docs/plataforma/CUSTOS.md.
  */
 const GB = 1e9;
-const PRICES = Object.freeze({
-  workersMes: 5, workersInclusos: 10e6, workersMilhao: 0.30,
-  r2InclusoGb: 10, r2Gb: 0.0185, /* preço a partir de janeiro de 2027 */ r2EscritaInclusa: 1e6, r2EscritaMilhao: 4.5, r2LeituraInclusa: 10e6, r2LeituraMilhao: 0.36,
-  dominiosInclusos: 100, dominio: 0.10,
-});
+/* A LKS foi feita para caber nos planos grátis. Tetos de cada um; ao chegar neles o serviço para ou avisa, sem cobrar. */
+const FREE = Object.freeze({ acessosDia: 100000, arquivos: 450 * 1024 * 1024, banco: 500 * 1024 * 1024, emailsDia: 100, emailsMes: 3000 });
 /* Acima disto no mês, o site aparece como alerta para a equipe. */
 const LIMITS = Object.freeze({ acessos: 300000, bytes: 20 * GB });
-const over = (n, free) => Math.max(0, n - free);
 const usd = (n) => Math.round(n * 10000) / 10000;
 
+/** Quanto de cada plano grátis já foi usado. files: { used, max } da hospedagem, ou null se ela não respondeu. */
+function free(u, files) {
+  const row = (nome, usado, teto, tipo) => ({ nome, usado, teto, tipo, parte: usado === null ? null : Math.round(usado / teto * 1000) / 10 });
+  return [row('Acessos aos sites hoje', u.acessos_hoje, FREE.acessosDia, 'numero'), row('Arquivos dos sites', files ? files.used : null, (files && files.max) || FREE.arquivos, 'bytes'), row('Banco de dados', u.banco_bytes, FREE.banco, 'bytes'),
+    row('E-mails nas últimas 24 horas', u.emails_hoje, FREE.emailsDia, 'numero'), row('E-mails em 30 dias', u.emails_mes, FREE.emailsMes, 'numero')];
+}
 function report(m) {
-  const stored = (m.fotos_bytes + m.publicados_bytes) / GB, writes = m.arquivos_enviados + m.publicacoes * 4, reads = m.acessos * 2;
   const fees = Object.entries(m.por_meio).reduce((t, [kind, cents]) => t + cents * (kind === 'bank_transfer' ? 0.0099 : 0.0499), 0);
   const services = [
-    { servico: 'Cloudflare Workers', usd: usd(PRICES.workersMes + over(m.acessos, PRICES.workersInclusos) / 1e6 * PRICES.workersMilhao), nota: 'Assinatura de US$ 5 com 10 milhões de acessos. O plano gratuito vale até 100 mil acessos por dia.' },
-    { servico: 'Cloudflare R2', usd: usd(over(stored, PRICES.r2InclusoGb) * PRICES.r2Gb + over(writes, PRICES.r2EscritaInclusa) / 1e6 * PRICES.r2EscritaMilhao + over(reads, PRICES.r2LeituraInclusa) / 1e6 * PRICES.r2LeituraMilhao), nota: 'Leituras e gravações calculadas pelo máximo provável. Transferência não é cobrada.' },
-    { servico: 'Domínios próprios (Cloudflare for SaaS)', usd: usd(over(m.dominios, PRICES.dominiosInclusos) * PRICES.dominio), nota: 'Os 100 primeiros estão incluídos.' },
+    { servico: 'Cloudflare (sites, arquivos, domínios e fila)', usd: 0, nota: 'Plano grátis, sem cartão. Ao passar do teto diário, os sites param até o dia virar em Londres (21 h em Brasília), sem cobrança.' },
+    { servico: 'Supabase (contas e dados)', usd: 0, nota: 'Plano grátis. Acima de 500 MB o banco aceita só leitura, sem cobrança.' },
+    { servico: 'Resend (e-mails)', usd: 0, nota: 'Plano grátis. Acima do limite os avisos esperam a vez; na tela aparecem sempre.' },
     { servico: 'Inteligência artificial', usd: usd(Number(m.ia.usd)), nota: 'Tokens medidos em cada resposta, com o preço de tabela do modelo.' },
   ];
   return {
     medidos: { acessos: m.acessos, bytes_transferidos: m.bytes, bytes_guardados: m.fotos_bytes + m.publicados_bytes, banco_bytes: m.banco_bytes, publicacoes: m.publicacoes, falhas: m.falhas, ia_chamadas: m.ia.chamadas, ia_tokens: m.ia.entrada + m.ia.saida,
       projetos: m.projetos, clientes: m.clientes, no_ar: m.no_ar, suspensos: m.suspensos, dominios: m.dominios, recebido_centavos: m.recebido_centavos },
     estimados: { servicos: services, total_usd: usd(services.reduce((t, s) => t + s.usd, 0)), taxa_pagamento_centavos: Math.round(fees), nota_taxa: 'Pix a 0,99% e cartão a 4,99%. A taxa real depende da sua conta no Mercado Pago.' },
-    fora_da_medicao: ['Vercel e Supabase: veja a fatura no painel de cada um. O tamanho do banco acima é medido.'],
+    fora_da_medicao: ['Os acessos ao site da LKS e à fila também contam no teto diário da Cloudflare: veja o total no painel dela.'],
     limites: LIMITS,
   };
 }
-module.exports = { report, PRICES, LIMITS };
+module.exports = { report, free, FREE, LIMITS };

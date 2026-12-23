@@ -94,6 +94,7 @@ function cleanAiSection(raw, said) {
   if (!PHOTO.test(s.photo || '')) s.photo = null;
   s.photos = s.photos.map((p) => (PHOTO.test(p || '') ? p : null));
   if (s.type === 'faq') { s.faq = s.faq.filter((f) => f.q && f.a); if (!s.faq.length) return null; }
+  if (s.type === 'store') s.offers = s.offers.filter((o) => o.name).map((o) => ({ ...o, price: saidPrice(o.price, said) ? o.price : '' })); /* preço que o cliente não disse não aparece */
   if (s.type === 'prices') { s.offers = s.offers.filter((o) => o.name && saidPrice(o.price, said)); if (!s.offers.length) return null; }
   // Pessoas e vídeo só os que o cliente citou, e nunca foto ilustrativa no lugar de alguém da equipe.
   if (s.type === 'team') {
@@ -396,7 +397,7 @@ module.exports = async function handler(req, res) {
     'Crie um projeto de site com base na descrição do visitante.',
     'Retorne SOMENTE JSON válido, sem Markdown e sem explicações.',
     'Use exatamente esta estrutura:',
-    '{"title":"...","tagline":"...","seo":{"title":"...","description":"..."},"design":{...},"sections":[{"type":"hero|about|features|steps|catalog|gallery|prices|team|video|place|faq|form|contact|cta","tone":"...","layout":"...","heading":"...","body":"...","items":["..."],"details":["..."],"photo":"...","photos":["..."],"faq":[{"q":"...","a":"..."}],"offers":[{"name":"...","price":"...","note":"..."}],"fields":["..."],"video":"..."}],"contact":{"whatsapp":"...","phone":"...","email":"...","instagram":"...","facebook":"...","tiktok":"...","youtube":"...","address":"...","hours":"..."}}',
+    '{"title":"...","tagline":"...","seo":{"title":"...","description":"..."},"design":{...},"sections":[{"type":"hero|about|features|steps|catalog|store|gallery|prices|team|video|place|faq|form|contact|cta","tone":"...","layout":"...","heading":"...","body":"...","items":["..."],"details":["..."],"photo":"...","photos":["..."],"faq":[{"q":"...","a":"..."}],"offers":[{"name":"...","price":"...","note":"..."}],"fields":["..."],"video":"..."}],"contact":{"whatsapp":"...","phone":"...","email":"...","instagram":"...","facebook":"...","tiktok":"...","youtube":"...","address":"...","hours":"..."}}',
     'O projeto deve ter de 5 a 8 seções, escolhidas conforme o negócio, na ordem que melhor convence o público dele.',
     'Cada seção deve conter type, heading e body. items tem no máximo 6 nomes curtos; em catalog, até 12. Em features, steps e catalog, preencha details com uma descrição concreta por item, de 8 a 18 palavras, na mesma ordem de items.',
     'steps: como o cliente compra ou é atendido, em 3 ou 4 etapas. prices: só quando o cliente informou os preços, copiados em offers. form: formulário de contato ou pedido, com fields de 3 a 5 nomes de campos próprios do negócio (ex.: Nome, Telefone, Data da festa, Mensagem).',
@@ -406,6 +407,7 @@ module.exports = async function handler(req, res) {
     'title é o nome da marca. Se o cliente não informou o nome do negócio, crie um nome bonito, curto, fácil de falar e próprio do ramo, sem copiar marca conhecida. A primeira seção é sempre hero, com um heading curto e marcante, de até 60 caracteres.',
     D.designPrompt(segment),
     'photo: termo de busca em inglês, de 2 a 5 palavras, para a fotografia da seção; descreva uma cena real do negócio (ex.: "fresh bread wooden table"), nunca marcas nem pessoas conhecidas. Use em todas as seções, menos faq. Em catalog e gallery, preencha também photos com um termo por item, na mesma ordem de items.',
+    'store: loja com sacola, pedido e Pix. Use no lugar de catalog só quando o cliente pedir loja virtual, carrinho ou venda pelo site. Uma só por site, sem items; copie em offers os produtos que ele citou (name, price e note com a descrição). Sem preço informado, deixe price vazio.',
     'faq: só na seção faq, com 3 a 5 dúvidas comuns do ramo e respostas gerais. Não prometa prazos, garantias, preços ou regras que o cliente não informou.',
     'contact: copie exatamente como o cliente escreveu. Omita cada campo que ele não informou.',
     'Se o cliente quiser catálogo, inclua uma seção catalog com os produtos ou serviços que ele citou em items; se ele não citou, use categorias típicas do negócio. Com mais de 12 produtos, faça até 3 seções catalog, uma por categoria. O preço que ele informou entra em details.',

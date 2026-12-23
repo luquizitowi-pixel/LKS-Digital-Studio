@@ -122,6 +122,7 @@
       });
     }
     li.append(row);
+    if (LKS.lojista && !p.deleted_at) row.prepend(T.button('Loja', function () { LKS.lojista.open(p.id); }, 'lks-link'));
     if (LKS.publicar && !p.deleted_at) row.prepend(T.button('Publicação', function () { LKS.publicar.open(p.id); }, 'lks-link'));
     return li;
   }
