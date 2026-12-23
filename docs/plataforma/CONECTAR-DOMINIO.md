@@ -1,6 +1,6 @@
 # Conectar o domínio
 
-Um comando liga `lksdigital.com.br` à Cloudflare. O domínio foi comprado e a zona grátis já existe na Cloudflare real, esperando a troca dos servidores DNS. **O conector ainda não foi usado na conta real:** foi testado contra uma Cloudflare simulada.
+Um comando liga `lksdigital.com.br` à Cloudflare. O domínio foi comprado e a zona grátis já existe na Cloudflare real, já ativa: o registro.br aponta para ela. **O conector ainda não foi usado na conta real:** foi testado contra uma Cloudflare simulada.
 
 **Servidores para colar no registro.br:** `eleanor.ns.cloudflare.com` e `johnathan.ns.cloudflare.com`.
 
@@ -11,7 +11,7 @@ Um comando liga `lksdigital.com.br` à Cloudflare. O domínio foi comprado e a z
 | 1 | Proprietário | Comprar `lksdigital.com.br` no [registro.br](https://registro.br) | Feito |
 | 2 | Proprietário | Criar o token da Cloudflare (abaixo) e salvar no formulário seguro | Grátis |
 | 3 | Conector | Cadastrar o domínio, criar o DNS e os desvios | Grátis |
-| 4 | Proprietário | No registro.br, **Alterar servidores DNS** e colar os dois nomes acima | Grátis |
+| 4 | Proprietário | No registro.br, **Alterar servidores DNS** e colar os dois nomes acima | Feito: domínio ativo desde 23/12/2026 |
 | 5 | Conector e assistente | Criar o banco grátis dos sites (D1) e um projeto do Supabase só para o teste | Grátis |
 | 6 | Conector | Publicar em `teste.lksdigital.com.br`, com chaves internas novas | Grátis |
 | 7 | Proprietário | Preencher no painel as chaves que só ele tem (o conector lista os nomes) | |
@@ -36,6 +36,8 @@ O registro `*` responderia também pelo `www`, por isso não existe no teste. O 
 
 - Conta: Account Settings (Read), Workers Scripts (Edit), D1 (Edit)
 - Zona, em "All zones from an account": Zone (Edit), DNS (Edit), Workers Routes (Edit), Single Redirect (Edit)
+
+Para ligar só o teste, a parte da zona pode ficar restrita a `lksdigital.com.br`, com Zone em Read.
 
 O token nunca vai para o chat nem para arquivos. Depois da ligação, ele pode ser apagado. A chave `LKS_CF_API_TOKEN`, que o site usa todo dia, é outra: Zone (Edit), DNS (Edit) e Workers Routes (Edit), em todas as zonas da conta, porque cada domínio de cliente vira uma zona.
 
