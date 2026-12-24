@@ -53,6 +53,17 @@
     (studio && studio.classList.contains('is-active') ? studio : document.body).append(box);
     timer = setTimeout(function () { box.remove(); }, 6000);
   }
+  /* Peça grande que quase ninguém usa na visita: só é baixada quando precisa. */
+  var loaded = {};
+  function script(src) {
+    return loaded[src] = loaded[src] || new Promise(function (resolve, reject) {
+      var s = el('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function () { delete loaded[src]; s.remove(); reject(new Error('Sem internet para carregar esta parte. Tente de novo.')); };
+      document.head.append(s);
+    });
+  }
   function download(name, text, type) {
     var a = el('a'), url = URL.createObjectURL(new Blob([text], { type: type }));
     a.href = url;
@@ -83,5 +94,5 @@
     }, { rootMargin: '200px' }).observe(frame);
     return frame;
   }
-  window.LKS.tela = { el: el, icon: icon, button: button, iconButton: iconButton, ask: ask, toast: toast, download: download, fileName: fileName, thumb: thumb };
+  window.LKS.tela = { script: script, el: el, icon: icon, button: button, iconButton: iconButton, ask: ask, toast: toast, download: download, fileName: fileName, thumb: thumb };
 })();

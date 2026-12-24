@@ -35,13 +35,13 @@
   <script src="js/boot.js?v=3"></script>
   <link rel="stylesheet" href="css/styles.css?v=7">
   <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
-<link rel="stylesheet" href="css/extras.css?v=12">
-  <link rel="stylesheet" href="css/estudio.css?v=8">
-<link rel="stylesheet" href="css/cenas.css?v=3">
-<link rel="stylesheet" href="css/equipe.css?v=2">
+<link rel="stylesheet" href="css/extras.css?v=13">
+  <link rel="stylesheet" href="css/estudio.css?v=9">
+<link rel="stylesheet" href="css/cenas.css?v=4">
+<link rel="stylesheet" href="css/equipe.css?v=3">
 <link rel="stylesheet" href="css/site.css?v=12">
   <link rel="stylesheet" href="css/plataforma.css?v=6">
-  <link rel="stylesheet" href="css/tema.css?v=2">
+  <link rel="stylesheet" href="css/tema.css?v=3">
   <link rel="stylesheet" href="css/conta.css?v=1">
   <script type="application/ld+json">
   {
@@ -62,6 +62,7 @@
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 5H5v14h14v-6M10 14l1-4 8-8 3 3-8 8-4 1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h4l2-3h4l2 3h4v11H4V8ZM12 10a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -128,8 +129,7 @@
         <li><a href="#servicos" data-nav="servicos">Serviços</a></li>
         <li><a href="#solucoes" data-nav="solucoes">Soluções</a></li>
         <li><a href="#ias" data-nav="ias" class="nav-ias">IAs da LKS</a></li>
-        <li class="so-ia"><a href="#builder" data-nav="builder">Criar meu site</a></li>
-        <li><a href="#contato" data-nav="contato">Contato</a></li>
+        <li><a href="#builder" data-nav="builder" class="nav-criar">Criar meu site</a></li>
       </ul>
     </nav>
     <a class="account-trigger" href="#conta" aria-label="Minha conta" title="Minha conta">
@@ -162,13 +162,14 @@
         <h1 id="h-inicio" class="metal">Presença digital com acabamento de estúdio.</h1>
         <p class="lead">A LKS Digital Studio cria sites, identidade visual e atendimento com inteligência artificial para marcas que querem aparecer com clareza e sofisticação.</p>
         <div class="actions">
-          <a class="btn btn-primary" href="#ias" data-vitrine="Montar meu rascunho">Montar com as IAs</a>
-          <a class="btn btn-ghost lks-desk" href="#builder">Criar meu site</a>
+          <a class="btn btn-primary" href="#builder">Criar meu site</a>
+          <a class="btn btn-ghost lks-desk" href="#ias">Conhecer a equipe</a>
         </div>
       </div>
     </div>
     <div class="container">
       <ul class="index-list" aria-label="Áreas do site">
+        <li><a href="#builder"><span class="il-title">Criar meu site</span><span class="il-text">Converse, veja a prévia nascer e mude o que quiser, na mesma tela.</span></a></li>
         <li><a href="#servicos"><span class="il-title">Serviços</span><span class="il-text">Sites, landing pages, identidade visual, design e atendimento com IA.</span></a></li>
         <li><a href="#solucoes"><span class="il-title">Soluções</span><span class="il-text">Como cada serviço se encaixa em diferentes necessidades.</span></a></li>
         <li><a href="#ias"><span class="il-title">IAs da LKS</span><span class="il-text">Três especialistas que trabalham juntas e montam o rascunho do seu site na hora.</span></a></li>
@@ -185,11 +186,11 @@
         <div class="prose">
           <p>A LKS Digital Studio é um estúdio digital sediado em Bauru, São Paulo. Trabalhamos com sites institucionais, landing pages, identidade visual, design e comunicação visual, além de assistentes de inteligência artificial para atendimento.</p>
           <p>Nossa linguagem visual parte do preto profundo e do acabamento metálico prateado: tecnologia, sofisticação e poucos elementos, bem escolhidos. O mesmo cuidado vale para o que não se vê, como velocidade, funcionamento no celular e acessibilidade.</p>
-          <p>Cada projeto começa por uma conversa. É nela que entendemos o que você precisa antes de falar em formato, e é por isso que o atendimento acontece direto com a equipe, pelo formulário.</p>
+          <p>Cada projeto começa por uma conversa. É nela que entendemos o que você precisa antes de falar em formato, e é por isso que tudo começa em “Criar meu site”: você conta com as suas palavras e vê o resultado na hora.</p>
         </div>
         <dl class="facts">
           <div><dt>Localização</dt><dd>Bauru, São Paulo, Brasil</dd></div>
-          <div><dt>Atendimento</dt><dd><a href="#contato" data-wa="default">Formulário de contato</a></dd></div>
+          <div><dt>Comece por aqui</dt><dd><a href="#builder">Criar meu site</a></dd></div>
           <div><dt>Áreas de atuação</dt><dd>Sites, landing pages, identidade visual, design e atendimento com IA</dd></div>
         </dl>
       </div>
@@ -207,27 +208,27 @@
   <section class="view" id="view-servicos" data-view="servicos" data-title="Serviços — LKS Digital Studio" aria-labelledby="h-servicos" hidden>
     <div class="container page">
       <h1 id="h-servicos" class="metal page-title">Serviços</h1>
-      <p class="lead">Do site à identidade visual, passando pelo atendimento automatizado. Valores e prazos são combinados em conversa direta com a equipe.</p>
+      <p class="lead">Do site à identidade visual, passando pelo atendimento automatizado. Escolha por onde começar: a conversa e a prévia ficam em “Criar meu site”.</p>
       <ul class="service-list">
         <li class="service">
           <div class="service-main"><h2>Site institucional</h2><p>Site com várias seções para apresentar a empresa, seus serviços e formas de contato, com layout adaptado a celular e computador.</p></div>
-          <a class="btn btn-ghost" href="#contato" data-wa-service="Site institucional">Pedir orçamento<span class="sr-only"> de site institucional</span></a>
+          <a class="btn btn-ghost" href="#builder" data-ideia="Quero um site para a minha empresa, com sobre nós, serviços e contato.">Começar agora<span class="sr-only">: site institucional</span></a>
         </li>
         <li class="service">
           <div class="service-main"><h2>Landing page</h2><p>Página única e focada em uma ação: pedir contato, enviar mensagem ou preencher um formulário.</p></div>
-          <a class="btn btn-ghost" href="#contato" data-wa-service="Landing page">Pedir orçamento<span class="sr-only"> de landing page</span></a>
+          <a class="btn btn-ghost" href="#builder" data-ideia="Quero uma landing page com uma chamada principal, como funciona e perguntas frequentes.">Começar agora<span class="sr-only">: landing page</span></a>
         </li>
         <li class="service">
           <div class="service-main"><h2>Identidade visual</h2><p>Define como a marca aparece: conceito, cores, tipografia e a forma de aplicar tudo isso no site e na comunicação.</p></div>
-          <a class="btn btn-ghost" href="#contato" data-wa-service="Identidade visual">Pedir orçamento<span class="sr-only"> de identidade visual</span></a>
+          <a class="btn btn-ghost" href="#builder" data-ideia="Quero criar a identidade visual do meu site: cores, letras e estilo da minha marca.">Começar agora<span class="sr-only">: identidade visual</span></a>
         </li>
         <li class="service">
           <div class="service-main"><h2>Design e comunicação visual</h2><p>Organização visual da comunicação da marca no ambiente digital, com consistência entre as peças.</p></div>
-          <a class="btn btn-ghost" href="#contato" data-wa-service="Design e comunicação visual">Pedir orçamento<span class="sr-only"> de design e comunicação visual</span></a>
+          <a class="btn btn-ghost" href="#builder" data-ideia="Quero um site com visual elegante e galeria dos meus trabalhos.">Começar agora<span class="sr-only">: design e comunicação visual</span></a>
         </li>
         <li class="service">
-          <div class="service-main"><h2>Atendimento com IA</h2><p>Assistentes de inteligência artificial no site para responder visitantes e encaminhar o contato para a equipe pelo formulário.<span class="so-ia"> Veja como funciona em <a href="#ias">IAs da LKS</a>.</span></p></div>
-          <a class="btn btn-ghost" href="#contato" data-wa-service="Atendimento com IA">Pedir orçamento<span class="sr-only"> de atendimento com IA</span></a>
+          <div class="service-main"><h2>Atendimento com IA</h2><p>Assistentes de inteligência artificial no site para responder visitantes e encaminhar o contato para a equipe.<span class="so-ia"> Veja como funciona em <a href="#ias">IAs da LKS</a>.</span></p></div>
+          <a class="btn btn-ghost" href="#builder" data-ideia="Quero um site com perguntas frequentes e botão de WhatsApp para atender os meus clientes.">Começar agora<span class="sr-only">: atendimento com ia</span></a>
         </li>
       </ul>
     </div>
@@ -246,7 +247,7 @@
           <button type="button" role="tab" id="tab-atendimento" aria-controls="panel-atendimento" aria-selected="false" tabindex="-1">Atendimento automatizado</button>
         </div>
 
-        <div class="solution-panel" role="tabpanel" id="panel-presenca" aria-labelledby="tab-presenca" data-solution="Presença institucional">
+        <div class="solution-panel" role="tabpanel" id="panel-presenca" aria-labelledby="tab-presenca" data-solution="Presença institucional" data-pedido="Quero um site para a minha empresa, com sobre nós, serviços e contato.">
           <div class="sp-copy">
             <h2>Presença institucional</h2>
             <p>Para quem precisa de um endereço digital que apresente a empresa com seriedade: quem é, o que oferece e como falar com ela.</p>
@@ -260,7 +261,7 @@
           </div>
         </div>
 
-        <div class="solution-panel" role="tabpanel" id="panel-captacao" aria-labelledby="tab-captacao" data-solution="Captação de contatos" hidden>
+        <div class="solution-panel" role="tabpanel" id="panel-captacao" aria-labelledby="tab-captacao" data-solution="Captação de contatos" data-pedido="Quero uma landing page com uma chamada principal, como funciona e perguntas frequentes." hidden>
           <div class="sp-copy">
             <h2>Captação de contatos</h2>
             <p>Para campanhas e ofertas que precisam de uma página objetiva, com um único caminho: o visitante entrar em contato.</p>
@@ -274,7 +275,7 @@
           </div>
         </div>
 
-        <div class="solution-panel" role="tabpanel" id="panel-marca" aria-labelledby="tab-marca" data-solution="Marca e identidade" hidden>
+        <div class="solution-panel" role="tabpanel" id="panel-marca" aria-labelledby="tab-marca" data-solution="Marca e identidade" data-pedido="Quero criar a identidade visual do meu site: cores, letras e estilo da minha marca." hidden>
           <div class="sp-copy">
             <h2>Marca e identidade</h2>
             <p>Para marcas que querem uma aparência própria e consistente, do conceito à aplicação.</p>
@@ -288,14 +289,14 @@
           </div>
         </div>
 
-        <div class="solution-panel" role="tabpanel" id="panel-atendimento" aria-labelledby="tab-atendimento" data-solution="Atendimento automatizado" hidden>
+        <div class="solution-panel" role="tabpanel" id="panel-atendimento" aria-labelledby="tab-atendimento" data-solution="Atendimento automatizado" data-pedido="Quero um site com perguntas frequentes e botão de WhatsApp para atender os meus clientes." hidden>
           <div class="sp-copy">
             <h2>Atendimento automatizado</h2>
-            <p>Para sites que recebem dúvidas repetidas e precisam responder sem deixar o visitante esperando, com a equipe sempre a um clique pelo formulário.</p>
+            <p>Para sites que recebem dúvidas repetidas e precisam responder sem deixar o visitante esperando, com a equipe sempre a um clique.</p>
             <h3>Para quem faz sentido</h3>
             <ul><li>Quem quer orientar visitantes dentro do próprio site</li><li>Quem quer que o contato chegue mais organizado à equipe</li></ul>
             <h3>O que pode compor</h3>
-            <ul><li>Assistentes de IA com funções distintas<span class="so-ia">, como as <a href="#ias">IAs da LKS</a></span></li><li>Orientações configuradas com as informações oficiais da empresa</li><li>Alternativa pelo formulário quando a IA estiver indisponível</li></ul>
+            <ul><li>Assistentes de IA com funções distintas<span class="so-ia">, como as <a href="#ias">IAs da LKS</a></span></li><li>Orientações configuradas com as informações oficiais da empresa</li><li>Contato direto com a equipe quando a IA estiver indisponível</li></ul>
           </div>
           <div class="sp-art" aria-hidden="true">
             <div class="wire wire-chat"><i class="w-msg"></i><i class="w-msg w-me"></i><i class="w-msg"></i><i class="w-input"></i></div>
@@ -304,7 +305,7 @@
       </div>
       <div class="solutions-cta">
         <p>Não sabe qual combinação faz mais sentido? Conte o seu cenário.</p>
-        <a class="btn btn-primary" href="#contato" data-wa-solution>Falar sobre minha necessidade</a>
+        <a class="btn btn-primary" href="#builder" data-ideia="Quero um site para a minha empresa, com sobre nós, serviços e contato." id="solution-go">Contar em Criar meu site</a>
       </div>
     </div>
   </section>
@@ -313,14 +314,14 @@
   <section class="view" id="view-ias" data-view="ias" data-title="IAs da LKS — Monte o rascunho do seu site — LKS Digital Studio" aria-labelledby="h-ias" hidden>
     <div class="container page">
       <h1 id="h-ias" class="metal page-title" data-vitrine="Três talentos. Uma equipe só.">Três IAs. Uma equipe só.</h1>
-      <p class="lead">A Atendimento ouve você, a Criativa escolhe o visual e a Web monta. Responda poucas perguntas e veja o rascunho do seu site nascer.</p>
-      <noscript><p class="notice">Para conversar com as IAs é preciso ativar o JavaScript. Você também pode falar com a equipe pelo <a href="#contato">formulário de contato</a>.</p></noscript>
-      <div class="eq-chat-intro so-ia"><h2>Converse com cada uma</h2><p>Tire dúvidas com a especialista do assunto. Elas não informam preços nem prazos: para proposta, a equipe atende pelo formulário.</p></div>
+      <p class="lead">A Web entende o seu negócio, a Criativa escolhe o visual e a Construtora monta. Elas trabalham juntas dentro de “Criar meu site”: aqui você vê a equipe em ação.</p>
+      <noscript><p class="notice">Para conversar com as IAs é preciso ativar o JavaScript. </p></noscript>
+      <div class="eq-chat-intro so-ia"><h2>Tire uma dúvida</h2><p>Conversas rápidas sobre a LKS, sites e design. Para fazer o seu site, vá direto a <a href="#builder">Criar meu site</a>.</p></div>
       <div class="ias-app" id="ias-app">
         <div class="assistant-picker" role="group" aria-label="Escolha um assistente">
           <button type="button" class="assistant-card" data-assistant="atendimento" aria-pressed="true">
             <span class="a-icon a-atendimento"><svg><use href="#i-chat"/></svg></span>
-            <span class="a-text"><span class="a-name">LKS Atendimento</span><span class="a-role">Dúvidas sobre o estúdio, serviços e início de orçamento</span></span>
+            <span class="a-text"><span class="a-name">LKS Atendimento</span><span class="a-role">Dúvidas sobre o estúdio, serviços e por onde começar</span></span>
           </button>
           <button type="button" class="assistant-card" data-assistant="web" aria-pressed="false">
             <span class="a-icon a-web"><svg><use href="#i-web"/></svg></span>
@@ -337,7 +338,7 @@
             <span class="a-icon chat-icon" id="chat-icon"><svg><use href="#i-chat"/></svg></span>
             <div class="chat-title">
               <strong id="chat-name">LKS Atendimento</strong>
-              <span id="chat-role">Dúvidas sobre o estúdio, serviços e início de orçamento</span>
+              <span id="chat-role">Dúvidas sobre o estúdio, serviços e por onde começar</span>
             </div>
             <button type="button" class="chip-btn" id="chat-new" title="Começar uma nova conversa"><svg class="ico"><use href="#i-new"/></svg> Nova conversa</button>
           </div>
@@ -348,14 +349,14 @@
             <textarea id="chat-input" rows="1" maxlength="1000" placeholder="Escreva sua mensagem" enterkeyhint="send"></textarea>
             <button type="submit" class="send-btn" id="chat-send" aria-label="Enviar mensagem"><svg class="ico"><use href="#i-send"/></svg></button>
           </form>
-          <p class="chat-foot">Respostas geradas por inteligência artificial, que pode errar. Para proposta e valores, <a href="#contato" data-wa="default">fale com a equipe pelo formulário</a>.</p>
+          <p class="chat-foot">Respostas geradas por inteligência artificial, que pode errar. Para fazer o seu site, use <a href="#builder">Criar meu site</a>.</p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- LKS BUILDER -->
-  <section class="view" id="view-builder" data-view="builder" data-title="Criar meu site com IA — LKS Digital Studio" aria-labelledby="h-builder" hidden>
+  <section class="view" id="view-builder" data-view="builder" data-title="Criar meu site — LKS Digital Studio" aria-labelledby="h-builder" hidden>
     <div class="st-shade" id="st-shade" hidden></div>
     <aside class="st-side" id="st-side" aria-label="Conversas">
       <div class="st-side-head">
@@ -366,7 +367,7 @@
       <h2 class="st-side-title">Conversas</h2>
       <p class="st-small" id="st-empty">Suas conversas aparecem aqui.</p>
       <ul class="st-list" id="st-list"></ul>
-      <details class="st-memory">
+      <details class="st-memory so-ia">
         <summary>Memória da IA (<span id="st-facts-count">0</span>)</summary>
         <p class="st-small">O que a IA lembra de você em todas as conversas. Toque no X para ela esquecer.</p>
         <ul class="st-facts" id="st-facts"></ul>
@@ -385,18 +386,20 @@
       <header class="st-head">
         <a class="st-back" href="#inicio" id="st-back" aria-label="Voltar para a tela inicial da LKS"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg><span>Voltar</span></a>
         <button type="button" class="st-icon st-only-small" id="st-menu" aria-label="Abrir conversas" aria-controls="st-side" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
-        <h1 id="h-builder">LKS Estúdio</h1>
+        <h1 id="h-builder">Criar meu site</h1>
         <button type="button" class="st-icon" data-new-chat aria-label="Nova conversa"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></button>
       </header>
+      <details class="st-team" id="st-team" hidden><summary>Equipe neste projeto: Web, Criativa e Construtora</summary><ul id="st-team-list"></ul></details>
       <div class="st-scroll" id="bchat-scroll">
         <div class="st-hello" id="st-hello">
           <img src="assets/logo-lks.png" alt="" width="728" height="601">
           <h2 class="metal">Que site vamos criar hoje?</h2>
-          <p>Conte sobre o seu negócio. Você também pode mandar fotos, arquivos ou falar.</p>
+          <p>Conte do seu jeito. A Web entende o seu negócio, a Criativa cuida do visual e a Construtora monta o site aqui na tela. Você também pode mandar fotos, arquivos ou falar.</p>
+          <p class="st-guide">Modo guiado: a inteligência artificial ainda não está ligada. Por enquanto, o site entende pedidos comuns por regras prontas e monta um rascunho que você muda à vontade.</p>
           <div id="st-ideas"></div>
         </div>
-        <noscript><p class="notice">Para criar seu site com a IA é preciso ativar o JavaScript.</p></noscript>
-        <div class="st-log" id="bchat-log" role="log" aria-live="polite" aria-label="Conversa com a IA"></div>
+        <noscript><p class="notice">Para criar seu site é preciso ativar o JavaScript.</p></noscript>
+        <div class="st-log" id="bchat-log" role="log" aria-live="polite" aria-label="Conversa"></div>
         <div class="st-site"><div id="builder-preview" class="builder-preview" hidden></div></div>
         <div class="st-log" id="bchat-log-after" role="log" aria-live="polite" aria-label="Conversa depois do site criado"></div>
       </div>
@@ -420,7 +423,7 @@
             <button type="submit" class="st-send" id="builder-start" aria-label="Enviar mensagem" disabled><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></button>
           </div>
         </form>
-        <p class="st-small st-legal">A IA pode errar. Confira o texto antes de publicar.</p>
+        <p class="st-small st-legal" data-vitrine="Modo guiado, sem inteligência artificial. Confira os textos antes de publicar.">A IA pode errar. Confira o texto antes de publicar.</p>
       </div>
     </div>
     <aside class="st-panel" id="st-panel" aria-label="Personalizar o site" hidden>
@@ -430,61 +433,6 @@
       <div class="sp-body" id="st-panel-body" role="tabpanel" tabindex="-1"></div>
     </aside>
   </section>
-
-  <!-- CONTATO -->
-  <section class="view" id="view-contato" data-view="contato" data-title="Contato — LKS Digital Studio" aria-labelledby="h-contato" hidden>
-    <div class="container page">
-      <h1 id="h-contato" class="metal page-title">Vamos conversar sobre o seu projeto.</h1>
-      <div class="contact-grid">
-        <div class="contact-side">
-          <p class="lead">Envie sua mensagem pelo formulário.</p>
-          <dl class="facts facts-compact">
-            <div><dt>Localização</dt><dd>Bauru, São Paulo, Brasil</dd></div>
-          </dl>
-        </div>
-        <form class="contact-form" id="contact-form" novalidate>
-          <h2 class="form-title">Prefere escrever por aqui?</h2>
-          <div class="field">
-            <label for="f-name">Nome</label>
-            <input id="f-name" name="name" type="text" autocomplete="name" required maxlength="120" aria-describedby="e-name">
-            <p class="field-error" id="e-name" hidden></p>
-          </div>
-          <div class="field">
-            <label for="f-email">E-mail</label>
-            <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="e-email">
-            <p class="field-error" id="e-email" hidden></p>
-          </div>
-          <div class="field">
-            <label for="f-service">Serviço desejado</label>
-            <select id="f-service" name="service" required aria-describedby="e-service">
-              <option value="">Selecione</option>
-              <option>Site institucional</option>
-              <option>Landing page</option>
-              <option>Identidade visual</option>
-              <option>Design e comunicação visual</option>
-              <option>Atendimento com IA</option>
-              <option>Ainda não sei</option>
-            </select>
-            <p class="field-error" id="e-service" hidden></p>
-          </div>
-          <div class="field">
-            <label for="f-message">Descrição do projeto</label>
-            <textarea id="f-message" name="message" rows="5" required minlength="10" maxlength="3000" aria-describedby="e-message"></textarea>
-            <p class="field-error" id="e-message" hidden></p>
-          </div>
-          <div class="hp" aria-hidden="true"><label for="f-website">Não preencha este campo</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary" id="form-submit">Enviar mensagem</button>
-            <a id="form-wa" href="#contato" hidden></a>
-          </div>
-          <div class="form-status" id="form-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
-          <p class="form-project" id="form-project" hidden><span></span> <button type="button" class="lks-link">Não enviar o projeto</button></p>
-          <p class="form-note">Ao enviar, você concorda com o uso dos dados para responder ao seu contato, conforme a <a href="#privacidade">Política de Privacidade</a>.</p>
-        </form>
-      </div>
-    </div>
-  </section>
-
 
   <!-- ÁREA DA CONTA -->
   <section class="view" id="view-conta" data-view="conta"
@@ -541,7 +489,7 @@
 <section class="acc-panel" id="acc-geral" role="tabpanel" aria-labelledby="acc-tab-geral"><h2>Visão geral</h2><p class="acc-lead">O resumo do que você tem na LKS.</p>
 <div class="acc-now"><div><h3 id="acc-now-title">Comece pelo rascunho do seu site</h3><p id="acc-now-text">Responda poucas perguntas e veja a primeira versão na hora.</p></div><a class="btn btn-primary" id="acc-now-go" href="#ias">Montar meu rascunho</a></div>
 <ul class="acc-stats so-conta" id="c-resumo"></ul>
-<ul class="acc-stats so-ia so-visita"><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Sites criados</span><strong id="acc-total">0</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4z"/></svg><span>Conversas</span><strong id="acc-chats">0</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Edições de texto grátis</span><strong id="acc-edits">5</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg><span>Última atividade</span><strong id="acc-last">Nenhuma ainda</strong></li></ul><p class="so-ia so-visita">Contagem deste aparelho.</p>
+<ul class="acc-stats so-visita"><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Sites criados</span><strong id="acc-total">0</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4z"/></svg><span>Conversas</span><strong id="acc-chats">0</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Edições de texto grátis</span><strong id="acc-edits">5</strong></li><li class="acc-stat"><svg class="acc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2"/></svg><span>Última atividade</span><strong id="acc-last">Nenhuma ainda</strong></li></ul><p class="so-ia so-visita">Contagem deste aparelho.</p>
 <div class="acc-two so-conta"><div class="acc-card"><h3>Proteção da conta</h3><div id="c-protecao"></div></div>
 <div class="acc-card"><h3>Últimos avisos</h3><ul class="acc-list" id="c-ultimos"></ul></div>
 </div>
@@ -585,25 +533,36 @@
 </div>
 </section>
 <section class="acc-panel" id="acc-projetos" role="tabpanel" aria-labelledby="acc-tab-projetos" hidden><h2>Meus projetos</h2><p class="acc-lead">Seus sites, modelos, domínios e QR Codes.</p>
-<div class="acc-quick"><a href="#builder" class="so-ia"><svg class="ico" aria-hidden="true"><use href="#i-new"/></svg>Criar site</a><button type="button" id="c-modelos"><svg class="ico" aria-hidden="true"><use href="#a-geral"/></svg>Ver modelos</button><button type="button" id="c-qr" class="so-conta"><svg class="ico" aria-hidden="true"><use href="#a-qr"/></svg>QR Code de um site</button></div>
+<div class="acc-quick"><a href="#builder"><svg class="ico" aria-hidden="true"><use href="#i-new"/></svg>Criar site</a><button type="button" id="c-modelos"><svg class="ico" aria-hidden="true"><use href="#a-geral"/></svg>Ver modelos</button><button type="button" id="c-qr" class="so-conta"><svg class="ico" aria-hidden="true"><use href="#a-qr"/></svg>QR Code de um site</button></div>
 <div class="acc-card so-conta" id="c-dominios-caixa"><h3>Domínios</h3><ul class="acc-list" id="c-dominios"></ul></div>
-<div id="pl-projetos" hidden></div><div id="acc-local"><p data-vitrine="Quando a criação com IA abrir, os seus sites aparecem aqui.">Os sites que você cria ficam guardados neste aparelho. Para usar em outro, faça um backup no LKS Estúdio e abra o arquivo lá.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder" data-vitrine="Montar meu rascunho">Criar novo projeto</a></div></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div>
-<div class="acc-card so-ia"><h3>Conversas recentes neste aparelho</h3><ul class="acc-sec" id="acc-log"></ul><div class="acc-empty" id="acc-log-empty"><h3>Nenhuma atividade ainda</h3><p>Suas conversas e sites aparecem aqui.</p></div></div>
+<div id="pl-projetos" hidden></div><div id="acc-local"><p>Os sites que você cria ficam guardados neste aparelho. Para usar em outro, faça um backup em Criar meu site e abra o arquivo lá.</p><ul class="acc-sites" id="acc-sites"></ul><div class="acc-empty"><h3 id="acc-sites-empty">Nenhum site criado neste aparelho</h3><a class="btn btn-primary" href="#builder" data-vitrine="Montar meu rascunho">Criar novo projeto</a></div></div><div class="acc-draft" id="acc-draft" hidden><h3>Rascunho da sua ideia</h3><p id="acc-draft-text"></p><div><a class="btn btn-ghost" href="#builder">Continuar</a><button type="button" class="btn btn-ghost" id="acc-draft-delete">Apagar rascunho</button></div></div>
+<div class="acc-card"><h3>Conversas recentes neste aparelho</h3><ul class="acc-sec" id="acc-log"></ul><div class="acc-empty" id="acc-log-empty"><h3>Nenhuma atividade ainda</h3><p>Suas conversas e sites aparecem aqui.</p></div></div>
 </section>
 <section class="acc-panel" id="acc-armazenamento" role="tabpanel" aria-labelledby="acc-tab-armazenamento" hidden><h2>Armazenamento</h2><p class="acc-lead">Quanto espaço os seus arquivos ocupam.</p>
 <div class="acc-card so-conta" id="c-espaco"></div>
-<div class="acc-card"><h3>Neste aparelho</h3><p id="c-aparelho">Medindo...</p><ul class="acc-sec"><li class="so-ia"><div><h3>Backup</h3><p>Um arquivo com as suas conversas e os seus sites. Para usar em outro aparelho, toque em “Abrir projeto” no LKS Estúdio.</p></div><button type="button" class="btn btn-ghost" id="acc-backup">Baixar backup</button></li><li><div><h3>Rascunho com a equipe</h3><p id="acc-team-text"></p></div><button type="button" class="btn btn-ghost" id="acc-team-delete">Apagar rascunho</button></li><li><div><h3>Apagar tudo deste aparelho</h3><p>Remove conversas, sites, memória da IA, rascunhos e o seu nome. Não pode ser desfeito.</p></div><button type="button" class="btn btn-ghost" id="acc-erase">Apagar tudo</button></li></ul></div>
+<div class="acc-card"><h3>Neste aparelho</h3><p id="c-aparelho">Medindo...</p><ul class="acc-sec"><li><div><h3>Backup</h3><p>Um arquivo com as suas conversas e os seus sites. Para usar em outro aparelho, toque em “Abrir projeto” em Criar meu site.</p></div><button type="button" class="btn btn-ghost" id="acc-backup">Baixar backup</button></li><li><div><h3>Rascunho com a equipe</h3><p id="acc-team-text"></p></div><button type="button" class="btn btn-ghost" id="acc-team-delete">Apagar rascunho</button></li><li><div><h3>Apagar tudo deste aparelho</h3><p>Remove conversas, sites, memória da IA, rascunhos e o seu nome. Não pode ser desfeito.</p></div><button type="button" class="btn btn-ghost" id="acc-erase">Apagar tudo</button></li></ul></div>
 </section>
 <section class="acc-panel" id="acc-privacidade" role="tabpanel" aria-labelledby="acc-tab-privacidade" hidden><h2>Privacidade</h2><p class="acc-lead">Seus dados são seus: veja, baixe ou apague.</p>
-<div class="acc-card"><h3>O que a LKS guarda</h3><ul class="acc-sec"><li><div><h3>Neste navegador</h3><p>Conversas e a memória da IA ficam só aqui. Os sites também, até você salvar na conta, publicar ou enviar o formulário.</p></div></li><li><div><h3>Na sua conta</h3><p>Perfil, foto, preferências, projetos com versões e fotos, avisos por 90 dias e registros de pagamento e de segurança.</p></div></li><li><div><h3>O que vai para a IA</h3><p>As mensagens e os anexos que você envia, para ela responder. As fotos que você coloca no site não são enviadas.</p></div></li><li class="so-ia"><div><h3>O que a IA lembra sobre você</h3><p id="acc-facts"></p></div><button type="button" class="btn btn-ghost" id="acc-forget">Esquecer tudo</button></li></ul></div>
+<div class="acc-card"><h3>O que a LKS guarda</h3><ul class="acc-sec"><li><div><h3>Neste navegador</h3><p>Conversas e a memória da IA ficam só aqui. Os sites também, até você salvar na conta, publicar ou anexar a um pedido de suporte.</p></div></li><li><div><h3>Na sua conta</h3><p>Perfil, foto, preferências, projetos com versões e fotos, avisos por 90 dias e registros de pagamento e de segurança.</p></div></li><li><div><h3>O que vai para a IA</h3><p>As mensagens e os anexos que você envia, para ela responder. As fotos que você coloca no site não são enviadas.</p></div></li><li class="so-ia"><div><h3>O que a IA lembra sobre você</h3><p id="acc-facts"></p></div><button type="button" class="btn btn-ghost" id="acc-forget">Esquecer tudo</button></li></ul></div>
 <div class="acc-card so-conta"><h3>Consentimento</h3><p id="c-consentimento"></p><button type="button" class="btn btn-ghost" data-aba="avisos">Mudar em Notificações</button></div>
 <div class="acc-card so-conta"><h3>Baixar os meus dados</h3><p>Um arquivo com o seu perfil, projetos, pagamentos, avisos e histórico. As fotos dos sites saem no arquivo de cada site, em Publicação.</p><button type="button" class="btn btn-ghost" id="c-exportar">Baixar os meus dados</button></div>
 <div class="acc-card"><h3>Documentos</h3><div class="acc-row"><a class="btn btn-ghost" href="#privacidade">Política de Privacidade</a><a class="btn btn-ghost" href="#termos">Termos de Uso</a><a class="btn btn-ghost" href="#cookies">Cookies</a></div></div>
 <div class="acc-card is-danger so-conta" id="lks-me-close-row"><h3>Apagar a minha conta</h3><p>Tira seus sites do ar, desliga cobranças automáticas e apaga perfil, projetos, versões e fotos. Não pode ser desfeito. A LKS guarda só os registros de pagamento e de segurança.</p><button type="button" class="btn btn-ghost" id="lks-me-close">Apagar conta</button></div>
 </section>
-<section class="acc-panel" id="acc-ajuda" role="tabpanel" aria-labelledby="acc-tab-ajuda" hidden><h2>Ajuda</h2><p class="acc-lead">Respostas rápidas e contato com a LKS.</p>
+<section class="acc-panel" id="acc-ajuda" role="tabpanel" aria-labelledby="acc-tab-ajuda" hidden><h2>Ajuda</h2><p class="acc-lead">Respostas rápidas e suporte técnico.</p>
 <div class="acc-card acc-faq"><h3>Perguntas frequentes</h3><details><summary>Quanto custa colocar o site no ar?</summary><p><span id="c-faq-preco"></span> Criar e editar não custa nada.</p></details><details><summary>O que acontece se eu não renovar?</summary><p>O site fica no ar por mais alguns dias depois do vencimento e depois sai. Nada é apagado: pagando de novo, ele volta no mesmo endereço.</p></details><details><summary>Posso usar o meu próprio domínio?</summary><p>Sim, no plano anual. Em Meus projetos, abra Publicação e siga os passos para ligar o domínio.</p></details><details><summary>Como peço o dinheiro de volta?</summary><p>Em Meus projetos, abra Publicação e toque em “Pedir devolução”. Em até 7 dias da compra, a lei garante a devolução de tudo.</p></details><details><summary>Entrei em outro celular e meus sites sumiram</summary><p>Os sites salvos na conta aparecem em qualquer aparelho. Os que nunca foram salvos ficam só onde foram criados.</p></details></div>
-<div class="acc-card"><h3>Falar com a LKS</h3><p>Abre o formulário já preenchido com o assunto. A resposta chega no e-mail que você informar.</p><div class="acc-row"><button type="button" class="btn btn-ghost" id="c-problema">Relatar um problema</button><button type="button" class="btn btn-ghost" id="c-sugestao">Enviar uma sugestão</button><a class="btn btn-ghost" href="#contato">Outro assunto</a></div></div>
+<div class="acc-card" id="c-suporte"><h3>Suporte técnico</h3><p>Só para problemas com a conta, o pagamento ou os seus dados. Para criar ou mudar um site, use <a href="#builder">Criar meu site</a>.</p><div class="acc-row"><button type="button" class="btn btn-ghost" id="c-problema">Relatar um problema</button><button type="button" class="btn btn-ghost" id="c-sugestao">Enviar uma sugestão</button></div>
+<form class="contact-form" id="support-form" novalidate hidden>
+<div class="field"><label for="f-service">Assunto</label><select id="f-service" name="service" required aria-describedby="e-service"><option value="">Selecione</option><option>Problema técnico</option><option>Pagamento e publicação</option><option>Privacidade e meus dados</option><option>Uso indevido ou direitos autorais</option><option>Sugestão</option></select><p class="field-error" id="e-service" hidden></p></div>
+<div class="field"><label for="f-name">Nome</label><input id="f-name" name="name" type="text" autocomplete="name" required maxlength="120" aria-describedby="e-name"><p class="field-error" id="e-name" hidden></p></div>
+<div class="field"><label for="f-email">E-mail para a resposta</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="e-email"><p class="field-error" id="e-email" hidden></p></div>
+<div class="field"><label for="f-message">O que aconteceu</label><textarea id="f-message" name="message" rows="5" required minlength="10" maxlength="3000" aria-describedby="e-message"></textarea><p class="field-error" id="e-message" hidden></p></div>
+<div class="hp" aria-hidden="true"><label for="f-website">Não preencha este campo</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+<p class="form-project" id="form-project" hidden><span></span> <button type="button" class="lks-link">Não enviar o projeto</button></p>
+<div class="form-actions"><button type="submit" class="btn btn-primary" id="form-submit">Enviar ao suporte</button></div>
+<div class="form-status" id="form-status" role="status" aria-live="polite" tabindex="-1" hidden></div>
+<p class="form-note">Os dados são usados só para responder a este pedido, conforme a <a href="#privacidade">Política de Privacidade</a>.</p>
+</form></div>
 <div class="acc-card so-conta"><h3>Suas solicitações</h3><ul class="acc-list" id="c-solicitacoes"></ul></div>
 <div class="acc-card"><h3>Sobre a LKS</h3><p>A LKS Digital Studio é um estúdio digital de Bauru, São Paulo.</p><div class="acc-row"><a class="btn btn-ghost" href="#estudio">Conhecer o estúdio</a><a class="btn btn-ghost" href="#servicos">Serviços</a></div></div>
 </section>
@@ -620,7 +579,7 @@
       <p>Esta política explica quais dados a LKS Digital Studio, de Bauru, São Paulo, trata quando você usa este site, e para quê.</p>
       <h2>Dados que podemos receber</h2>
       <ul>
-        <li><strong>Formulário de contato:</strong> nome, e-mail, serviço desejado e a descrição do projeto que você escrever. Se o pedido vier de um site criado aqui, o projeto (textos, cores e contatos, sem as suas fotos) vai junto; a tela avisa e você pode tirar. O envio é opcional.</li>
+        <li><strong>Suporte técnico:</strong> nome, e-mail, assunto e o que você escrever em “Minha conta &gt; Ajuda”. Se o pedido for sobre um site criado aqui, o projeto (textos, cores e contatos, sem as suas fotos) vai junto; a tela avisa e você pode tirar. O envio é opcional.</li>
         <li><strong>Conversas com as IAs da LKS:</strong> as mensagens que você digitar no chat e as fotos, os arquivos e os dados da loja que enviar ao criar um site. Evite informar dados sensíveis, como senhas, documentos ou dados de cartão.</li>
         <li><strong>Conta:</strong> se você criar uma, seu e-mail, o nome que informar e a senha, guardada de forma embaralhada pelo serviço de login. A LKS não consegue ler a senha. Se quiser, também foto, nome completo, telefone, empresa, cidade e preferências, que você vê, muda e apaga em Minha conta. Se conectar Google, GitHub ou Microsoft, recebemos só nome, e-mail e foto.</li>
         <li><strong>Avisos e acessos:</strong> os avisos da sua conta, por 90 dias, e os aparelhos em que ela está aberta, com navegador, data e hora, para você reconhecer um acesso estranho.</li>
@@ -633,7 +592,7 @@
       </ul>
       <h2>Como usamos</h2>
       <ul>
-        <li>Responder ao seu contato e atender pedidos de orçamento.</li>
+        <li>Responder aos pedidos de suporte.</li>
         <li>Guardar seus projetos, publicar e manter seus sites no ar e confirmar pagamentos.</li>
         <li>Permitir o funcionamento das IAs da LKS e proteger o site contra abuso.</li>
       </ul>
@@ -642,7 +601,8 @@
       <ul>
         <li><strong>Provedor de inteligência artificial:</strong> o texto das conversas com as IAs, as fotos e os arquivos anexados são enviados, por meio do nosso servidor, a um serviço de IA terceirizado para gerar as respostas. A chave de acesso fica apenas no servidor.</li>
         <li><strong>Mensagens de voz:</strong> só quando você toca no microfone. O próprio navegador transforma a fala em texto, e pode usar o serviço de voz do fabricante dele (Google, Apple ou Microsoft) para isso. A LKS recebe apenas o texto, nunca o áudio.</li>
-        <li><strong>Serviço de formulário:</strong> as mensagens enviadas pelo formulário são encaminhadas a um serviço de recebimento de formulários (Formspree) e entregues à equipe.</li>
+        <li><strong>Câmera:</strong> só quando você toca em “Tirar foto”. A imagem fica neste aparelho até você enviar a mensagem.</li>
+        <li><strong>Suporte:</strong> os pedidos de suporte são encaminhados a um serviço de recebimento de mensagens (Formspree) e entregues à equipe.</li>
         <li><strong>Conta e projetos:</strong> ficam no Supabase, serviço de login e banco de dados.</li>
         <li><strong>Pagamento:</strong> feito no Mercado Pago, que recebe seus dados conforme a política dele. A LKS envia o valor, o código do pedido e o nome do projeto. Se você ligar a renovação automática, envia também o e-mail que você informar, e não o guarda.</li>
         <li><strong>E-mails de aviso:</strong> são enviados pela Resend, que recebe o seu e-mail e o texto do aviso.</li>
@@ -651,7 +611,7 @@
       </ul>
       <p>A LKS não grava as conversas com as IAs em banco de dados próprio. O histórico das conversas em “IAs da LKS” fica apenas na memória temporária do seu navegador (sessionStorage) e some quando você fecha a aba ou inicia uma nova conversa. As conversas, as fotos e os sites de “Criar meu site”, e o que a IA lembra sobre você, ficam guardados neste aparelho até você apagar, em “Minha conta &gt; Armazenamento”. Um site só vai para a conta quando você salva ou publica; apagar o aparelho não apaga o que está na conta. Se você baixar um backup, o arquivo contém esses dados: guarde em lugar seguro. A cada mensagem, o trecho necessário da conversa e da memória é enviado à IA para ela responder.</p>
       <h2>Seus direitos</h2>
-      <p>Você pode pedir informações sobre os dados que tratamos, correção ou exclusão das mensagens que nos enviou, da sua conta e dos seus projetos, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Em “Minha conta” você mesmo corrige os dados (Perfil), baixa uma cópia deles e apaga a conta (Privacidade), com projetos, fotos e sites. Apagar o projeto ou a conta apaga também a loja, os produtos e os pedidos dela. Se você comprou em uma loja feita aqui, peça a correção ou a exclusão primeiro à própria loja. Ficam só os registros de pagamento e de segurança, sem o seu nome de conta nem o seu e-mail, e as cópias de segurança até vencerem. Para o resto, use o formulário de contato.</p>
+      <p>Você pode pedir informações sobre os dados que tratamos, correção ou exclusão das mensagens que nos enviou, da sua conta e dos seus projetos, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Em “Minha conta” você mesmo corrige os dados (Perfil), baixa uma cópia deles e apaga a conta (Privacidade), com projetos, fotos e sites. Apagar o projeto ou a conta apaga também a loja, os produtos e os pedidos dela. Se você comprou em uma loja feita aqui, peça a correção ou a exclusão primeiro à própria loja. Ficam só os registros de pagamento e de segurança, sem o seu nome de conta nem o seu e-mail, e as cópias de segurança até vencerem. Para o resto, use o suporte em “Minha conta &gt; Ajuda”, assunto “Privacidade e meus dados”.</p>
       <h2>Crianças e adolescentes</h2>
       <p>Este site não é voltado a menores de 18 anos.</p>
       <h2>Alterações</h2>
@@ -665,7 +625,7 @@
       <p class="updated">Atualizados em dezembro de 2026</p>
       <p>Ao usar este site, você concorda com os termos abaixo.</p>
       <h2>Sobre o site</h2>
-      <p>O site apresenta a LKS Digital Studio, seus serviços e formas de contato. As informações têm caráter informativo e não constituem proposta comercial. Valores, prazos e condições são definidos em conversa direta com a equipe e, quando houver contratação, acordados à parte. A exceção é a publicação de sites feita pela sua conta, descrita a seguir.</p>
+      <p>O site apresenta a LKS Digital Studio, seus serviços e a ferramenta “Criar meu site”. As informações têm caráter informativo e não constituem proposta comercial. Valores, prazos e condições são definidos em conversa direta com a equipe e, quando houver contratação, acordados à parte. A exceção é a publicação de sites feita pela sua conta, descrita a seguir.</p>
       <h2>Publicação e hospedagem de sites</h2>
       <ul>
         <li>O preço aparece antes de pagar. São duas opções: publicação com hospedagem mensal, ou publicação com plano anual e domínio próprio, sem mensalidade. A publicação é cobrada uma única vez por site.</li>
@@ -690,10 +650,11 @@
       <p>Cada site tem um espaço para fotos e arquivos, e a hospedagem tem um limite diário de acessos dividido entre todos os sites. Se um site usar muito além do normal, a LKS entra em contato antes de qualquer medida, salvo em caso de ataque ou risco para os outros clientes.</p>
       <h2>Assistentes de inteligência artificial</h2>
       <ul>
-        <li>As IAs da LKS (LKS Atendimento, LKS Web, LKS Criativa e LKS Estúdio) são sistemas automatizados. Elas orientam e organizam ideias, mas podem cometer erros ou respostas imprecisas.</li>
+        <li>As IAs da LKS (LKS Atendimento, LKS Web, LKS Criativa, LKS Construtora e LKS Estúdio) são sistemas automatizados. Elas orientam e organizam ideias, mas podem cometer erros ou respostas imprecisas.</li>
+        <li>Quando a inteligência artificial está desligada, “Criar meu site” funciona no modo guiado, por regras prontas, e a tela avisa.</li>
         <li>As respostas não são proposta, orçamento, contrato nem aconselhamento jurídico, financeiro ou técnico definitivo.</li>
         <li>As IAs foram configuradas para não fazer promessas nem inventar preços ou prazos. Qualquer combinação só vale após confirmação pela equipe.</li>
-        <li>O serviço pode ficar indisponível ou limitar o número de mensagens. Nesses casos, use o formulário de contato.</li>
+        <li>O serviço pode ficar indisponível ou limitar o número de mensagens. Nesses casos, tente mais tarde: o seu projeto continua guardado.</li>
       </ul>
       <h2>Uso adequado</h2>
       <p>Você se compromete a não usar o site para fins ilícitos, a não tentar burlar suas proteções, sobrecarregar o serviço, nem enviar conteúdo ofensivo, ilegal ou dados de terceiros sem autorização.</p>
@@ -740,7 +701,7 @@
       <h2>Conteúdo gerado por IA</h2>
       <p>As respostas das IAs da LKS são geradas automaticamente. Revise qualquer texto antes de usá-lo e não o trate como material revisado pela equipe.</p>
       <h2>Fale conosco</h2>
-      <p>Para solicitar autorização de uso ou comunicar uso indevido, escreva pelo formulário de contato.</p>
+      <p>Para solicitar autorização de uso ou comunicar uso indevido, use o suporte em “Minha conta &gt; Ajuda”.</p>
     </div>
   </section>
 </main>
@@ -763,45 +724,46 @@
   </div>
 </footer>
 
-<script src="js/config.js?v=10" defer></script>
-<script src="js/app.js?v=4" defer></script>
-<script src="js/chat.js?v=3" defer></script>
+<script src="js/config.js?v=11" defer></script>
+<script src="js/app.js?v=5" defer></script>
+<script src="js/chat.js?v=4" defer></script>
 <script src="js/site-projeto.js?v=11" defer></script>
 <script src="js/site-modelos.js?v=4" defer></script>
 <script src="js/site-renderer.js?v=16" defer></script>
 <script src="js/site-pagina.js?v=3" defer></script>
-<script src="js/estudio/tela.js?v=2" defer></script>
+<script src="js/estudio/tela.js?v=3" defer></script>
 <script src="js/estudio/memoria.js?v=2" defer></script>
-<script src="js/estudio/anexos.js?v=1" defer></script>
+<script src="js/estudio/anexos.js?v=2" defer></script>
 <script src="js/estudio/voz.js?v=1" defer></script>
 <script src="js/estudio/arquivo.js?v=5" defer></script>
 <script src="js/estudio/loja.js?v=1" defer></script>
-<script src="js/builder.js?v=16" defer></script>
+<script src="js/estudio/regras.js?v=1" defer></script>
+<script src="js/estudio/guiado.js?v=1" defer></script>
+<script src="js/builder.js?v=17" defer></script>
 <script src="js/estudio/painel.js?v=6" defer></script>
-<script src="js/estudio/catalogo.js?v=8" defer></script>
+<script src="js/estudio/catalogo.js?v=9" defer></script>
 <script src="js/auth-config.js?v=2" defer></script>
 <script src="js/auth-client.js?v=6" defer></script>
 <script src="js/account.js?v=4" defer></script>
 <script src="js/extras/compartilhar.js" defer></script>
 <script src="js/extras/ideias.js?v=5" defer></script>
 <script src="js/extras/menu.js" defer></script>
-<script src="js/extras/topo.js" defer></script>
-<script src="js/extras/fundo.js" defer></script>
-<script src="js/extras/barra.js?v=3" defer></script>
-<script src="js/extras/orcamento.js" defer></script>
-<script src="js/extras/perguntas.js?v=2" defer></script>
-<script src="js/extras/movimento.js?v=4" defer></script>
-<script src="js/extras/cenas.js?v=1" defer></script>
-<script src="js/extras/equipe.js?v=2" defer></script>
-<script src="js/vendor/qrcode.js?v=1" defer></script>
+<script src="js/extras/topo.js?v=2" defer></script>
+<script src="js/extras/fundo.js?v=2" defer></script>
+<script src="js/extras/barra.js?v=4" defer></script>
+<script src="js/extras/orcamento.js?v=2" defer></script>
+<script src="js/extras/perguntas.js?v=3" defer></script>
+<script src="js/extras/movimento.js?v=5" defer></script>
+<script src="js/extras/cenas.js?v=2" defer></script>
+<script src="js/extras/equipe.js?v=3" defer></script>
 <script src="js/estudio/codigo.js?v=1" defer></script>
-<script src="js/extras/previa.js?v=10" defer></script>
+<script src="js/extras/previa.js?v=11" defer></script>
 <script src="js/plataforma/nuvem.js?v=6" defer></script>
 <script src="js/plataforma/publicar.js?v=9" defer></script>
 <script src="js/plataforma/loja.js?v=1" defer></script>
 <script src="js/plataforma/projetos.js?v=5" defer></script>
-<script src="js/plataforma/conta.js?v=2" defer></script>
+<script src="js/plataforma/conta.js?v=3" defer></script>
 <script src="js/account-auth.js?v=7" defer></script>
-<script src="js/vitrine.js?v=2" defer></script>
+<script src="js/vitrine.js?v=3" defer></script>
 </body>
 </html>

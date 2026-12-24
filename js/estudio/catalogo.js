@@ -209,7 +209,6 @@
 
   /* ---------- Um modelo ---------- */
   function use(model, fresh) {
-    if (LKS.vitrine()) { LKS.equipe.start(model.key); return; } /* a resposta do servidor chegou com a prévia já aberta */
     var project = S.project();
     if (project && !fresh) {
       S.change(function (q) { P.applyLook(q, model.key, false); });
@@ -231,10 +230,8 @@
     stage.append(page);
     function shut() { win.close(); if (box) box.close(); }
     function pick(text, look, fresh) { return button(text, function () { shut(); use(model, fresh); }, 'btn ' + look); }
-    if (LKS.vitrine()) {
-      acts.append(button('Quero este modelo', function () { shut(); LKS.equipe.start(model.key); }, 'btn btn-primary'));
-    } else acts.append(pick(project ? 'Usar neste site' : 'Usar este modelo', 'btn-primary'));
-    if (project && !LKS.vitrine()) acts.append(pick('Começar outro site', 'btn-ghost', true));
+    acts.append(pick(project ? 'Usar neste site' : 'Usar este modelo', 'btn-primary'));
+    if (project) acts.append(pick('Começar outro site', 'btn-ghost', true));
     head.append(el('h2', '', model.name), T.iconButton('i-close', 'Fechar', function () { win.close(); }));
     foot.append(acts);
     win.append(head, stage, el('p', 'ct-note', 'Exemplo com nome e textos inventados. No seu site entram os seus.'), foot);
@@ -255,7 +252,7 @@
     h.id = 'ct-home-title';
     chosen.forEach(function (key) { var c = card(P.MODELS.find(function (m) { return m.key === key; })); c.querySelector('button').removeAttribute('aria-pressed'); row.append(c); });
     var lead = el('p', 'ct-lead', 'São ' + P.MODELS.length + ' modelos, todos incluídos. Escolha um e conte sobre o seu negócio: a IA escreve o resto.');
-    lead.dataset.vitrine = 'São ' + P.MODELS.length + ' modelos, todos incluídos. Escolha um, responda poucas perguntas e veja com o nome do seu negócio.';
+    lead.dataset.vitrine = 'São ' + P.MODELS.length + ' modelos, todos incluídos. Escolha um, conte sobre o seu negócio e veja com o seu nome.';
     shelf.append(h, lead, row, all);
     home.append(shelf);
   }

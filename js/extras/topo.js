@@ -9,8 +9,10 @@
   btn.setAttribute('aria-label', 'Voltar ao topo');
   btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14l7-7 7 7"/></svg>';
   document.body.append(bar, btn);
+  /* a altura da página é lida quando muda, não a cada quadro da rolagem */
+  var max = 0;
+  function measure() { max = document.documentElement.scrollHeight - innerHeight; update(); }
   function update() {
-    var max = document.documentElement.scrollHeight - innerHeight;
     bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
     btn.hidden = scrollY < 400;
   }
@@ -24,7 +26,7 @@
     queued = true;
     requestAnimationFrame(function () { queued = false; update(); });
   }, { passive: true });
-  addEventListener('resize', update);
-  document.addEventListener('lks:view', update);
-  update();
+  addEventListener('resize', measure);
+  document.addEventListener('lks:view', function () { requestAnimationFrame(measure); });
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(document.body); else measure();
 })();

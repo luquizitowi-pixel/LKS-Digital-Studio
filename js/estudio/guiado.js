@@ -1,0 +1,290 @@
+/* Modo guiado de "Criar meu site": entende pedidos comuns por regras prontas, neste aparelho, enquanto a IA não está ligada.
+   Não é inteligência artificial, e a tela diz isso. O que ele não entende, ele avisa em vez de fingir que fez. */
+(function () {
+  'use strict';
+  var LKS = window.LKS, P = LKS.projeto, R = LKS.regras;
+  if (!P || !R) return;
+
+  function plain(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function has(t, words) { return new RegExp('(?:^|[^a-z0-9])(?:' + words + ')').test(t); }
+  function first(list, t) { for (var i = 0; i < list.length; i++) if (has(t, list[i][1])) return list[i][0]; return ''; }
+
+  /* ---------- O que dá para reconhecer no texto ---------- */
+  var TRADES = [
+    ['pizzaria', 'pizza'], ['confeitaria', 'confeit|bolos?\\b|doces?\\b|brigadeir|docer|sorvet'], ['padaria', 'padaria|panific'], ['cafeteria', 'cafeteria|cafe\\b(?! da manha)'],
+    ['restaurante', 'restaurant|hamburg|lanchon|churrasc|sushi|bar\\b|marmit|food ?truck|comida|acai'],
+    ['barbearia', 'barbear|barbeir'], ['beleza', 'sala[o] de beleza|salao|beleza|cabelei|manicur|unhas?\\b|estetic|maqui|sobrancelh|cilios|spa\\b'],
+    ['academia', 'academia|crossfit|personal\\b|pilates|fitness|muscula'], ['dentista', 'dentist|odonto'], ['clinica', 'clinica|consultorio|medic[oa]|psicolog|fisioter|nutri|terapeut|farmac|laborator'],
+    ['pet', 'pets?\\b|pet ?shop|veterin|banho e tosa'], ['advocacia', 'advoca|advoga|jurid'], ['contabilidade', 'contab|contador'], ['imobiliaria', 'imobili|corretor|imove'],
+    ['obras', 'constru(?:cao|tora)|reformas?\\b|engenh|arquitet|pedreir|pintor|eletricist|encanador|marcen|moveis planej'], ['oficina', 'oficina|mecanic|auto ?center|carros?\\b|motos?\\b|lava ?(?:rapido|jato)|borrachar'],
+    ['turismo', 'turis|viagens?\\b|hotel|pousada|passeios?\\b'], ['portfolio', 'portfolio|fotograf[oa]|designer|artista|tatua|ilustrad|music[oa]\\b|banda\\b'],
+    ['eventos', 'festas?\\b|eventos?\\b|casament|buffet|cerimonial|decorac'], ['escola', 'escola|cursos?\\b|aulas\\b|professor|creche|faculdade|idiomas'],
+    ['roupas', 'roupas?\\b|moda\\b|boutique|brecho|calcad|sapat|tenis\\b|joia'], ['tecnologia', 'tecnologia|software|sistemas?\\b|aplicativo|informatica|startup|assistencia tecnica'],
+    ['vendas', 'landing|pagina de vendas?|infoproduto|lancamento'], ['pessoal', '(?:site|pagina|blog) pessoal|curriculo|blog\\b|sobre mim'],
+    ['loja', 'loja|catalogo|e-?commerce|vendo\\b|vendemos|produtos'], ['empresa', 'empresa|servicos|consultor|institucional|autonom|escritorio']
+  ];
+  /* o formato pedido muda as seções, mesmo quando já se sabe o ramo */
+  var SHAPES = [['vendas', 'landing|pagina de vendas?'], ['portfolio', 'portfolio'], ['loja', 'loja virtual|e-?commerce|catalogo']];
+  var STYLE_WORDS = [['futurista', 'futurist|cyber|neon\\b|high.?tech|tecnologico'], ['revista', 'revista|editorial|jornal'], ['minimalista', 'minimalis|\\bclean\\b|limpo\\b|simples e'], ['colorido', 'colorid|vibrant|divertid|alegre']];
+  var MOOD_WORDS = [['marcante', 'marcante|escuro|dark\\b|fundo preto|impact|ousad'], ['elegante', 'elegan|luxo|luxuos|sofistic|chique|classic|delicad|premium'], ['acolhedor', 'acolhed|aconcheg|familiar|simpatic|rustic|artesan'], ['moderno', 'modern|profission|seri[oa]\\b|corporat']];
+  /* cor pedida -> [paleta clara, paleta escura] */
+  var COLORS = [
+    ['preto e dourado', 'preto (?:e|com) dourad|dourado (?:e|com) preto', 'champagne com dourado', 'preto com dourado'], ['preto e branco', 'preto (?:e|com) branco|branco (?:e|com) preto', 'preto e branco', 'prata com preto'],
+    ['azul-marinho', 'azul[ -](?:marinho|escuro)', 'azul-marinho com dourado', 'oceano profundo'], ['azul-claro', 'azul[ -](?:claro|celeste|bebe)', 'céu com girassol', 'noite com prata'], ['turquesa', 'turquesa|ciano', 'turquesa com coral', 'neon ciano e magenta'], ['azul', 'azul|azuis', 'azul royal com branco', 'azul elétrico com preto'],
+    ['verde-escuro', 'verde[ -](?:escuro|musgo)', 'verde-musgo com bege', 'verde-esmeralda com dourado'], ['verde', 'verdes?\\b', 'jade com pérola', 'ônix com esmeralda'], ['vinho', 'vinho\\b|bordo', 'vinho com dourado', 'vermelho intenso com preto'], ['vermelho', 'vermelh', 'vermelho com creme', 'vermelho intenso com preto'],
+    ['rosa', 'rosa\\b|pink', 'cereja com rosa-claro', 'rosa-choque com azul-noite'], ['lilás', 'lilas|lavanda', 'lavanda com branco', 'roxo violeta com preto'], ['roxo', 'rox[oa]|violeta', 'ametista com ouro', 'roxo violeta com preto'], ['laranja', 'laranja', 'laranja queimado com creme', 'laranja vibrante com grafite'],
+    ['amarelo', 'amarel', 'mostarda com azul-noite', 'amarelo-sol com preto'], ['dourado', 'dourad', 'champagne com dourado', 'preto com dourado'], ['marrom', 'marrom|marrons|terros', 'café com creme', 'cobre com carvão'], ['bege', 'bege|creme\\b|nude', 'areia com mar', 'cobre com carvão'], ['cinza', 'cinza|prata', 'branco com cinza metálico', 'prata com preto']
+  ];
+  var PIECES = [
+    ['store', 'loja virtual|sacola|carrinho'], ['testimonials', 'depoiment|avaliac'], ['prices', 'tabela de precos|precos\\b|planos\\b|valores\\b'], ['team', 'equipe|time\\b|profissionais\\b'], ['video', 'videos?\\b'], ['form', 'formulario'], ['place', 'mapa|endereco|localizacao|como chegar|onde estamos'],
+    ['faq', 'duvidas|perguntas frequentes|faq\\b'], ['steps', 'como funciona|passo a passo|etapas'], ['gallery', 'galeria|fotos dos? trabalhos?|fotos do espaco'], ['catalog', 'catalogo|produtos|cardapio|colecao'], ['features', 'servicos|especialidades|modalidades|areas de atuacao'], ['about', 'sobre\\b|nossa historia|quem somos'], ['contact', 'contatos?\\b']
+  ];
+  function color(t, dark) {
+    for (var i = 0; i < COLORS.length; i++) if (has(t, COLORS[i][1])) return { label: COLORS[i][0], palette: P.PALETTES.find(function (p) { return p[0] === COLORS[i][dark ? 3 : 2]; }) };
+    return null;
+  }
+  function pieces(t) { return PIECES.filter(function (x) { return has(t, x[1]); }).map(function (x) { return x[0]; }); }
+  var QUOTED = /["“']([^"”']{2,60})["”']/;
+  function name(text) {
+    var m = /(?:se chama|chamad[ao]|(?:o )?nome (?:do (?:neg[óo]cio|site) |da (?:loja|empresa|marca|cl[íi]nica) )?(?:é|e|ser[áa]|:)|com o nome(?: de)?)\s*:?\s*(.{2,80})/i.exec(text);
+    if (!m) return '';
+    var q = QUOTED.exec(m[1]);
+    if (q && q.index < 2) return q[1].trim();
+    return m[1].split(/[.,;:\n!?]|\s(?:em|com|e (?:quero|preciso|vend|faz|fic)|que|no|na|para|fica)\s/i)[0].trim().slice(0, 60);
+  }
+  /* "vendo pão, bolo e café" ou "serviços: corte, barba" viram a lista de itens */
+  function items(text) {
+    var m = /(?:vend(?:o|emos)|trabalh(?:o|amos) com|fa(?:ç|c)(?:o|emos)|fazemos|ofere(?:ç|c)(?:o|emos)|(?:produtos|servi[çc]os|card[áa]pio|itens)\s*(?:s[ãa]o|como|:))\s*:?\s*([^.\n!?]+)/i.exec(text);
+    if (!m) return [];
+    var list = m[1].split(/\s*[,;]\s*|\s+e\s+/i).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1 && x.length <= 40; });
+    return list.length > 1 ? list.slice(0, 6).map(function (x) { return x[0].toUpperCase() + x.slice(1); }) : [];
+  }
+  function contact(text) {
+    var g = LKS.loja.guess(text), raw = {}, insta = /(?:instagram|insta)\D{0,12}@?([\w.]{3,30})|(?:^|\s)@([\w.]{3,30})/i.exec(text), street = /((?:rua|r\.|avenida|av\.?|alameda|pra[çc]a|travessa|rodovia)\s[^\n.;]{3,90})/i.exec(text);
+    if (g.phone) raw[/fixo/i.test(text) ? 'phone' : 'whatsapp'] = g.phone;
+    if (g.email) raw.email = g.email;
+    if (insta) raw.instagram = insta[1] || insta[2];
+    if (street) raw.address = street[1].trim();
+    return P.cleanContact(raw);
+  }
+  /* tudo o que o texto conta, sem mudar nada ainda */
+  function read(text) {
+    var called = name(text), t = plain(called ? text.replace(called, ' ') : text);
+    var style = first(STYLE_WORDS, t), mood = first(MOOD_WORDS, t), dark = has(t, 'fundo (?:preto|escuro)|escuro|dark\\b') || style === 'futurista';
+    return { t: t, name: called, type: first(TRADES, t), shape: first(SHAPES, t), style: style, mood: mood, dark: dark, color: color(t, dark), pieces: pieces(t), items: items(text), contact: contact(text) };
+  }
+
+  /* ---------- Conversa antes do site existir ---------- */
+  function state(c) {
+    if (!c.guide) c.guide = { name: '', type: '', other: '', shape: '', mood: '', style: '', color: '', dark: false, pieces: [], items: [], contact: {}, asked: {}, waiting: '', used: [] };
+    return c.guide;
+  }
+  var SKIP = /^(?:pular|n[aã]o sei|ainda n[aã]o tenho|tanto faz|pode escolher|escolha por mim|sem prefer)/i;
+  function chips(list) { return list.map(function (x) { return typeof x === 'string' ? { label: x, text: x } : x; }); }
+  function learn(g, text) {
+    var x = read(text);
+    if (g.waiting === 'name' && !SKIP.test(text) && !x.name && text.length <= 60 && !/\n|\?/.test(text)) x.name = text.replace(/^(?:é|o nome é|chama|se chama)\s+/i, '').replace(/[."“”]+$/g, '').trim();
+    if (g.waiting === 'type' && !x.type && text.length <= 60 && !SKIP.test(text)) { x.type = 'outro'; g.other = text.trim(); }
+    if (x.name) g.name = x.name[0].toUpperCase() + x.name.slice(1);
+    if (x.type && (g.waiting !== 'name' || !g.type) && (!g.type || g.type === 'outro' || g.waiting === 'type')) { g.type = x.type; if (x.type !== 'outro') g.other = ''; }
+    if (g.waiting !== 'name' || x.pieces.length > 1) g.pieces = g.pieces.concat(x.pieces.filter(function (k) { return g.pieces.indexOf(k) < 0; }));
+    ['shape', 'mood', 'style'].forEach(function (k) { if (x[k]) g[k] = x[k]; });
+    if (x.dark) g.dark = true;
+    if (x.color) g.color = x.color.label;
+    if (x.items.length) g.items = x.items;
+    Object.assign(g.contact, x.contact);
+    return x;
+  }
+  function wait(g, key, text, options) { g.waiting = key; g.asked[key] = true; return { say: text, chips: chips(options) }; }
+  var MONEY = 'quanto custa|preco d[oe]|valor d[oe]|quanto (?:fica|pago|e\\b)|gratis|mensalidade';
+  function start(c, text) {
+    var g = state(c), t = plain(text);
+    if (has(t, MONEY) && !read(text).type) return { say: 'Criar, mudar e ver a prévia não custa nada. O valor para colocar no ar aparece na tela “Publicar no ar”, antes de qualquer pagamento.\n\nQue tipo de site você quer?', chips: chips(['Restaurante', 'Loja', 'Portfólio']) };
+    learn(g, text);
+    if (!g.type) return wait(g, 'type', 'Vamos criar o seu site. Que tipo de site é? Toque em uma opção ou escreva com as suas palavras.', ['Restaurante', 'Loja', 'Salão de beleza', 'Academia', 'Clínica', 'Escola', 'Imobiliária', 'Portfólio', 'Página de vendas', 'Página pessoal', 'Empresa de serviços']);
+    if (!g.name && !g.asked.name) return wait(g, 'name', 'Entendi: **' + R.kind(g).toLowerCase() + '**. Como o site vai se chamar?', ['Ainda não tenho nome']);
+    if (!g.mood && !g.style && !c.look && !g.asked.mood) return wait(g, 'mood', 'Que visual combina com ' + (g.name ? '**' + g.name + '**' : 'o seu site') + '? Se quiser, diga também uma cor.', ['Minimalista', 'Elegante', 'Moderno', 'Futurista', 'De revista', 'Acolhedor', 'Colorido', 'Escuro e marcante', 'Pode escolher por mim']);
+    return make(c);
+  }
+
+  function modelFor(g, look) {
+    if (look && P.MODELS.some(function (m) { return m.key === look; })) return look;
+    var list = R.ranking(g), fresh = list.find(function (m) { return g.used.indexOf(m.key) < 0; }) || list[0];
+    return fresh.key;
+  }
+  /* cores, acabamento do estilo e modelo; os textos, fotos e contatos não mudam */
+  function dress(p, g, key) {
+    P.applyLook(p, key, false);
+    if (g.style) { var extra = Object.assign({}, R.STYLES[g.style][2]); Object.assign(p.design, extra); }
+    var c = g.color && COLORS.find(function (x) { return x[0] === g.color; });
+    if (c) P.applyPalette(p, P.asPalette(P.PALETTES.find(function (x) { return x[0] === c[g.dark ? 3 : 2]; })));
+    else if (g.dark && P.luminance(p.design.colors.background) > 0.18) P.applyPalette(p, P.asPalette(P.PALETTES.find(function (x) { return x[0] === 'prata com preto'; })));
+    if (g.used.indexOf(key) < 0) g.used.push(key);
+    if (g.used.length > 40) g.used.shift();
+  }
+  function insert(p, type, page) {
+    var s = R.PARTS[type] ? P.cleanSection(R.example(type, { type: '' }), 1) : P.newSection(type), at = p.sections.findIndex(function (x) { return x.type === 'cta' || x.type === 'contact'; });
+    s.page = page || 0;
+    s.tone = p.sections.length % 2 ? 'surface' : 'base';
+    p.sections.splice(at < 0 || type === 'contact' ? p.sections.length : at, 0, s);
+    return s;
+  }
+  function label(type) { return R.PARTS[type] || (P.SECTIONS[type] || [type])[0]; }
+  function look(g, key) {
+    var m = P.MODELS.find(function (x) { return x.key === key; }) || {};
+    return 'modelo ' + m.name + (g.style ? ', visual ' + R.STYLES[g.style][0] : g.mood ? ', visual ' + R.MOODS[g.mood][0].toLowerCase() : '') + (g.color ? ', em ' + g.color : g.dark ? ', com fundo escuro' : '');
+  }
+  function team(c, key) {
+    var g = state(c), p = c.project;
+    return { web: [R.kind(g), g.name && 'nome: ' + g.name, g.items.length && 'oferece: ' + g.items.join(', ')].filter(Boolean).join('; '), criativa: look(g, key || (p && p.design.model)), construtora: '' };
+  }
+  function make(c) {
+    var g = state(c), key = modelFor(g, c.look);
+    g.waiting = '';
+    var base = g.shape && R.TYPES[g.shape][4] || R.TYPES[g.type][4], parts = base ? base.split(' ') : R.FIRST.slice(), extra = [];
+    g.pieces.forEach(function (k) { if (R.PARTS[k]) { if (parts.indexOf(k) < 0) parts.push(k); } else extra.push(k); });
+    if (extra.indexOf('store') >= 0) parts = parts.filter(function (k) { return k !== 'catalog'; });
+    if (!g.contact.address) parts = parts.filter(function (k) { return k !== 'place'; });
+    if (Object.keys(g.contact).length && extra.indexOf('contact') < 0) extra.push('contact');
+    var p = R.build({ name: g.name || 'Seu negócio', type: g.type, other: g.other, parts: parts, items: g.items, contact: g.contact }, key);
+    /* sem endereço de verdade, nada de endereço de exemplo no site */
+    p.contact = P.cleanContact(g.contact);
+    extra.forEach(function (k) { insert(p, k); });
+    dress(p, g, key);
+    p = P.clean(p);
+    g.key = key;
+    var sheet = team(c, key);
+    sheet.construtora = p.sections.length + ' seções: ' + p.sections.map(function (s) { return s.type === 'hero' ? 'abertura' : label(s.type).toLowerCase(); }).join(', ');
+    var tool = has(plain(c.msgs.map(function (m) { return m.mine ? m.text : ''; }).join(' ')), 'sistemas? de|paine(?:l|is)|aplicativo|area de login') ? '\n\nSistemas e painéis com login próprio ainda não são montados aqui: este é o site que apresenta o seu serviço.' : '';
+    return { team: sheet, project: p, say: 'O rascunho do seu site está pronto, aqui embaixo.\n\n**Web:** ' + sheet.web + '.\n**Criativa:** ' + sheet.criativa + '.\n**Construtora:** ' + sheet.construtora + '.\n\nOs textos e as fotos são exemplos: troque pelos seus em “Personalizar”, ou peça mudanças por aqui.' + tool, chips: EDITS() };
+  }
+  function EDITS() { return chips(['Mudar completamente o visual', 'Deixar mais moderno', 'Trocar para azul', 'Adicionar página de produtos', 'Adicionar depoimentos']); }
+
+  /* ---------- Mudanças no site pronto ---------- */
+  var REMOVE = '(?:tir[ae]|remov|apag|exclu|delet|sem\\b|esconde)', ADD = '(?:adicion|coloc|colo[qc]u|inclu|acrescent|cri[ae]|ponh|bot[ae]\\b|quero|faltou|insir)';
+  function edit(c, text, files) {
+    var g = state(c), x = read(text), t = x.t, done = [], redress = false;
+    if (has(t, 'desfa[zc]|volt[ae]r? (?:como|para a versao|a versao)|volta atras')) return { undo: true, say: 'Desfiz a última mudança.', chips: EDITS() };
+    var next = P.copy(c.project), renamed = /(?:troc|mud|alter|coloc|nome|cham)/.test(t) && (x.name || (/nome/.test(t) && (QUOTED.exec(text) || [])[1]) || (/nome\s+(?:do site |da loja |da empresa )?(?:para|pra|por)\s+(.{2,60}?)[.!]?$/i.exec(text) || [])[1]);
+    if (renamed) { next.title = renamed.trim(); g.name = next.title; done.push('troquei o nome para ' + next.title); }
+    var headline = /(?:t[ií]tulo|frase|manchete|chamada)[^"“]*["“]([^"”]{2,160})["”]/i.exec(text), hero = next.sections.find(function (s) { return s.type === 'hero'; });
+    if (headline && hero) { hero.heading = headline[1]; done.push('mudei o título da abertura'); }
+
+    /* visual: recomeçar, estilo, sensação ou cor */
+    var anew = has(t, 'completamente|do zero|outro (?:visual|modelo|layout|design|estilo)|nao gostei|refa[zc]') || /(?:mud|troc|renov)\w* (?:o |de |todo o )?(?:visual|layout|design|modelo|estilo)\b/.test(t);
+    if (x.style || x.mood || anew) {
+      if (x.style || x.mood) { g.style = x.style; g.mood = x.mood; }
+      else if (anew) { g.style = ''; if (!x.color) g.color = ''; g.dark = false; }
+      redress = true;
+    }
+    if (x.dark && !x.style) g.dark = true;
+    if (has(t, 'fundo (?:claro|branco)|mais claro')) { g.dark = false; if (P.luminance(next.design.colors.background) < 0.18) redress = redress || !x.color; }
+    if (x.color) g.color = x.color.label;
+    if (redress) {
+      var key = modelFor(g);
+      dress(next, g, key); g.key = key;
+      done.push('troquei o visual: ' + look(g, key));
+    } else if (x.color || (x.dark && has(t, 'fundo|escur'))) {
+      var pal = x.color ? color(t, g.dark).palette : P.PALETTES.find(function (q) { return q[0] === 'prata com preto'; });
+      P.applyPalette(next, P.asPalette(pal));
+      done.push('mudei as cores para ' + (x.color ? x.color.label : 'fundo escuro'));
+    }
+    if (has(t, 'anima|movimento')) {
+      var off = has(t, REMOVE + '|menos'), motions = ['zoom', 'slide', 'rise'];
+      next.design.motion = off ? 'still' : motions[(motions.indexOf(next.design.motion) + 1) % motions.length];
+      done.push(off ? 'tirei as animações' : 'mudei as animações para “' + P.GROUPS.motion[1][next.design.motion].toLowerCase() + '”');
+    }
+    if (/letras?|texto|fonte/.test(t) && has(t, 'maior|grande|aument')) { next.design.size = 'large'; done.push('aumentei os títulos'); }
+    else if (/letras?|texto|fonte/.test(t) && has(t, 'menor|pequen|diminu')) { next.design.size = 'small'; done.push('diminuí os títulos'); }
+    if (/bot(?:ao|oes)/.test(t) && has(t, 'redond|arredond')) { next.design.buttons = 'pill'; done.push('arredondei os botões'); }
+    if (has(t, 'mais espaco|respir')) { next.design.space = 'airy'; done.push('dei mais espaço entre as partes'); }
+
+    /* contatos e lista de itens escritos pela pessoa */
+    if (Object.keys(x.contact).length) { Object.assign(next.contact, x.contact); if (!next.sections.some(function (s) { return s.type === 'contact'; })) insert(next, 'contact'); done.push('coloquei os seus contatos'); }
+    if (x.items.length) {
+      var target = next.sections.find(function (s) { return s.type === (has(t, 'servic') ? 'features' : 'catalog'); }) || next.sections.find(function (s) { return s.items.length; });
+      if (target) { P.reorderItems(target, x.items.map(function (n) { return target.items.indexOf(n); })); target.items = x.items.slice(0, P.MAX.items); target.details = x.items.map(function (n, i) { return target.details[i] || ''; }); g.items = x.items; done.push('atualizei a lista de “' + target.heading + '”'); }
+    }
+
+    /* seções e páginas, uma parte da frase de cada vez */
+    t.split(/[.;,\n]|\se\s(?=(?:tir|remov|apag|exclu|adicion|coloc|inclu|cri|ponh)\w*)/).forEach(function (part) {
+      var kinds = pieces(part), page = /pagina/.test(part);
+      if (has(part, REMOVE)) {
+        if (page && next.pages.length) { var n = next.pages.findIndex(function (q, i) { return i && part.indexOf(plain(q)) >= 0; }); if (n > 0) { done.push('tirei a página ' + next.pages[n]); P.removePage(next, n); return; } }
+        kinds.forEach(function (k) {
+          var before = next.sections.length;
+          next.sections = next.sections.filter(function (s) { return s.type !== k; });
+          if (next.sections.length < before) done.push('tirei a seção ' + label(k).toLowerCase());
+        });
+        return;
+      }
+      if (!page && !has(part, ADD)) return;
+      if (page && !kinds.length && has(part, ADD)) kinds = ['about'];
+      kinds.forEach(function (k) {
+        if (x.items.length && !page && next.sections.some(function (s) { return s.type === k; })) return;
+        if (Object.keys(x.contact).length && (k === 'contact' || k === 'place') && !page) return;
+        if (page) {
+          if (next.pages.length >= P.MAX.pages) { done.push('não incluí mais páginas: o limite é ' + P.MAX.pages); return; }
+          if (!next.pages.length) { next.pages = ['Início']; next.sections.forEach(function (s) { s.page = 0; }); }
+          var title = { catalog: 'Produtos', features: 'Serviços', about: 'Sobre', gallery: 'Galeria', contact: 'Contato', faq: 'Dúvidas', prices: 'Preços', store: 'Loja', team: 'Equipe' }[k] || label(k);
+          if (next.pages.indexOf(title) >= 0) { done.push('a página ' + title + ' já existe'); return; }
+          next.pages.push(title);
+          var old = next.sections.find(function (s) { return s.type === k && k !== 'contact'; });
+          if (old && next.sections.filter(function (s) { return s.page === 0; }).length > 2) old.page = next.pages.length - 1; else insert(next, k, next.pages.length - 1);
+          done.push('criei a página ' + title);
+        } else if (next.sections.length >= P.MAX.sections) done.push('não incluí mais seções: o limite é ' + P.MAX.sections);
+        else if (next.sections.some(function (s) { return s.type === k; }) && ['catalog', 'gallery', 'features'].indexOf(k) < 0) done.push('a seção ' + label(k).toLowerCase() + ' já está no site');
+        else { insert(next, k); done.push('incluí a seção ' + label(k).toLowerCase() + (k === 'testimonials' ? ' (escreva nela só depoimentos de verdade)' : '')); }
+      });
+    });
+
+    var pictures = photos(next, text, files);
+    if (pictures) done.push(pictures);
+    if (!done.length) {
+      if (has(t, MONEY)) return { say: 'Criar e mudar não custa nada. O valor para colocar no ar aparece em “Publicar no ar”, antes de qualquer pagamento.', chips: EDITS() };
+      return { say: 'Esse pedido precisa da inteligência artificial, que ainda não está ligada no site. O seu projeto não mudou.\n\nNo modo guiado eu consigo trocar o visual, as cores e o nome, incluir ou tirar seções e páginas, e colocar contatos, listas de produtos e fotos. Textos e detalhes você muda em “Personalizar”.', chips: EDITS() };
+    }
+    next = P.clean(next);
+    var sheet = team(c, g.key);
+    sheet.construtora = done.join('; ');
+    return { team: sheet, change: next, label: text, say: 'Pronto: ' + done.join('; ') + '.', chips: EDITS() };
+  }
+  /* fotos anexadas entram no site: logotipo, abertura e depois os espaços do catálogo e da galeria */
+  function photos(p, text, files) {
+    var list = (files || []).filter(function (f) { return f.src; }), t = plain(text || '');
+    if (!list.length) return '';
+    if (has(t, 'logo')) { p.logo = list[0].src; return 'coloquei o seu logotipo'; }
+    var n = 0, hero = p.sections.find(function (s) { return s.type === 'hero'; });
+    list.forEach(function (f) {
+      if (hero && (!hero.img || has(t, 'capa|abertura|principal|fundo')) && !hero.lksNew) { hero.img = f.src; hero.lksNew = true; n++; return; }
+      p.sections.some(function (s) {
+        if (s.type !== 'catalog' && s.type !== 'gallery') return false;
+        for (var i = 0; i < s.items.length; i++) if (!s.imgs[i]) { s.imgs[i] = f.src; n++; return true; }
+        return false;
+      });
+    });
+    if (hero) delete hero.lksNew;
+    return n ? 'coloquei ' + (n === 1 ? 'a sua foto' : 'as suas ' + n + ' fotos') + ' no site' : '';
+  }
+
+  /** Responde uma mensagem. { say, chips, team?, project? (site novo), change? (site mudado), undo? } */
+  function answer(c, text, files) {
+    var words = (text || '') + (files || []).map(function (f) { return f.kind === 'text' && f.data ? '\n' + f.data : ''; }).join('');
+    var out = c.project ? edit(c, words, files) : start(c, words);
+    if (out.project) photos(out.project, words, c.msgs.reduce(function (all, m) { return all.concat(m.files || []); }, []));
+    if ((files || []).some(function (f) { return f.kind === 'pdf'; })) out.say += '\n\nO PDF ficou guardado na conversa, mas só a inteligência artificial consegue ler o que está nele.';
+    return out;
+  }
+
+  LKS.guiado = {
+    answer: answer,
+    read: read,
+    /* rascunho montado em "IAs da LKS" */
+    fromDraft: function (s, key) {
+      var p = R.build({ name: s.name, type: s.type, other: s.other, parts: s.parts.filter(function (k) { return k !== 'place'; }), contact: {} }, key);
+      var guide = { name: s.name, type: s.type, other: s.other, shape: '', mood: s.mood, style: '', color: '', dark: false, pieces: [], items: [], contact: {}, asked: { name: true, mood: true }, waiting: '', used: [key], key: key };
+      LKS.estudio.open([{ title: p.title, project: p, siteAt: 2, version: 1, guide: guide, chips: EDITS(), team: { web: R.kind(guide) + '; nome: ' + s.name, criativa: look(guide, key), construtora: p.sections.length + ' seções' },
+        msgs: [{ mine: true, text: 'Continuar o rascunho de ' + s.name + '.' }, { mine: false, text: 'O rascunho que você montou com a equipe está aqui embaixo. Diga o que quer mudar, ou toque em “Personalizar” para colocar os seus textos, fotos e contatos.' }] }]);
+    }
+  };
+})();

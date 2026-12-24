@@ -36,7 +36,9 @@
 
 /* Estúdio */
 .principles>.cn-card>.cn-art{max-width:260px;margin:0 0 14px -14px}
-.facts>div:first-child dt::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;border-radius:50%;background:var(--kffffff)}
+.facts>div:first-child dt{position:relative}
+.facts>div:first-child dt::after{position:absolute;left:0;top:calc(.5lh - 4px);opacity:0}
+.facts>div:first-child dt::before,.facts>div:first-child dt::after{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;border-radius:50%;background:var(--kffffff)}
 
 /* IAs */
 .assistant-card{position:relative;overflow:hidden;border-radius:16px}
@@ -63,15 +65,16 @@
 .acc-id,.acc-stat{position:relative;overflow:hidden;border-radius:16px}
 .acc-tabs button,.acc-tabs .cn-glide{border-radius:12px}
 .acc-figure,.acc-empty,.acc-switch,.acc-auth,.acc-draft{border-radius:16px}
-.acc-avatar{position:relative;background:conic-gradient(from var(--turn,0deg),var(--kffffff),var(--k5d636b) 30%,var(--ke8ecf0) 50%,var(--k4c5259) 78%,var(--kffffff))}
+.acc-avatar{position:relative;isolation:isolate;background:none}
+.acc-avatar::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:50%;background:conic-gradient(var(--kffffff),var(--k5d636b) 30%,var(--ke8ecf0) 50%,var(--k4c5259) 78%,var(--kffffff))}
 .acc-stat .acc-ic{transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
 @media (hover:hover){.acc-stat:hover .acc-ic{transform:translateY(-3px) scale(1.12)}}
 
 /* Criar site */
 .cn-halo{position:relative;display:grid;place-items:center;width:168px;height:168px;margin:0 auto 10px}
 .st-hello .cn-halo img{margin:0}
-.cn-halo i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from var(--turn,0deg),transparent 40%,var(--kdfe4ea) 92%,transparent);-webkit-mask:radial-gradient(closest-side,transparent 98%,#000 99%);mask:radial-gradient(closest-side,transparent 98%,#000 99%)}
-.cn-halo i+i{inset:16px;opacity:.5;transform:scaleX(-1)}
+.cn-halo i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 40%,var(--kdfe4ea) 92%,transparent);-webkit-mask:radial-gradient(closest-side,transparent 98%,#000 99%);mask:radial-gradient(closest-side,transparent 98%,#000 99%)}
+.cn-halo i+i{inset:16px;opacity:.5;animation-direction:reverse!important}
 .st-composer{position:relative}
 .st-composer::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;background:conic-gradient(from var(--turn,0deg),rgba(var(--hi),.1),var(--kffffff) 18%,rgba(var(--hi),.1) 36%,var(--kc6ccd4) 62%,rgba(var(--hi),.1));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);transition:opacity .4s}
 .st-composer:focus-within::before{opacity:1}
@@ -83,6 +86,7 @@
 
 @property --turn{syntax:"<angle>";inherits:true;initial-value:0deg}
 @keyframes cn-turn{to{--turn:360deg}}
+@keyframes cn-wheel{to{transform:rotate(360deg)}}
 @keyframes cn-next{from{opacity:0;transform:translateX(34px)}}
 @keyframes cn-back{from{opacity:0;transform:translateX(-34px)}}
 @keyframes cn-up{from{opacity:0;transform:translateY(18px)}}
@@ -105,14 +109,14 @@
 @keyframes cn-wide{0%,20%{transform:scaleX(.24);opacity:0}55%,85%{transform:none;opacity:1}to{transform:scaleX(.24);opacity:0}}
 @keyframes cn-fit{0%,25%{transform:none}55%,85%{transform:scaleX(4.6)}to{transform:none}}
 @keyframes cn-float{0%,to{transform:none}50%{transform:translateY(-6px)}}
-@keyframes cn-ping{to{box-shadow:0 0 0 16px rgba(var(--hi),0)}}
+@keyframes cn-ping{from{opacity:.6;transform:none}to{opacity:0;transform:scale(5)}}
 @keyframes cn-tilt{0%,to{transform:rotateX(8deg) rotateY(-14deg)}50%{transform:rotateX(-4deg) rotateY(14deg) translateY(-6px)}}
 @keyframes cn-shine{0%,60%{background-position:180% 0}to{background-position:-80% 0}}
 @media (prefers-reduced-motion:no-preference){
 html:not(.reduce-motion)[data-way="next"] .view.is-active:not(#view-builder,#view-inicio)>.page{animation:cn-next .55s cubic-bezier(.2,.75,.2,1)}
 html:not(.reduce-motion)[data-way="back"] .view.is-active:not(#view-builder,#view-inicio)>.page{animation:cn-back .55s cubic-bezier(.2,.75,.2,1)}
 /* parado fora da tela */
-html:not(.reduce-motion) .cn-art:not(.cn-on) *{animation-play-state:paused!important}
+html:not(.reduce-motion) :is(.cn-art:not(.cn-on),.cn-rest) *{animation-play-state:paused!important}
 html:not(.reduce-motion) .cn-site .roll{animation:cn-roll 8s cubic-bezier(.5,0,.2,1) infinite}
 html:not(.reduce-motion) .cn-site .cursor{animation:cn-cursor 8s cubic-bezier(.4,0,.2,1) infinite}
 html:not(.reduce-motion) .cn-page .flow{animation:cn-dash 1.6s linear infinite}
@@ -145,19 +149,19 @@ html:not(.reduce-motion) .sp-art.cn-on .w-swatches b{animation:cn-hop 3s ease in
 html:not(.reduce-motion) .sp-art.cn-on .w-hero,html:not(.reduce-motion) .sp-art.cn-on .w-mark{background:linear-gradient(105deg,transparent 40%,var(--kffffff) 50%,transparent 60%) 180% 0/220% 100% no-repeat,var(--silver)!important;animation:cn-shine 4s ease infinite}
 html:not(.reduce-motion) .solution-panel:not([hidden]) .sp-copy li{animation:cn-up .5s cubic-bezier(.2,.7,.2,1) backwards}
 .solution-panel .sp-copy li:nth-child(2){animation-delay:.08s!important}.solution-panel .sp-copy li:nth-child(3){animation-delay:.16s!important}
-html:not(.reduce-motion) .facts>div:first-child dt::before{box-shadow:0 0 0 0 rgba(var(--hi),.6);animation:cn-ping 2.2s ease-out infinite}
+html:not(.reduce-motion) .facts>div:first-child dt::after{animation:cn-ping 2.2s ease-out infinite}
 html:not(.reduce-motion) .chat-log>.msg-user{animation:cn-next .4s cubic-bezier(.2,.8,.2,1)}
 html:not(.reduce-motion) .chat-log>:is(.msg-ai,.chat-empty){animation:cn-up .45s cubic-bezier(.2,.8,.2,1)}
 html:not(.reduce-motion) .chat-suggestions>button{animation:cn-up .45s cubic-bezier(.2,.8,.2,1) backwards}
 .chat-suggestions>:nth-child(2){animation-delay:.07s!important}.chat-suggestions>:nth-child(3){animation-delay:.14s!important}.chat-suggestions>:nth-child(4){animation-delay:.21s!important}
 html:not(.reduce-motion) .contact-form .field{animation:cn-up .6s cubic-bezier(.2,.7,.2,1) backwards}
 .contact-form .field:nth-of-type(3){animation-delay:.08s!important}.contact-form .field:nth-of-type(4){animation-delay:.16s!important}.contact-form .field:nth-of-type(5){animation-delay:.24s!important}
-html:not(.reduce-motion) .acc-id.cn-on .acc-avatar{animation:cn-turn 6s linear infinite}
+html:not(.reduce-motion) .acc-id.cn-on .acc-avatar::before{animation:cn-wheel 6s linear infinite}
 html:not(.reduce-motion) .acc-panel:not([hidden]) :is(.acc-stat,.acc-sec>li,.pl-card){animation:cn-up .5s cubic-bezier(.2,.7,.2,1) backwards}
 .acc-stat:nth-child(2),.acc-sec>li:nth-child(2){animation-delay:.07s!important}.acc-stat:nth-child(3),.acc-sec>li:nth-child(3){animation-delay:.14s!important}.acc-stat:nth-child(4),.acc-sec>li:nth-child(4){animation-delay:.21s!important}
-html:not(.reduce-motion) .st-hello.cn-on .cn-halo i{animation:cn-turn 7s linear infinite}
+html:not(.reduce-motion) .st-hello.cn-on .cn-halo i{animation:cn-wheel 7s linear infinite}
 html:not(.reduce-motion) .st-hello .cn-halo img{animation:cn-float 6s ease-in-out infinite}
-html:not(.reduce-motion) .st-composer:focus-within::before{animation:cn-turn 5s linear infinite}
+html:not(.reduce-motion) .st-composer:focus-within::before{animation:cn-turn 2.6s ease-out 2}
 html:not(.reduce-motion) #view-builder.is-active .st-hello>*{animation:cn-up .7s cubic-bezier(.2,.7,.2,1) backwards}
 #view-builder .st-hello>:nth-child(2){animation-delay:.12s!important}#view-builder .st-hello>:nth-child(3){animation-delay:.2s!important}
 html:not(.reduce-motion) #view-builder.is-active .lks-ideas>button{animation:cn-pop .45s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(.28s + var(--i,0)*45ms)}

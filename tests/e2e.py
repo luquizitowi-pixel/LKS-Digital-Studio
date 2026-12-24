@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright, expect
 OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
 B = f'http://localhost:{3200 + OFFSET}/'
 MODE = f'http://localhost:{4211 + OFFSET}/'
-VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato', 'conta', 'privacidade', 'termos', 'cookies', 'direitos']
+VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'conta', 'privacidade', 'termos', 'cookies', 'direitos']
 results = []
 
 
@@ -73,9 +73,9 @@ with sync_playwright() as p:
     ctx, pg = new_page(br, {'width': 1366, 'height': 800}, False, None, errors)
     pg.goto(B); skip_intro(pg)
     tabs = pg.eval_on_selector_all('#main-nav a', 'els=>els.map(e=>e.textContent.trim())')
-    check('menu principal tem as 8 abas', tabs == ['Início', 'Estúdio', 'Serviços', 'Soluções', 'IAs da LKS', 'Criar meu site', 'Contato', 'Minha conta'], tabs)
-    for v in ['estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato', 'inicio']:
-        if v == 'contato': pg.click('#st-back')  # o estúdio cobre o menu do site
+    check('menu principal tem as 7 abas, com Criar meu site e sem Contato', tabs == ['Início', 'Estúdio', 'Serviços', 'Soluções', 'IAs da LKS', 'Criar meu site', 'Minha conta'], tabs)
+    for v in ['estudio', 'servicos', 'solucoes', 'ias', 'builder', 'inicio']:
+        if v == 'inicio': pg.click('#st-back')  # o estúdio cobre o menu do site
         pg.click(f'#main-nav a[data-nav="{v}"]')
         wait_js(pg, f"document.getElementById('view-{v}').classList.contains('is-active')")
         vis = pg.eval_on_selector_all('.view', 'els=>els.filter(e=>!e.hidden && getComputedStyle(e).display!=="none").map(e=>e.dataset.view)')
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     pg.goto(B + '#ias'); pg.reload()
     check('link direto #ias abre a central de IAs', pg.is_visible('#view-ias h1'))
     pg.go_back() if False else None
-    pg.evaluate("location.hash='#servicos'"); pg.evaluate("location.hash='#contato'"); pg.go_back()
+    pg.evaluate("location.hash='#servicos'"); pg.evaluate("location.hash='#solucoes'"); pg.go_back()
     check('botão voltar do navegador funciona', pg.is_visible('#view-servicos h1'))
     pg.goto(B + '#inexistente'); pg.reload()
     check('hash desconhecido cai no início', pg.is_visible('#view-inicio h1'))
@@ -106,7 +106,7 @@ with sync_playwright() as p:
     pg.tap('#menu-toggle')
     pg.wait_for_timeout(500)
     nb = pg.eval_on_selector('#main-nav', 'e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,innerHeight]}')
-    lb = pg.eval_on_selector('#main-nav a[data-nav="contato"]', 'e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,innerHeight]}')
+    lb = pg.eval_on_selector('#main-nav a[data-nav="builder"]', 'e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,innerHeight]}')
     check('menu abre em tela cheia e todos os links cabem na tela', pg.is_visible('#main-nav a[data-nav="ias"]') and pg.get_attribute('#menu-toggle', 'aria-expanded') == 'true' and nb[1] >= nb[2] - 2 and nb[0] < 100 and lb[1] <= lb[2], (nb, lb))
     pg.tap('#main-nav a[data-nav="ias"]')
     wait_js(pg, "document.getElementById('view-ias').classList.contains('is-active')")
@@ -116,12 +116,14 @@ with sync_playwright() as p:
     check('Esc fecha o menu', pg.get_attribute('#menu-toggle', 'aria-expanded') == 'false')
     ctx.close()
 
-    print('\nContato no lugar do WhatsApp')
+    print('\nPedidos levam a Criar meu site')
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, errors)
     pg.goto(B); skip_intro(pg)
     check('nenhum link de WhatsApp no site', pg.locator('a[href*="wa.me"]').count() == 0)
-    sv = pg.eval_on_selector_all('[data-wa-service]', 'els=>els.map(e=>e.getAttribute("href"))')
-    check('pedidos de orçamento por serviço levam ao formulário', sv == ['#contato'] * 5, sv)
+    check('nenhum link nem botão para a antiga página de contato', pg.locator('a[href="#contato"], #view-contato, #contact-form, [data-nav="contato"]').count() == 0)
+    pg.goto(B + '#contato'); pg.reload(); check('o endereço antigo do contato abre Criar meu site', pg.is_visible('#view-builder h1'))
+    pg.goto(B + '#servicos'); pg.reload(); check('os cinco serviços abrem Criar meu site', pg.eval_on_selector_all('.service a[data-ideia]', 'els=>els.map(e=>e.getAttribute("href"))') == ['#builder'] * 5)
+    pg.click('.service a[data-ideia] >> nth=1'); pg.wait_for_selector('#builder-prompt', state='visible'); check('com o pedido já começado', 'landing page' in pg.input_value('#builder-prompt') and not pg.is_disabled('#builder-start'))
     ctx.close()
 
     print('\nSoluções')
@@ -132,30 +134,32 @@ with sync_playwright() as p:
         pg.click(f'#tab-{n}')
         shown = pg.eval_on_selector_all('.solution-panel', 'els=>els.filter(e=>!e.hidden).map(e=>e.id)')
         check(f'aba de solução {n} mostra só o painel certo', shown == [f'panel-{n}'], shown)
-    check('botão da solução leva ao formulário', pg.get_attribute('[data-wa-solution]', 'href') == '#contato')
+    check('botão da solução leva o pedido dela', pg.get_attribute('#solution-go', 'href') == '#builder' and 'WhatsApp' in pg.get_attribute('#solution-go', 'data-ideia'))
     pg.focus('#tab-atendimento'); pg.keyboard.press('ArrowRight')
     check('setas do teclado trocam de aba', pg.get_attribute('#tab-presenca', 'aria-selected') == 'true')
     ctx.close()
 
-    print('\nFormulário')
+    print('\nSuporte técnico')
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, expected)
-    pg.goto(B + '#contato'); skip_intro(pg)
+    pg.goto(B + '#conta'); skip_intro(pg); pg.click('#acc-tab-ajuda')
+    check('o suporte só aparece quando a pessoa pede', pg.is_hidden('#support-form'))
+    pg.click('#c-sugestao'); pg.wait_for_selector('#support-form', state='visible'); pg.select_option('#f-service', '')
     pg.click('#form-submit')
     errs_shown = pg.eval_on_selector_all('.field-error:not([hidden])', 'els=>els.map(e=>e.textContent)')
     check('enviar vazio mostra 4 erros e foca o primeiro campo', len(errs_shown) == 4 and pg.evaluate("document.activeElement.id") == 'f-name', errs_shown)
-    pg.fill('#f-name', 'Maria Souza'); pg.fill('#f-email', 'maria@'); pg.select_option('#f-service', 'Landing page'); pg.fill('#f-message', 'Preciso de uma landing page.')
+    pg.fill('#f-name', 'Maria Souza'); pg.fill('#f-email', 'maria@'); pg.select_option('#f-service', 'Problema técnico'); pg.fill('#f-message', 'O site não abre no meu celular.')
     pg.click('#form-submit')
     check('e-mail inválido é recusado', pg.is_visible('#e-email') and pg.get_attribute('#f-email', 'aria-invalid') == 'true')
     pg.fill('#f-email', 'maria@exemplo.com')
     pg.click('#form-submit')
     pg.wait_for_selector('#form-status.is-ok')
-    check('envio com sucesso mostra confirmação e limpa o formulário', 'Mensagem enviada' in pg.inner_text('#form-status') and pg.input_value('#f-name') == '')
+    check('envio com sucesso mostra confirmação e limpa o formulário', 'Pedido enviado' in pg.inner_text('#form-status') and pg.input_value('#f-name') == '')
     # erro do servidor
     set_mode('formfail')
-    pg.fill('#f-name', 'João'); pg.fill('#f-email', 'joao@exemplo.com'); pg.select_option('#f-service', 'Site institucional'); pg.fill('#f-message', 'Quero um site para a minha empresa.')
+    pg.fill('#f-name', 'João'); pg.fill('#f-email', 'joao@exemplo.com'); pg.select_option('#f-service', 'Pagamento e publicação'); pg.fill('#f-message', 'Paguei e o site não foi ao ar.')
     pg.click('#form-submit')
     pg.wait_for_selector('#form-status.is-error')
-    check('falha no envio mostra erro e mantém os dados', 'continua no formulário' in pg.inner_text('#form-status') and pg.input_value('#f-name') == 'João')
+    check('falha no envio mostra erro e mantém os dados', 'continua aqui' in pg.inner_text('#form-status') and pg.input_value('#f-name') == 'João')
     set_mode('ok')
     # sem rede
     ctx.set_offline(True)
@@ -206,7 +210,7 @@ with sync_playwright() as p:
     pg.fill('#chat-input', 'Olá, tudo bem?'); pg.click('#chat-send')
     pg.wait_for_selector('.msg-note')
     note_link = pg.get_attribute('.msg-note a', 'href')
-    check('IA indisponível mostra aviso com link do formulário', note_link == '#contato', note_link)
+    check('IA indisponível mostra aviso com link para Criar meu site', note_link == '#builder', note_link)
     check('texto digitado é devolvido ao campo e histórico segue válido', pg.input_value('#chat-input') == 'Olá, tudo bem?' and pg.locator('.msg-user').count() == 0)
     set_mode('ok'); pg.click('#chat-send'); pg.wait_for_selector('.msg-ai')
     check('depois do erro, reenviar funciona', pg.locator('.msg-ai').count() == 1)

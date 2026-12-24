@@ -1,7 +1,6 @@
 /* Equipe da LKS: a corrente de três elos, a mesa de perguntas e o rascunho ao vivo. Preto e prata; a cor só vem do site da pessoa. */
-.so-vitrine{display:none!important}
-.vitrine .so-vitrine{display:flex!important}
-.vitrine :is(.so-ia,.ias-app,.lks-desk,.lks-bar [data-nav="builder"]){display:none!important}
+.st-guide{display:none}.vitrine .st-guide{display:block}
+.vitrine :is(.so-ia,.ias-app){display:none!important}
 
 .eq{margin-top:clamp(20px,3vw,40px);scroll-margin-top:calc(var(--head-h) + 14px)}
 .eq [hidden]{display:none!important}
@@ -13,14 +12,21 @@
 .eq-edge{fill:none;stroke:rgba(var(--lo),.55);stroke-width:1.2}
 .eq-halo{fill:none;stroke:var(--kffffff);stroke-width:10;opacity:0;transition:opacity .7s}
 .eq-link.is-on .eq-halo{opacity:.13}
-.eq-run{fill:none;stroke:var(--kffffff);stroke-width:3;stroke-linecap:round;stroke-dasharray:90 601;opacity:0;transition:opacity .5s}
-.eq-link.is-on .eq-run{opacity:1}
 .eq-link>g{opacity:.34;transition:opacity .6s}
-.eq-link.is-on>g,.eq-link.is-ok>g{opacity:1}
-.eq-voice rect,.eq-build rect{fill:var(--kdfe4ea)}
-.eq-voice rect,.eq-build rect{transform-box:fill-box;transform-origin:center}
-.eq-orbit circle{fill:var(--kaeb5be);stroke:rgba(var(--hi),.75);stroke-width:1.5;transition:fill .7s}
-.eq-orbit circle:nth-child(2){fill:var(--k6d747d)}.eq-orbit circle:nth-child(3){fill:var(--ke8ecf0)}
+/* medidas no mesmo desenho de 720 por 260 da corrente */
+.eq-chain{container-type:inline-size}
+.eq-live{--u:calc(100cqw/720);position:absolute;top:calc(130*var(--u));left:calc(180*var(--u));width:0;height:0;opacity:.34;transition:opacity .6s}
+.eq-live.eq-l2{left:calc(360*var(--u))}.eq-live.eq-l3{left:calc(540*var(--u))}
+.eq-live:is(.is-on,.is-ok){opacity:1}
+.eq-live i{position:absolute;display:block}
+.eq-live .eq-run{inset:calc(-112*var(--u));border-radius:50%;opacity:0;transition:opacity .5s;background:conic-gradient(transparent 76%,var(--kffffff) 99%,transparent);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 4.500*var(--u)),#000 calc(100% - 3.500*var(--u)));mask:radial-gradient(closest-side,transparent calc(100% - 4.500*var(--u)),#000 calc(100% - 3.500*var(--u)))}
+.eq-live.is-on .eq-run{opacity:1}
+:is(.eq-voice,.eq-build) i{left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u));border-radius:calc(4*var(--u));background:var(--kdfe4ea)}
+.eq-voice i{--w:8}.eq-voice i:nth-child(1){--x:-37;--y:-14;--h:28}.eq-voice i:nth-child(2){--x:-21;--y:-27;--h:54}.eq-voice i:nth-child(3){--x:-5;--y:-38;--h:76}.eq-voice i:nth-child(4){--x:11;--y:-22;--h:44}.eq-voice i:nth-child(5){--x:27;--y:-11;--h:22}
+.eq-build i:nth-child(1){--x:-44;--y:-36;--w:88;--h:20}.eq-build i:nth-child(2){--x:-44;--y:-11;--w:52;--h:46}.eq-build i:nth-child(3){--x:13;--y:-11;--w:31;--h:20}.eq-build i:nth-child(4){--x:13;--y:14;--w:31;--h:21}
+.eq-orbit{position:absolute;width:0;height:0}
+.eq-orbit i{--x:0;--y:-30;left:calc((var(--x) - 18)*var(--u));top:calc((var(--y) - 18)*var(--u));width:calc(36*var(--u));height:calc(36*var(--u));border-radius:50%;border:1px solid rgba(var(--hi),.75);background:var(--kaeb5be);transition:background-color .7s}
+.eq-orbit i:nth-child(2){--x:26;--y:15;background:var(--k6d747d)}.eq-orbit i:nth-child(3){--x:-26;--y:15;background:var(--ke8ecf0)}
 .eq-spark{offset-path:path("M70 130A110 110 0 0 1 270 67A110 110 0 0 1 450 67A110 110 0 0 1 650 130");offset-distance:var(--at,17%);offset-rotate:0deg}
 .eq-names{display:grid;grid-template-columns:repeat(3,1fr);max-width:420px;margin:10px auto 0;padding:0;list-style:none;text-align:center}
 .eq-names li{color:var(--ink-3);transition:color .5s}
@@ -93,19 +99,19 @@
 @media (prefers-reduced-motion:no-preference){
   html:not(.reduce-motion) .eq-spark{transition:offset-distance 1.1s cubic-bezier(.6,0,.2,1)}
   html:not(.reduce-motion) .eq-run{animation:eq-run 3.4s linear infinite}
-  html:not(.reduce-motion) .eq-voice rect{animation:eq-voice 1.1s ease-in-out infinite alternate}
-  html:not(.reduce-motion) .eq-voice rect:nth-child(2n){animation-duration:.8s}.eq-voice rect:nth-child(3){animation-delay:-.5s!important}.eq-voice rect:nth-child(5){animation-delay:-.8s!important}
+  html:not(.reduce-motion) .eq-voice i{animation:eq-voice 1.1s ease-in-out infinite alternate}
+  html:not(.reduce-motion) .eq-voice i:nth-child(2n){animation-duration:.8s}.eq-voice i:nth-child(3){animation-delay:-.5s!important}.eq-voice i:nth-child(5){animation-delay:-.8s!important}
   html:not(.reduce-motion) .eq-orbit{animation:eq-orbit 9s linear infinite}
-  html:not(.reduce-motion) .eq-build rect{animation:eq-build 3.6s cubic-bezier(.2,.8,.2,1) infinite}
-  .eq-build rect:nth-child(2){animation-delay:.18s!important}.eq-build rect:nth-child(3){animation-delay:.36s!important}.eq-build rect:nth-child(4){animation-delay:.54s!important}
-  html .eq-stage:not(.is-seen) :is(.eq-run,.eq-voice rect,.eq-orbit,.eq-build rect),html .eq-link:not(.is-on) :is(.eq-run,.eq-voice rect,.eq-orbit,.eq-build rect){animation-play-state:paused!important}
+  html:not(.reduce-motion) .eq-build i{animation:eq-build 3.6s cubic-bezier(.2,.8,.2,1) infinite}
+  .eq-build i:nth-child(2){animation-delay:.18s!important}.eq-build i:nth-child(3){animation-delay:.36s!important}.eq-build i:nth-child(4){animation-delay:.54s!important}
+  html :is(.eq-stage:not(.is-seen),.eq-stage.cn-rest) :is(.eq-run,.eq-voice i,.eq-orbit,.eq-build i),html .eq-live:not(.is-on) :is(.eq-run,.eq-voice i,.eq-orbit,.eq-build i){animation-play-state:paused!important}
   html:not(.reduce-motion) .eq-talk>*{animation:eq-in .55s cubic-bezier(.2,.8,.2,1) backwards}
   .eq-talk>:nth-child(3){animation-delay:.06s!important}.eq-talk>:nth-child(n+4){animation-delay:.12s!important}
   /* a passada de luz mostra que o rascunho mudou */
   html:not(.reduce-motion) .eq-board.is-new::after{content:"";position:absolute;inset:44px 0 0;pointer-events:none;background:linear-gradient(100deg,transparent 38%,rgba(var(--hi),.55) 50%,transparent 62%);animation:eq-sweep .9s ease-out both}
   html:not(.reduce-motion) .eq-board.is-new .site{animation:eq-drop .7s cubic-bezier(.2,.8,.2,1)}
 }
-@keyframes eq-run{to{stroke-dashoffset:-691}}
+@keyframes eq-run{to{transform:rotate(360deg)}}
 @keyframes eq-voice{from{transform:scaleY(.45)}to{transform:scaleY(1.1)}}
 @keyframes eq-orbit{to{transform:rotate(360deg)}}
 @keyframes eq-build{0%{transform:translateY(-16px);opacity:0}14%,86%{transform:none;opacity:1}100%{opacity:0}}

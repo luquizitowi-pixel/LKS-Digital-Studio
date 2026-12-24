@@ -43,8 +43,8 @@
     }
   };
   function ask() {
-    msg.textContent = 'Suas 5 edições de texto grátis acabaram. Para liberar, assine a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.';
-    LKS.contato('Usei minhas 5 edições grátis e quero a hospedagem de ' + reais(P.hospedagemMes) + ' por mês.', S.project());
+    msg.textContent = 'Suas 5 edições de texto grátis acabaram. Publique o site para editar à vontade, ou peça a mudança na conversa.';
+    plans.hidden = false;
   }
   /* Publicação pela conta: ligada, desligada ou sem resposta agora */
   async function platform() { return LKS.publicar ? LKS.nuvem.setup() : { enabled: false }; }
@@ -96,7 +96,6 @@
     '<div class="lks-menu" hidden><button type="button" data-a="versoes">Versões do site</button>' +
     '<button type="button" data-a="baixar">Baixar cópia do projeto</button>' +
     '<button type="button" data-a="copiar">Copiar texto</button>' +
-    '<button type="button" data-a="enviar">Enviar para a LKS</button>' +
     '<button type="button" data-a="codigo">Baixar os arquivos do site</button>' +
     '<button type="button" data-a="avancado">Modo avançado (código)</button></div>' +
     '<p role="status"></p>');
@@ -158,7 +157,7 @@
   var pix = make('div', 'lks-pix', '<h3></h3><canvas></canvas><textarea readonly rows="4" aria-label="Pix copia e cola"></textarea><button type="button" class="btn btn-primary">Copiar código Pix</button><button type="button" class="btn btn-ghost">Já paguei</button><p role="status">A liberação é feita depois de conferirmos o pagamento.</p>');
   pix.hidden = true;
   box.after(pix);
-  var pedido = '';
+  var pedido = '', QR = 'js/vendor/qrcode.js?v=1';
   function campo(id, v) { return id + ('0' + v.length).slice(-2) + v; }
   function codigoPix(valor) {
     var p = campo('00', '01') + campo('26', campo('00', 'br.gov.bcb.pix') + campo('01', window.LKS.pixChave)) +
@@ -171,7 +170,7 @@
     }
     return p + ('000' + c.toString(16).toUpperCase()).slice(-4);
   }
-  function pagar(opcao) {
+  async function pagar(opcao) {
     /* trava: telefone ou CPF nunca aparecem no site */
     var k = LKS.pixChave;
     if (!k || /^\+?\d{10,14}$/.test(k)) {
@@ -181,22 +180,28 @@
       return;
     }
     Array.prototype.forEach.call(pix.children, function (el) { el.hidden = false; });
-    var code = codigoPix((opcao.total / 100).toFixed(2)), q = new LKSQR.Code(-1, LKSQR.level.M);
-    q.addData(code); q.make();
-    var n = q.getModuleCount(), cv = pix.querySelector('canvas'), x = cv.getContext('2d');
-    cv.width = cv.height = (n + 8) * 6;
-    x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
-    for (var r = 0; r < n; r++) for (var col = 0; col < n; col++) if (q.isDark(r, col)) x.fillRect((col + 4) * 6, (r + 4) * 6, 6, 6);
+    var code = codigoPix((opcao.total / 100).toFixed(2)), cv = pix.querySelector('canvas');
     pedido = opcao.nome + ' (' + reais(opcao.total) + ')';
     pix.querySelector('h3').textContent = 'Pix: ' + pedido;
     pix.querySelector('textarea').value = code;
     pix.hidden = false;
+    cv.hidden = true;
     pix.scrollIntoView({ block: 'start' });
+    /* o desenho do QR chega depois; sem ele, o código para copiar já serve */
+    try { await T.script(QR); } catch (e) { return; }
+    if (pix.querySelector('textarea').value !== code) return; /* escolheu outra opção enquanto baixava */
+    var q = new LKSQR.Code(-1, LKSQR.level.M);
+    q.addData(code); q.make();
+    var n = q.getModuleCount(), x = cv.getContext('2d');
+    cv.width = cv.height = (n + 8) * 6;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
+    for (var r = 0; r < n; r++) for (var col = 0; col < n; col++) if (q.isDark(r, col)) x.fillRect((col + 4) * 6, (r + 4) * 6, 6, 6);
+    cv.hidden = false;
   }
   pix.children[3].onclick = function () {
     navigator.clipboard.writeText(pix.children[2].value).then(function () { pix.lastChild.textContent = 'Código copiado. Cole no app do seu banco.'; });
   };
-  pix.children[4].onclick = function () { LKS.contato('Fiz o Pix: ' + pedido + '.\nNome de quem pagou: \nSite: ' + text().slice(0, 1000) + identidade(), S.project()); };
+  pix.children[4].onclick = function () { LKS.suporte('Pagamento e publicação', 'Fiz o Pix: ' + pedido + '.\nNome de quem pagou: \nSite: ' + text().slice(0, 1000) + identidade(), S.project()); };
 
   /* ---------- Sugestões ---------- */
   function drawTips(project) {
@@ -251,6 +256,7 @@
       var must = LKS.projeto.review(S.project()).some(function (t) { return t.must; });
       if (must) tips.open = true;
       plans.hidden = false;
+      T.script(QR).catch(function () { /* tenta de novo na hora do Pix */ });
       (must ? tips : plans).scrollIntoView({ block: 'start' });
     },
     editar: function () {
@@ -280,8 +286,8 @@
       if (!CODIGO_GRATIS && !LKS.arquivo.team) {
         var now = await platform(), chat = S.current();
         if (!now.enabled && !now.failed) {
-          msg.textContent = 'O código-fonte é entregue depois da publicação.';
-          return LKS.contato('Quero saber sobre o código-fonte do meu site.', S.project());
+          msg.textContent = 'Os arquivos do site são entregues depois da publicação. Para ver e mudar o código agora, use “Modo avançado (código)”.';
+          return;
         }
         if (!paid()) { msg.textContent = 'Os arquivos do site são liberados junto com o plano. Publique e baixe quando quiser.'; return; }
         msg.textContent = 'Preparando os arquivos...';
@@ -296,8 +302,7 @@
     copiar: function () {
       navigator.clipboard.writeText(text()).then(function () { msg.textContent = 'Texto copiado.'; },
         function () { msg.textContent = 'Não foi possível copiar.'; });
-    },
-    enviar: function () { LKS.contato('Criei esta prévia no site da LKS:\n' + text().slice(0, 1200) + identidade(), S.project()); }
+    }
   };
   box.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]');

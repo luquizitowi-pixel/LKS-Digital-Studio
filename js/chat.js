@@ -86,15 +86,17 @@
     log.appendChild(label); log.appendChild(d);
     return d;
   }
-  function scrollDown() { log.scrollTop = log.scrollHeight; }
+  /* escondida, não há o que rolar: medir a tela na abertura do site só atrasa */
+  function scrollDown() { if (log.closest('.view').hidden) return; log.scrollTop = log.scrollHeight; }
+  document.addEventListener('lks:view', function (e) { if (e.detail.view === 'ias') scrollDown(); });
 
   function noteWithWhatsApp(text) {
     var d = document.createElement('div');
     d.className = 'msg msg-note'; d.setAttribute('data-role', 'note');
     d.appendChild(document.createTextNode(text + ' '));
     var a = document.createElement('a');
-    a.href = '#contato';
-    a.textContent = 'Falar com a equipe pelo formulário';
+    a.href = '#builder';
+    a.textContent = 'Ir para Criar meu site';
     d.appendChild(a); d.appendChild(document.createTextNode('.'));
     log.appendChild(d); scrollDown();
   }

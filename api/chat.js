@@ -9,7 +9,7 @@
  *   ALLOWED_ORIGINS     (opcional)    origens permitidas, separadas por vírgula
  *   ANTHROPIC_API_URL   (opcional)    sobrescreve a URL da API (usado nos testes)
  */
-const { ASSISTANTS, WHATSAPP_LINK } = require('./_lib/assistants');
+const { ASSISTANTS } = require('./_lib/assistants');
 const S = require('./_lib/security');
 const { askAI, failure } = require('./_lib/ia');
 const control = require('./_lib/controle');
@@ -92,7 +92,7 @@ module.exports = async function handler(req, res) {
 
   if (!process.env.ANTHROPIC_API_KEY) {
     return S.sendError(res, 503, 'not_configured',
-      `O atendimento por IA está indisponível no momento. Fale com a equipe pelo formulário de contato: ${WHATSAPP_LINK}`);
+      'A conversa por IA está indisponível no momento. Você pode criar o seu site em "Criar meu site".');
   }
 
   // As falas da IA voltam pelo navegador: só vale o que este servidor assinou.

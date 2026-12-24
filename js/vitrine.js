@@ -1,4 +1,4 @@
-/* Vitrine: enquanto a chave da IA não está no servidor, o site mostra só o que já funciona sem ela.
+/* Vitrine: enquanto a chave da IA não está no servidor, "Criar meu site" funciona no modo guiado (js/estudio/guiado.js) e as conversas livres ficam escondidas.
    Quando a chave entra, tudo volta sozinho. O boot.js repete a última resposta antes da primeira pintura. */
 (function () {
   'use strict';
@@ -11,7 +11,6 @@
     document.querySelectorAll('[data-vitrine]').forEach(function (n) { swaps.push([n, n.textContent, n.dataset.vitrine]); n.removeAttribute('data-vitrine'); });
     swaps.forEach(function (x) { x[0].textContent = x[on ? 2 : 1]; });
     document.dispatchEvent(new CustomEvent('lks:vitrine', { detail: { on: on } }));
-    window.LKS.rota();
   }
   window.LKS.vitrine = function () { return root.classList.contains('vitrine'); };
   apply(window.LKS.vitrine(), true);

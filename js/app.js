@@ -1,27 +1,26 @@
-/* LKS Digital Studio — navegação, abertura, soluções e formulário. */
+/* LKS Digital Studio — navegação, abertura, soluções e suporte. */
 (function () {
   'use strict';
   var LKS = window.LKS;
   var root = document.documentElement;
-  var VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato', 'conta', 'privacidade', 'termos', 'cookies', 'direitos'];
-  var TAB_VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato'];
+  var VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'conta', 'privacidade', 'termos', 'cookies', 'direitos'];
+  var MOVED = { contato: 'builder', criar: 'builder' }; /* endereços antigos continuam levando a algum lugar */
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 
-  /* ---------- WhatsApp ---------- */
-  function wa(message) { return '#contato'; }
-  function setupWhatsApp() {
-    $$('[data-wa="default"]').forEach(function (a) { a.href = wa(); });
-    $$('[data-wa-service]').forEach(function (a) {
-      var s = a.getAttribute('data-wa-service');
-      a.href = wa('Olá! Vim pelo site da LKS Digital Studio e gostaria de pedir um orçamento de ' + s + '. Podemos conversar?');
-    });
-  }
+  /* ---------- Ideias prontas: abrem "Criar meu site" com o pedido começado ---------- */
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest && e.target.closest('a[data-ideia]');
+    if (!link || !LKS.estudio) return;
+    e.preventDefault();
+    LKS.estudio.start(link.dataset.ideia);
+  });
 
   /* ---------- Navegação por áreas (hash) ---------- */
   var current = null;
   function routeFromHash() {
     var h = (location.hash || '').replace(/^#\/?/, '');
+    h = MOVED[h] || h;
     return VIEWS.indexOf(h) >= 0 ? h : 'inicio';
   }
   function showView(name, opts) {
@@ -51,13 +50,7 @@
     current = name;
     document.dispatchEvent(new CustomEvent('lks:view', { detail: { view: name } }));
   }
-  /* na vitrine, criar o site e a conta ainda não abrem: quem chega por esses links vai para a equipe */
-  function onHash() {
-    var name = routeFromHash();
-    if (root.classList.contains('vitrine') && name === 'builder') { location.replace('#ias'); return; }
-    showView(name);
-  }
-  LKS.rota = function () { if (root.classList.contains('vitrine') && current === 'builder') onHash(); };
+  function onHash() { showView(routeFromHash()); }
 
   /* ---------- Menu móvel ---------- */
   var toggle = $('#menu-toggle');
@@ -102,7 +95,7 @@
   function setupSolutions() {
     var wrap = $('[data-solutions]'); if (!wrap) return;
     var tabs = $$('[role="tab"]', wrap);
-    var cta = $('[data-wa-solution]');
+    var cta = $('#solution-go');
     function select(tab, focus) {
       tabs.forEach(function (t) {
         var on = t === tab;
@@ -111,7 +104,7 @@
         var p = document.getElementById(t.getAttribute('aria-controls'));
         if (on) p.removeAttribute('hidden'); else p.setAttribute('hidden', '');
         if (on && cta) {
-          cta.href = wa('Olá! Vim pelo site da LKS Digital Studio e tenho interesse na solução "' + p.getAttribute('data-solution') + '". Podemos conversar sobre o meu caso?');
+          cta.dataset.ideia = p.dataset.pedido;
         }
       });
       if (focus) tab.focus();
@@ -130,12 +123,11 @@
     select(tabs[0]);
   }
 
-  /* ---------- Formulário ---------- */
+  /* ---------- Suporte técnico (Minha conta, Ajuda) ---------- */
   function setupForm() {
-    var form = $('#contact-form'); if (!form) return;
+    var form = $('#support-form'); if (!form) return;
     var status = $('#form-status');
     var submit = $('#form-submit');
-    var waBtn = $('#form-wa');
     var fields = {
       name: $('#f-name'), email: $('#f-email'), service: $('#f-service'), message: $('#f-message')
     };
@@ -155,16 +147,16 @@
       attached.hidden = !project;
       if (project) attached.querySelector('span').textContent = 'O projeto "' + p.title + '" vai junto com a mensagem, sem as suas fotos.';
     }
-    document.addEventListener('lks:pedido', function (e) { attach(e.detail.project); });
+    LKS.suporte = function (subject, message, p) {
+      form.hidden = false;
+      fields.service.value = subject;
+      if (message) fields.message.value = message.slice(0, 3000);
+      attach(p);
+      location.hash = 'conta';
+      Promise.resolve(LKS.conta && LKS.conta.open('ajuda')).then(function () { form.scrollIntoView({ block: 'start' }); fields.name.focus({ preventScroll: true }); });
+      return false;
+    };
     attached.querySelector('button').addEventListener('click', function () { attach(null); fields.message.focus(); });
-    function waText(v) {
-      var t = 'Olá! Vim pelo site da LKS Digital Studio e gostaria de falar sobre um projeto.';
-      if (v.name) t += '\nNome: ' + v.name;
-      if (v.service) t += '\nServiço: ' + v.service;
-      if (v.message) t += '\nProjeto: ' + v.message;
-      return t;
-    }
-    function updateWa() { waBtn.href = wa(waText(values())); }
     function setError(key, msg) {
       var el = $('#e-' + key), input = fields[key];
       if (msg) { el.textContent = msg; el.hidden = false; input.setAttribute('aria-invalid', 'true'); }
@@ -174,8 +166,8 @@
       var e = {};
       if (v.name.length < 2) e.name = 'Informe seu nome.';
       if (!EMAIL.test(v.email)) e.email = 'Informe um e-mail válido, como nome@exemplo.com.';
-      if (!v.service) e.service = 'Escolha um serviço.';
-      if (v.message.length < 10) e.message = 'Descreva o projeto com pelo menos 10 caracteres.';
+      if (!v.service) e.service = 'Escolha o assunto.';
+      if (v.message.length < 10) e.message = 'Conte o que aconteceu com pelo menos 10 caracteres.';
       return e;
     }
     function showStatus(kind, html) {
@@ -184,15 +176,11 @@
       status.textContent = '';
       if (typeof html === 'string') status.textContent = html; else status.appendChild(html);
     }
-    function errorWithWhatsApp(text) {
-      return text.replace(/ ou$/, '.') + ' Sua mensagem continua no formulário.';
-    }
+    function kept(text) { return text + ' O que você escreveu continua aqui.'; }
 
     Object.keys(fields).forEach(function (k) {
-      fields[k].addEventListener('input', function () { setError(k, ''); updateWa(); });
-      fields[k].addEventListener('change', updateWa);
+      fields[k].addEventListener('input', function () { setError(k, ''); });
     });
-    updateWa();
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -208,27 +196,26 @@
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
         .then(function (res) {
           if (res.ok) {
-            form.reset(); attach(null); updateWa();
-            showStatus('ok', 'Mensagem enviada. Recebemos seu contato e responderemos pelo e-mail informado.');
+            form.reset(); attach(null);
+            showStatus('ok', 'Pedido enviado. A resposta chega no e-mail informado.');
           } else if (res.status === 400 && res.body.error && res.body.error.fields) {
             Object.keys(res.body.error.fields).forEach(function (k) { if (fields[k]) setError(k, res.body.error.fields[k]); });
             showStatus('error', 'Revise os campos destacados e envie de novo.');
           } else if (res.status === 429) {
-            showStatus('error', errorWithWhatsApp('Muitos envios seguidos. Tente de novo mais tarde ou', v));
+            showStatus('error', kept('Muitos envios seguidos. Tente de novo mais tarde.'));
           } else {
-            showStatus('error', errorWithWhatsApp('Não foi possível enviar agora.', v));
+            showStatus('error', kept('Não foi possível enviar agora.'));
           }
         })
-        .catch(function () { showStatus('error', errorWithWhatsApp('Sem conexão com o servidor.', v)); })
+        .catch(function () { showStatus('error', kept('Sem conexão com o servidor.')); })
         .then(function () {
-          submit.disabled = false; submit.textContent = 'Enviar mensagem';
+          submit.disabled = false; submit.textContent = 'Enviar ao suporte';
           status.focus();
         });
     });
   }
 
   /* ---------- Início ---------- */
-  setupWhatsApp();
   setupSolutions();
   setupForm();
   window.addEventListener('hashchange', onHash);

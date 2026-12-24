@@ -42,8 +42,15 @@
   /* Animações contínuas só rodam enquanto estão na tela: poupam a bateria. */
   if ('IntersectionObserver' in window) {
     var watch = new IntersectionObserver(function (list) { list.forEach(function (x) { x.target.classList.toggle('cn-on', x.isIntersecting); }); }, { threshold: 0.25 });
-    all('.cn-art,.sp-art,.st-hello,.acc-id,.contact-form').forEach(function (n) { watch.observe(n); });
+    all('.cn-art,.sp-art,.st-hello,.acc-id').forEach(function (n) { watch.observe(n); });
   }
+  /* Enquanto a pessoa rola a página, os desenhos esperam: a rolagem tem prioridade. */
+  var resting = null, wakeUp = null;
+  function resume() { resting.forEach(function (n) { n.classList.remove('cn-rest'); }); resting = null; }
+  addEventListener('scroll', function () {
+    if (!resting) { resting = all('.view.is-active :is(.cn-on,.eq-stage,.mv-stage)'); resting.forEach(function (n) { n.classList.add('cn-rest'); }); }
+    clearTimeout(wakeUp); wakeUp = setTimeout(resume, 160);
+  }, { passive: true });
 
   /* Luz que acompanha o dedo ou o mouse nos cartões. */
   document.addEventListener('pointermove', function (e) {
@@ -85,7 +92,7 @@
   });
 
   /* Contato: a linha enche conforme os campos ficam prontos. */
-  var form = document.getElementById('contact-form');
+  var form = document.getElementById('support-form');
   if (form) {
     var bar = el('div', 'cn-fill'), needed = all('[required]', form);
     bar.setAttribute('aria-hidden', 'true');
@@ -130,10 +137,9 @@
       typing = null;
       if (!idle()) { field.placeholder = rest; n = 0; return; }
       var text = ASKS[at % ASKS.length];
-      n += 1;
-      if (n > text.length + 50) { n = 0; at += 1; }
+      if (n >= text.length) { n = 0; at += 1; } else n += 1;
       field.placeholder = n ? text.slice(0, n) : rest;
-      typing = setTimeout(write, 45);
+      typing = setTimeout(write, n >= text.length ? 2300 : 55); /* frase pronta: descansa, em vez de reescrever a mesma coisa */
     };
     var wake = function () { if (!typing) typing = setTimeout(write, 1600); };
     ['focus', 'input'].forEach(function (k) { field.addEventListener(k, function () { clearTimeout(typing); typing = null; n = 0; field.placeholder = rest; }); });

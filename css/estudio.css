@@ -83,7 +83,7 @@
 .st-foot .lks-chips button{border-radius:22px;background:var(--k121417)}
 .st-foot .lks-chips button[aria-pressed="true"]{background:var(--keef1f4);color:var(--k000000)}
 .st-foot .lks-chips button.is-next{background:var(--silver);color:var(--k000000);border-color:transparent;font-weight:500}
-.st-composer{border:1px solid rgba(var(--hi),.17);border-radius:28px;background:var(--k131518);padding:8px;box-shadow:0 10px 40px rgba(var(--shade),.45);transition:border-color .2s}
+.st-composer{contain:layout style;border:1px solid rgba(var(--hi),.17);border-radius:28px;background:var(--k131518);padding:8px;box-shadow:0 10px 40px rgba(var(--shade),.45);transition:border-color .2s}
 .st-composer:focus-within{border-color:rgba(var(--hi),.48)}
 .st-composer textarea{display:block;width:100%;min-height:44px;max-height:160px;padding:10px 12px 4px;border:0;background:none;resize:none;color:var(--kffffff);line-height:1.5}
 .st-composer textarea:focus{outline:none}
@@ -309,3 +309,33 @@
   html:not(.reduce-motion) .ct-card .sp-thumb{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
   html:not(.reduce-motion) .ct-card:hover .sp-thumb{transform:translateY(-4px);box-shadow:0 18px 34px rgba(0,0,0,.5)}
 }
+
+/* Equipe do projeto, ida ao fim da conversa, botão de interromper e câmera */
+.st-team{width:calc(100% - 24px);max-width:780px;margin:0 auto 6px;border:1px solid var(--line-2);border-radius:16px;padding:0 16px;background:var(--k0b0c0e)}
+.st-team summary{display:flex;align-items:center;min-height:40px;color:var(--ink-2);font-size:.84rem;cursor:pointer;list-style:none}
+.st-team summary::-webkit-details-marker{display:none}
+.st-team summary::after{content:"";flex:none;width:7px;height:7px;margin:-3px 2px 0 auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.st-team[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.st-team ul{display:grid;gap:10px;max-height:32vh;margin:0;padding:2px 0 14px;overflow-y:auto}
+.st-team li{display:grid;gap:2px;font-size:.88rem;line-height:1.5}
+.st-team li strong{font-weight:500;color:var(--kffffff)}
+.st-team li p{margin:0;color:var(--ink-2);overflow-wrap:anywhere}
+.site-full .st-team{display:none}
+.st-busy{flex-wrap:wrap}
+.st-crew{display:flex;gap:6px;flex-basis:100%;margin:8px 0 0;padding:0;list-style:none}
+.st-crew li{padding:3px 12px;border:1px solid var(--line-2);border-radius:14px;font-size:.78rem;color:var(--ink-3);opacity:.6}
+.st-crew li[aria-current]{border-color:rgba(var(--hi),.5);color:var(--kffffff);opacity:1}
+.st-foot{position:relative}
+.st-down{position:absolute;right:calc(50% - 22px);top:-50px;z-index:6;border:1px solid var(--line);background:var(--k1a1d21);box-shadow:0 8px 26px rgba(var(--shade),.5)}
+.st-down .ico{transform:rotate(-90deg)}
+.st-foot>.st-down{width:44px}
+.st-guide{max-width:52ch!important;margin-top:-8px!important;padding:10px 16px;border:1px solid var(--line-2);border-radius:16px;font-size:.86rem;line-height:1.5}
+.st-shot video{display:block;width:100%;max-height:56vh;border-radius:14px;background:#000}
+.st-sources{margin-top:10px;font-size:.84rem;color:var(--ink-2)}
+.st-sources summary{min-height:36px;display:flex;align-items:center;cursor:pointer}
+.st-sources li{margin:4px 0;overflow-wrap:anywhere}
+.st-sources a{text-decoration:underline;text-underline-offset:3px}
+.nav-criar{font-weight:500}
+/* com o site pronto, as sugestões correm de lado: a prévia fica com a tela */
+@media (max-width:760px){.st-foot .lks-chips.is-row{flex-wrap:nowrap;max-height:none;margin-inline:-12px;width:calc(100% + 24px);padding-inline:16px;overflow:auto hidden;scrollbar-width:none;scroll-snap-type:x proximity}
+.st-foot .lks-chips.is-row::-webkit-scrollbar{display:none}.st-foot .lks-chips.is-row>*{flex:none;scroll-snap-align:start;scroll-margin-left:16px}}

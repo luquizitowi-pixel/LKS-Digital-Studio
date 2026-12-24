@@ -8,15 +8,7 @@ window.LKS = (function () {
     hospedagemMes: 1200,   /* R$ 12,00 por mês */
     dominioAno: 7990       /* R$ 79,90 por ano com domínio próprio, no lugar da mensalidade */
   };
-  /* project: projeto do estúdio que segue junto com a mensagem */
-  function contato(message, project) {
-    var campo = document.getElementById('f-message');
-    if (campo && message) { campo.value = message.slice(0, 3000); campo.dispatchEvent(new Event('input', { bubbles: true })); }
-    document.dispatchEvent(new CustomEvent('lks:pedido', { detail: { project: project || null } }));
-    location.hash = 'contato';
-    return false;
-  }
   /* o painel mudou os preços: a tela acompanha */
   function mudar(p) { PRECOS.publicacao = p.publicacao; PRECOS.hospedagemMes = p.mes; PRECOS.dominioAno = p.ano; document.dispatchEvent(new CustomEvent('lks:precos')); }
-  return { mudarPrecos: mudar, pixChave: PIX_CHAVE, precos: PRECOS, contato: contato };
+  return { mudarPrecos: mudar, pixChave: PIX_CHAVE, precos: PRECOS };
 })();

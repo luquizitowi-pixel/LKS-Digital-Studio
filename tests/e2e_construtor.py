@@ -109,12 +109,13 @@ with sync_playwright() as p:
         code = pg.input_value('.lks-pix textarea')
         check(f'{option}: botão, pedido e código Pix cobram {label}',
               label in text and label in pg.inner_text('.lks-pix h3') and pix_fields(code)['54'] == value, (text, code))
+        until(pg, "!document.querySelector('.lks-pix canvas').hidden")
         check(f'{option}: código Pix íntegro (CRC) e com QR', crc(code[:-4]) == code[-4:] and pg.evaluate("document.querySelector('.lks-pix canvas').width") > 100, code)
     pg.click('.lks-pix button:has-text("Já paguei")')
-    pg.wait_for_selector('#view-builder', state='hidden', timeout=5000); pg.wait_for_selector('#view-contato h1', timeout=5000)  # a troca de aba é animada
+    pg.wait_for_selector('#view-builder', state='hidden', timeout=5000); pg.wait_for_selector('#support-form', state='visible', timeout=5000)  # a troca de aba é animada
     message = pg.input_value('#f-message')
-    check('ir ao formulário fecha a tela cheia', not pg.is_visible('#view-builder') and pg.is_visible('#view-contato h1'))
-    check('"Já paguei" leva pedido e valor ao formulário', 'Mensalidade (R$ 12,00)' in message and 'Padaria Nova' in message, message)
+    check('ir ao suporte fecha a tela cheia', not pg.is_visible('#view-builder') and pg.is_visible('#acc-ajuda'))
+    check('"Já paguei" leva pedido e valor ao suporte', pg.input_value('#f-service') == 'Pagamento e publicação' and 'Mensalidade (R$ 12,00)' in message and 'Padaria Nova' in message, message)
     check('a equipe recebe a identidade visual para publicar igual', 'Identidade: Nature & Organic; cores #4b2e20' in message, message)
     check('a equipe recebe contatos e fotos usadas', 'WhatsApp: (14) 99999-0000' in message and '(Pexels)' in message and 'Fotos próprias do cliente: Capa' in message, message)
 
@@ -193,14 +194,15 @@ with sync_playwright() as p:
     voice.click('#st-mic')
     check('tocar de novo para a gravação e mantém o texto', voice.get_attribute('#st-mic', 'aria-pressed') == 'false' and not voice.is_disabled('#builder-start'))
     policy = voice.request.get(B).headers['permissions-policy']
-    check('microfone liberado só para o próprio site', 'microphone=(self)' in policy and 'camera=()' in policy, policy)
+    check('microfone e câmera liberados só para o próprio site', 'microphone=(self)' in policy and 'camera=(self)' in policy, policy)
     voice.close()
 
     pg.evaluate("localStorage.setItem('lksEdicoes', '5')")
     pg.goto(B + '#builder'); pg.reload()
     create(pg)
     pg.click('[data-a="editar"]')
-    check('fim das edições grátis cita a hospedagem de R$ 12,00', 'R$ 12,00 por mês' in pg.input_value('#f-message'), pg.input_value('#f-message'))
+    until(pg, "!document.querySelector('.lks-plans').hidden")
+    check('fim das edições grátis mostra os planos, com a hospedagem de R$ 12,00', 'R$ 12,00 por mês' in pg.inner_text('.lks-plans') and 'edições de texto grátis acabaram' in pg.inner_text('.lks-preview-actions'))
     check('nenhum erro de console', not errors, errors)
 
     print('\nPedido longo')

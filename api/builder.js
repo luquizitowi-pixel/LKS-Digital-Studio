@@ -278,6 +278,8 @@ const QUESTIONS_SYSTEM = [
 
 const sendQuestions = (res, questions) => res.status(200).json({ questions: questions.concat(CONTACT_QUESTION) });
 
+const E = require('./_lib/equipe');
+
 const EDIT_SYSTEM = [
   'Você é o LKS Editor. Você altera um site que já existe, conforme o pedido do cliente.',
   'Mude SOMENTE o que o cliente pediu. Todo o resto continua igual, então não o repita na resposta.',
@@ -303,14 +305,14 @@ async function edit(req, res, body) {
   if (!request || !project) return S.sendError(res, 400, 'invalid_edit', 'Escreva o que você quer mudar no site.');
   if (!process.env.ANTHROPIC_API_KEY) return S.sendError(res, 503, 'not_configured', 'A edição por IA ainda não está configurada.');
   const wrote = text(body.said, 16000);
-  const said = `${request}\n${wrote || ''}`;
-  return control.run(req, res, 'edicao', body, (op, reply) => change(op, reply, { request, project, wrote, said }));
+  const said = `${request}\n${wrote || ''}`, team = E.sheet(E.readTeam(body.team));
+  return control.run(req, res, 'edicao', body, (op, reply) => change(op, reply, { request, project, wrote, said, team }));
 }
-async function change(op, res, { request, project, wrote, said }) {
+async function change(op, res, { request, project, wrote, said, team }) {
   try {
     const answer = await askAI({
       op, kind: 'edicao', model: process.env.LKS_BUILDER_MODEL, system: EDIT_SYSTEM,
-      messages: [{ role: 'user', content: `Ficha do site:\n${JSON.stringify(P.outline(project))}\n\nPedido do cliente:\n${said}` }],
+      messages: [{ role: 'user', content: `Ficha do site:\n${JSON.stringify(P.outline(project))}${team ? `\n\n${team}` : ''}\n\nPedido do cliente:\n${said}` }],
     });
     if (!answer.ok) return S.sendError(res, ...failure(answer, 'mudar o site'));
     const data = readJson(answer.text);
@@ -423,6 +425,7 @@ module.exports = async function handler(req, res) {
     answers.length ? `Preferências do cliente:\n${answers.map((a) => `- ${a.question} ${a.answer}`).join('\n')}` : '',
     store.name || store.city ? `Dados da loja:${store.name ? `\n- Nome: ${store.name}` : ''}${store.city ? `\n- Cidade: ${store.city}` : ''}` : '',
     notes.length ? `O que há nos arquivos enviados pelo cliente:\n${notes.map((n) => `- ${n}`).join('\n')}` : '',
+    E.sheet(E.readTeam(body.team)),
   ].filter(Boolean).join('\n\n');
 
   const kind = askQuestions ? 'perguntas' : 'site';

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * POST /api/contact — recebe o formulário e encaminha ao Formspree no servidor.
+ * POST /api/contact — suporte técnico (Minha conta, Ajuda). Pedidos de site não passam por aqui: são feitos em "Criar meu site". Encaminha ao Formspree no servidor.
  *
  * Variáveis de ambiente:
  *   FORMSPREE_FORM_ID  (obrigatória p/ o formulário) ID do seu formulário no Formspree
@@ -11,8 +11,7 @@ const S = require('./_lib/security');
 const control = require('./_lib/controle');
 
 const SERVICES = [
-  'Site institucional', 'Landing page', 'Identidade visual',
-  'Design e comunicação visual', 'Atendimento com IA', 'Ainda não sei',
+  'Problema técnico', 'Pagamento e publicação', 'Privacidade e meus dados', 'Uso indevido ou direitos autorais', 'Sugestão',
 ];
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
@@ -51,15 +50,15 @@ module.exports = async function handler(req, res) {
   const fields = {};
   if (name.length < 2 || name.length > 120) fields.name = 'Informe seu nome.';
   if (!EMAIL_RE.test(email) || email.length > 254) fields.email = 'Informe um e-mail válido.';
-  if (!SERVICES.includes(service)) fields.service = 'Escolha um serviço.';
-  if (message.length < 10 || message.length > 3000) fields.message = 'Descreva o projeto com pelo menos 10 caracteres.';
+  if (!SERVICES.includes(service)) fields.service = 'Escolha o assunto.';
+  if (message.length < 10 || message.length > 3000) fields.message = 'Conte o que aconteceu com pelo menos 10 caracteres.';
   if (Object.keys(fields).length) {
     return res.status(400).json({ error: { code: 'validation', message: 'Revise os campos.', fields } });
   }
 
   const formId = process.env.FORMSPREE_FORM_ID;
   if (!formId || !/^[A-Za-z0-9]+$/.test(formId)) {
-    return S.sendError(res, 503, 'not_configured', 'O envio por formulário está indisponível no momento.');
+    return S.sendError(res, 503, 'not_configured', 'O envio ao suporte está indisponível no momento.');
   }
   /* O plano gratuito do Formspree tem uma cota por mês: um robô não pode acabar com ela em minutos. */
   if (!(await control.allowed(req, 'contato', [{ max: 5, seconds: 3600 }, { max: 10, seconds: 86400 }, { max: 40, seconds: 86400, all: true }]))) {
@@ -73,7 +72,7 @@ module.exports = async function handler(req, res) {
       method: 'POST',
       signal: controller.signal,
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ name, email, service, message, project, _subject: `Novo contato pelo site — ${service}` }),
+      body: JSON.stringify({ name, email, service, message, project, _subject: `Suporte LKS: ${service}` }),
     });
     if (!r.ok) {
       console.error('[contact] Formspree status', r.status);

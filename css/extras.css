@@ -60,19 +60,36 @@ body{background:transparent}
 .main-nav .lks-bg{position:absolute;height:100%;display:none}
 .menu-open .main-nav .lks-bg{display:block}
 .lks-bg canvas{position:absolute;display:block}
+.view-builder .lks-bg-site{display:none} /* o estúdio cobre a tela inteira */
 .lks-dust{top:0;left:0;width:100%;will-change:transform;animation:lks-rise linear infinite}
-@keyframes lks-rise{to{transform:translate3d(0,-50%,0)}}
-.lks-logo{left:50%;top:55%;transform:translate(-50%,-50%);opacity:.24}
+@keyframes lks-rise{to{transform:translate3d(0,-33.3333%,0)}}
+.lks-logo{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);opacity:.24;overflow:hidden}
+.lks-logo canvas{left:0;top:0}
+/* a faixa anda para a direita e o logo dentro dela anda igual para a esquerda: parado na tela, só o brilho passa */
+.lks-shine{position:absolute;inset:0 auto 0 0;width:45%;overflow:hidden;transform:translateX(100%) skewX(-16deg)}
+.lks-shine canvas{transform:skewX(16deg) translateX(-45%)}
+.lks-shine-1{width:22%;transform:translateX(260%) skewX(-16deg)}
+.lks-shine-1 canvas{transform:skewX(16deg) translateX(-57.2%)}
 .view-inicio .lks-bg-site .lks-logo{opacity:.11}
 .lks-smoke{width:60vmax;height:60vmax;animation:lks-drift 30s ease-in-out infinite alternate}
 .lks-smoke-0{left:-20vmax;top:5%}
 .lks-smoke-1{right:-20vmax;top:35%;animation-duration:38s}
 .lks-smoke-2{left:5%;bottom:-20vmax;animation-duration:46s}
 @keyframes lks-drift{to{transform:translate3d(14vw,-10vh,0)}}
+@media (prefers-reduced-motion:no-preference){
+html:not(.reduce-motion) .lks-shine{will-change:transform;animation:lks-band 7s linear infinite}
+html:not(.reduce-motion) .lks-shine canvas{will-change:transform;animation:lks-hold 7s linear infinite}
+html:not(.reduce-motion) .lks-shine-1{animation-name:lks-band1}
+html:not(.reduce-motion) .lks-shine-1 canvas{animation-name:lks-hold1}
+}
+@keyframes lks-band{from{transform:translateX(-150%) skewX(-16deg)}to{transform:translateX(350%) skewX(-16deg)}}
+@keyframes lks-hold{from{transform:skewX(16deg) translateX(67.5%)}to{transform:skewX(16deg) translateX(-157.5%)}}
+@keyframes lks-band1{from{transform:translateX(-254.5454%) skewX(-16deg)}to{transform:translateX(768.1818%) skewX(-16deg)}}
+@keyframes lks-hold1{from{transform:skewX(16deg) translateX(56%)}to{transform:skewX(16deg) translateX(-169%)}}
 @media (prefers-reduced-motion:reduce){.lks-bg canvas{animation:none}}
 .reduce-motion .lks-bg canvas{animation:none!important}
-/* A argola tem fundo preto na imagem: "screen" deixa só o metal sobre o fundo. */
-.ring3d{mix-blend-mode:screen}
+/* o estúdio de criação e o menu aberto não gastam nada com o fundo que ficou atrás */
+.menu-open .lks-bg-site *{animation-play-state:paused!important}
 #view-inicio.view.is-active{animation:none}
 /* Altura fixa: não muda quando a barra de endereço do celular aparece ou some (evita o tremor). */
 body{min-height:100svh}
@@ -277,8 +294,6 @@ html:not(.reduce-motion) .mv-state span{animation:mv-up .4s ease backwards}
 html:not(.reduce-motion) .mv-win{animation:mv-stand linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
 html:not(.reduce-motion) .mv-path :is(h3,p){animation:mv-light linear both;animation-timeline:view();animation-range:entry 30% cover 42%}
 html:not(.reduce-motion) .mv-path li::before{animation:mv-thread linear both;animation-timeline:view();animation-range:entry 60% cover 50%}
-html:not(.reduce-motion) body::after{content:"";position:fixed;z-index:120;top:0;left:0;right:0;height:2px;background:var(--silver);transform-origin:left;pointer-events:none;animation:mv-read linear both;animation-timeline:scroll(root)}
-html.intro-active body::after,html body:has(#view-builder.is-active)::after{display:none!important}
 }}
 .reduce-motion .mv-stage,.reduce-motion .mv-stage *,.reduce-motion .mv-stage ::before{transition:none!important}
 @media (prefers-reduced-motion:reduce){.mv-stage,.mv-stage *,.mv-stage ::before{transition:none!important}}
@@ -287,7 +302,6 @@ html.intro-active body::after,html body:has(#view-builder.is-active)::after{disp
 @keyframes mv-stand{from{transform:perspective(1200px) rotateX(22deg) scale(.9);transform-origin:50% 100%}to{transform:none;transform-origin:50% 100%}}
 @keyframes mv-light{from{opacity:.22;transform:translateX(18px)}}
 @keyframes mv-thread{from{transform:scaleY(0)}}
-@keyframes mv-read{from{transform:scaleX(0)}}
 /* Do pedido ao ar */
 .mv-path{padding-block:clamp(32px,6vw,80px)}
 .mv-path h2{margin-bottom:clamp(24px,4vw,44px)}

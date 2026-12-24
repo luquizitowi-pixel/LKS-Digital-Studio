@@ -30,7 +30,8 @@
     azure: { name: 'Microsoft', does: 'Entrar com um toque. Serve para Outlook e contas de empresa.', manage: 'https://account.live.com/consent/Manage', fill: true, path: 'M4 4h7.5v7.5H4zM12.5 4H20v7.5h-7.5zM4 12.5h7.5V20H4zM12.5 12.5H20V20h-7.5z' },
     github: { name: 'GitHub', does: 'Para quem programa: entrar com um toque. A LKS não vê os seus repositórios.', manage: 'https://github.com/settings/applications', path: 'M8.5 8l-4 4 4 4M15.5 8l4 4-4 4M13.5 6l-3 12' }
   };
-  function money(cents) { return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+  var coin; /* montar o formato é caro no celular: um só, e na primeira vez que precisar */
+  function money(cents) { coin = coin || new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }); return coin.format(cents / 100); }
   function size(b) { return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : b + ' bytes'; }
   function zone() { return (A && A.perfil.timezone) || undefined; }
   function day(v) { return new Date(v).toLocaleDateString('pt-BR', { timeZone: zone() }); }
@@ -443,6 +444,7 @@
     });
   }
   on('c-qr', async function () {
+    await LKS.tela.script('js/vendor/qrcode.js?v=1');
     var live = A.projetos.filter(function (p) { return p.url; });
     dialog('QR Code do site', function (body) {
       var select = el('select'), label = el('label', '', 'Site'), canvas = el('canvas', 'acc-qr'), url = el('p', 'st-small');
@@ -470,8 +472,8 @@
     T.download('meus-dados-lks-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(data, null, 2), 'application/json');
     T.toast('Arquivo baixado. Guarde em um lugar seguro.');
   });
-  $('c-problema').addEventListener('click', function () { LKS.contato('Quero relatar um problema.\nO que aconteceu: \nEm qual tela: \nAparelho e navegador: ' + navigator.userAgent.slice(0, 200)); });
-  $('c-sugestao').addEventListener('click', function () { LKS.contato('Tenho uma sugestão para a LKS: '); });
+  $('c-problema').addEventListener('click', function () { LKS.suporte('Problema técnico', 'O que aconteceu: \nEm qual tela: \nAparelho e navegador: ' + navigator.userAgent.slice(0, 200)); });
+  $('c-sugestao').addEventListener('click', function () { LKS.suporte('Sugestão', ''); });
   async function device() {
     var text = 'Este navegador não informa quanto espaço está em uso.';
     try { var e = await navigator.storage.estimate(); if (e.usage != null) text = 'O site usa cerca de ' + size(e.usage) + ' neste navegador, contando fotos, conversas e rascunhos.'; } catch (error) { /* navegador antigo */ }

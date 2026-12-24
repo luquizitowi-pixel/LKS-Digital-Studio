@@ -29,6 +29,9 @@ const OPEN = Object.freeze({ user: 3, session: 3, ip: 6 });
 /* Nenhuma chamada passa disto na entrada, qualquer que seja a rota. */
 const MAX_INPUT_TOKENS = 250000;
 
+/* Pesquisa na internet: preço de cada uma e o quanto os textos achados podem somar na entrada. Só conta quando está ligada (equipe.js). */
+const SEARCH_USD = 0.01, SEARCH_TOKENS = 20000;
+
 /** Regras que o banco confere antes de aceitar o pedido. */
 function rules(kind, logged) {
   const list = [], op = OPERATIONS[kind];
@@ -73,4 +76,4 @@ function estimate(system, messages) {
   return Math.ceil(n) + 50;
 }
 
-module.exports = { DEFAULT_MODEL, NO_EFFORT, OPERATIONS, OPEN, MAX_INPUT_TOKENS, rules, cost, estimate };
+module.exports = { DEFAULT_MODEL, NO_EFFORT, OPERATIONS, OPEN, MAX_INPUT_TOKENS, rules, cost, estimate, SEARCH_USD, SEARCH_TOKENS };

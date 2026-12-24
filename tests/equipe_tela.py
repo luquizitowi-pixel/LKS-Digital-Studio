@@ -1,4 +1,4 @@
-"""Equipe da LKS (Atendimento, Criativa e Web) e o modo vitrine: o que o site oferece enquanto a IA está desligada."""
+"""Equipe da LKS (Web, Criativa e Construtora) e o modo vitrine: o que o site oferece enquanto a IA está desligada."""
 import sys
 from playwright.sync_api import sync_playwright
 from navegador import B, PNG, check, results, until
@@ -40,23 +40,23 @@ with sync_playwright() as pw:
     print('\nVitrine: IA desligada')
     pg = open_page(b, False); pg.goto(B)
     until(pg, "document.documentElement.classList.contains('vitrine')")
-    check('a barra do celular troca criar por contato', pg.evaluate("[...document.querySelectorAll('.lks-bar a')].filter(a => a.offsetParent).map(a => a.dataset.nav)") == ['inicio', 'servicos', 'ias', 'contato', 'conta'])
+    check('a barra do celular tem Criar site', pg.evaluate("[...document.querySelectorAll('.lks-bar a')].filter(a => a.offsetParent).map(a => a.dataset.nav)") == ['inicio', 'servicos', 'builder', 'ias', 'conta'])
     until(pg, "(() => { const a = document.querySelector('.lks-bar a[aria-current]').getBoundingClientRect(), b = document.querySelector('.mv-pill').getBoundingClientRect(); return Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2; })()", limit=5)
-    check('some o que depende da IA', shown(pg, '.lks-ask, .main-nav [data-nav="builder"]') == 0)
-    check('o convite não promete a IA', pg.inner_text('.mv-demo .btn-primary') == 'Montar meu rascunho' and 'a IA escreve' not in pg.inner_text('.ct-home') and pg.inner_text('#view-inicio .btn-primary >> nth=0') == 'Montar meu rascunho')
-    pg.evaluate("location.hash = 'builder'"); until(pg, VIEW + " === 'view-ias' && location.hash === '#ias'")
-    check('links para criar levam à equipe', True)
-    check('a conversa com a IA não aparece e a tela diz isso', shown(pg, '#chat, .assistant-card') == 0 and 'ainda não está aberta' in pg.inner_text('.eq-fine') and 'regras prontas' in pg.inner_text('.eq-fine') and 'IA' not in pg.inner_text('#h-ias'))
-    pg.evaluate("location.hash = 'inicio'"); pg.click('.mv-demo .btn-primary'); until(pg, VIEW + " === 'view-ias'")
-    check('o botão da demonstração abre a equipe', True)
+    check('some o que depende da IA', shown(pg, '.lks-ask, .ias-app, .st-memory') == 0)
+    check('o convite não promete a IA', pg.inner_text('.mv-demo .btn-primary') == 'Criar meu site' and 'a IA escreve' not in pg.inner_text('.ct-home') and pg.inner_text('#view-inicio .btn-primary >> nth=0') == 'Criar meu site')
+    pg.click('.mv-demo .btn-primary'); until(pg, VIEW + " === 'view-builder'")
+    check('Criar meu site abre, e diz que está no modo guiado', pg.is_visible('.st-guide') and 'ainda não está ligada' in pg.inner_text('.st-guide'))
+    pg.evaluate("location.hash = 'ias'"); until(pg, VIEW + " === 'view-ias'")
+    check('a conversa com a IA não aparece e a tela diz isso', shown(pg, '#chat, .assistant-card') == 0 and 'ainda não estão ligadas' in pg.inner_text('.eq-fine') and 'regras prontas' in pg.inner_text('.eq-fine') and 'IA' not in pg.inner_text('#h-ias'))
     pg.reload(); check('na volta já abre como vitrine, sem piscar', pg.evaluate("localStorage.getItem('lks-vitrine')") == '1' and pg.is_visible('.eq-talk'))
 
     print('\nO catálogo na vitrine')
     pg.evaluate("LKS.catalogo.show('folio')"); pg.wait_for_selector('.ct-show .site-hero')
-    check('o modelo só oferece o que já funciona', [x.strip() for x in pg.locator('.ct-show .ct-acts button').all_inner_texts()] == ['Quero este modelo'])
-    pg.evaluate("location.hash = 'inicio'"); pg.click('text=Quero este modelo'); until(pg, VIEW + " === 'view-ias'"); step(pg, 'name')
-    pg.fill('#eq-name', 'Livro & Cia'); pg.click('.eq-field .btn'); step(pg, 'type'); pg.click('[data-key=outro]'); pg.fill('#eq-other', 'Editora'); pg.click('.eq-field:not([hidden]) .btn'); step(pg, 'parts')
-    check('testar mantém o modelo escolhido, com o nome e o ramo escritos', 'Fólio' in pg.inner_text('.eq-notes') and 'Editora' in pg.inner_text('.eq-notes') and 'Livro & Cia' in pg.inner_text('.eq-page') and pg.locator('.eq-page .model-folio').count() == 1)
+    check('o modelo só oferece o que já funciona', [x.strip() for x in pg.locator('.ct-show .ct-acts button').all_inner_texts()] == ['Usar este modelo'])
+    pg.click('text=Usar este modelo'); until(pg, VIEW + " === 'view-builder'"); check('o modelo escolhido vai para Criar meu site', 'Fólio' in pg.inner_text('#bchat-options'))
+    pg.fill('#builder-prompt', 'Quero um site para minha editora que se chama Livro & Cia'); pg.click('#builder-start'); pg.click('#bchat-options button:text-is("Empresa de serviços")'); pg.wait_for_selector('#builder-preview .site-hero')
+    check('e o rascunho nasce nele, com o nome escrito', pg.evaluate("[LKS.estudio.project().title, LKS.estudio.project().design.model]") == ['Livro & Cia', 'folio'])
+    pg.evaluate("location.hash = 'ias'"); walk(pg); step(pg, 'parts')
     pg.click('text=Está bom assim'); pg.click('text=Começar de novo'); step(pg, 'name')
     check('começar de novo apaga tudo', pg.evaluate("JSON.parse(localStorage.getItem('lks-equipe')).name") == '' and pg.input_value('#eq-name') == '' and pg.locator('.eq-notes li').count() == 0 and pg.is_visible('.eq-empty'))
 
@@ -67,12 +67,12 @@ with sync_playwright() as pw:
     pg.click('.eq-notes button:has-text("Nome")'); step(pg, 'name'); pg.fill('#eq-name', 'Padaria Aurora'); pg.click('.eq-field .btn'); step(pg, 'done')
     check('mudar o nome não perde o resto', 'Padaria Aurora' in pg.inner_text('.eq-page') and pg.locator('.eq-notes li').count() == 5)
     pg.click('.eq-notes button:has-text("Seções")'); step(pg, 'parts')
-    check('a corrente mostra quem está com o trabalho', pg.inner_text('.eq-names [aria-current=step] strong') == 'Web' and pg.locator('.eq-link.is-on').count() == 1)
+    check('a corrente mostra quem está com o trabalho', pg.inner_text('.eq-names [aria-current=step] strong') == 'Construtora' and pg.locator('.eq-link.is-on').count() == 1)
     before = len(project(pg)); pg.click('[data-key=faq]'); more = len(project(pg)); pg.click('[data-key=faq]')
-    check('a Web monta e desmonta a seção na hora', more == before + 1 and len(project(pg)) == before)
+    check('a Construtora monta e desmonta a seção na hora', more == before + 1 and len(project(pg)) == before)
     pg.click('[data-key=faq]'); pg.reload(); pg.wait_for_selector('.eq-page .site-faq'); check('a equipe lembra de tudo depois de recarregar', 'Padaria Aurora' in pg.inner_text('.eq-page') and pg.get_attribute('.eq', 'data-step') == 'parts')
     pg.click('text=Está bom assim'); pg.click('text=Ver em tela cheia'); check('abre em tela cheia e fecha', pg.locator('.ct-show .site-faq').count() == 1); pg.click('.ct-show [aria-label="Fechar"]'); pg.locator('.ct-show').wait_for(state='detached')
-    check('na vitrine nada é enviado para ninguém, e a tela diz por quê', pg.locator('.eq-acts button').all_inner_texts() == ['Ver em tela cheia', 'Começar de novo'] and 'guardado neste aparelho' in pg.inner_text('.eq-help') and 'ainda não abriu' in pg.inner_text('.eq-help'))
+    check('o rascunho segue para Criar meu site', pg.locator('.eq-acts button').all_inner_texts() == ['Continuar em Criar meu site', 'Ver em tela cheia', 'Começar de novo'])
     check('nada disso chamou a IA', pg.ai == [], pg.ai)
 
     print('\nTodos os ramos e tamanhos')
@@ -95,9 +95,9 @@ with sync_playwright() as pw:
     check('tudo volta sozinho', pg.evaluate("[...document.querySelectorAll('.lks-bar a')].filter(a => a.offsetParent).map(a => a.dataset.nav)") == ['inicio', 'servicos', 'builder', 'ias', 'conta'] and pg.inner_text('.mv-demo .btn-primary') == 'Criar meu site' and 'a IA escreve' in pg.inner_text('.ct-home'))
     pg.evaluate("location.hash = 'ias'"); until(pg, VIEW + " === 'view-ias'"); check('a conversa com as três volta', shown(pg, '.assistant-card') == 3 and pg.inner_text('#h-ias') == 'Três IAs. Uma equipe só.' and 'ainda não' not in pg.inner_text('.eq-fine'))
     pg.click('.eq-models li:first-child button'); pg.click('text=Está bom assim')
-    check('o rascunho vai para a IA, nunca para o e-mail da equipe', pg.locator('.eq-acts button').all_inner_texts() == ['Enviar para a IA', 'Ver em tela cheia', 'Começar de novo'])
+    check('o rascunho vai para a IA, nunca para o e-mail da equipe', pg.locator('.eq-acts button').all_inner_texts() == ['Continuar em Criar meu site', 'Ver em tela cheia', 'Começar de novo'])
     model = pg.evaluate("JSON.parse(localStorage.getItem('lks-equipe')).model"); mail = []; pg.on('request', lambda q: mail.append(q.url) if '/api/contact' in q.url else None)
-    pg.click('text=Enviar para a IA'); until(pg, VIEW + " === 'view-builder'"); pg.wait_for_selector('#builder-preview .site-hero')
+    pg.click('text=Continuar em Criar meu site'); until(pg, VIEW + " === 'view-builder'"); pg.wait_for_selector('#builder-preview .site-hero')
     check('a conversa mostra o rascunho e pergunta as cores', 'Quais cores' in pg.inner_text('#bchat-scroll') and pg.evaluate('LKS.estudio.project().title') == 'Padaria Aurora' and pg.evaluate('LKS.estudio.project().contact.address') is None and pg.ai == [], pg.ai)
     until(pg, "(() => { const m = [...document.querySelectorAll('#bchat-scroll .is-ai')].pop().getBoundingClientRect(), s = document.getElementById('bchat-scroll').getBoundingClientRect(); return m.top >= s.top - 2 && m.top < s.bottom - 40; })()", limit=5); check('a pergunta aparece na tela sem precisar rolar', True)
     pg.click('#bchat-options button:text-is("Manter as cores do modelo")'); pg.wait_for_selector('text=Quer mudar alguma coisa nos produtos'); pg.click('text=Deixar assim por enquanto')
@@ -119,8 +119,8 @@ with sync_playwright() as pw:
     check('se a consulta falhar, o site segue como estava', off.evaluate('LKS.vitrine()') is False and off.is_visible('#view-inicio h1'))
 
     late, held = open_page(b, None), []; late.route('**/api/publicacao?acao=config', lambda r: held.append(r)); late.goto(B); late.evaluate("LKS.catalogo.show('folio')")
-    until(late, "!!document.querySelector('.ct-show')"); late.wait_for_timeout(200); held[0].fulfill(json={'ia': False}); until(late, 'LKS.vitrine()'); late.click('text=Usar este modelo'); until(late, VIEW + " === 'view-ias'")
-    check('resposta atrasada não perde o modelo escolhido', late.evaluate("JSON.parse(localStorage.getItem('lks-equipe')).model") == 'folio')
+    until(late, "!!document.querySelector('.ct-show')"); late.wait_for_timeout(200); held[0].fulfill(json={'ia': False}); until(late, 'LKS.vitrine()'); late.click('text=Usar este modelo'); until(late, VIEW + " === 'view-builder'")
+    check('resposta atrasada não perde o modelo escolhido', 'Fólio' in late.inner_text('#bchat-options'))
 
     print('\nMovimento')
     run = "document.querySelector('.eq').getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect.getTiming().iterations === Infinity && a.effect.target.closest('.eq-chain')).length"

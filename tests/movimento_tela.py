@@ -56,7 +56,7 @@ with sync_playwright() as pw:
     pg.click('.mv-demo .btn-primary')
     pg.wait_for_selector('#builder-prompt', state='visible')
     check('o botão da demonstração abre o construtor', pg.evaluate('location.hash') == '#builder')
-    for name in ['inicio', 'servicos', 'solucoes', 'estudio', 'ias', 'contato', 'conta']:
+    for name in ['inicio', 'servicos', 'solucoes', 'estudio', 'ias', 'conta']:
         pg.evaluate("n => { location.hash = n }", name)
         pg.wait_for_timeout(150); walk(pg)
         until(pg, f"({HIDDEN})('{name}') === 0")
@@ -70,11 +70,11 @@ with sync_playwright() as pw:
     pg.evaluate("location.hash = 'conta'"); pg.click('#acc-tab-seguranca')
     until(pg, glide + "('.acc-tabs')", limit=5)
     check('conta: a marca desliza até a aba escolhida', pg.is_visible('#acc-seguranca'))
-    pg.evaluate("location.hash = 'contato'"); full = "document.querySelector('.cn-fill').style.getPropertyValue('--full')"
+    pg.evaluate("LKS.suporte('', '')"); full = "document.querySelector('.cn-fill').style.getPropertyValue('--full')"
     start = pg.evaluate(full); pg.fill('#f-name', 'Ana'); pg.fill('#f-email', 'errado')
-    check('contato: a linha só enche com campo válido', start == '0' and pg.evaluate(full) == '0.25')
+    check('suporte: a linha só enche com campo válido', start == '0' and pg.evaluate(full) == '0.25')
     pg.fill('#f-email', 'ana@exemplo.com.br')
-    check('contato: e segue enchendo', pg.evaluate(full) == '0.5')
+    check('suporte: e segue enchendo', pg.evaluate(full) == '0.5')
     pg.evaluate("location.hash = 'builder'"); pg.evaluate("document.activeElement.blur()")
     until(pg, "document.getElementById('builder-prompt').placeholder.startsWith('Quero um site')", limit=8)
     pg.focus('#builder-prompt')

@@ -23,9 +23,9 @@ async function t(name, fn) {
 
   console.log('\n/api/chat');
   delete process.env.ANTHROPIC_API_KEY;
-  await t('sem chave configurada -> 503 not_configured com link do WhatsApp', async () => {
+  await t('sem chave configurada -> 503 not_configured e indica Criar meu site', async () => {
     const r = await post('/api/chat', { assistant: 'web', messages: [msg('Oi')] });
-    const j = await r.json(); assert.equal(r.status, 503); assert.equal(j.error.code, 'not_configured'); assert(j.error.message.includes('#contato'));
+    const j = await r.json(); assert.equal(r.status, 503); assert.equal(j.error.code, 'not_configured'); assert(j.error.message.includes('Criar meu site'));
   });
   process.env.ANTHROPIC_API_KEY = 'chave-de-teste';
   for (const a of ['atendimento', 'web', 'criativa']) {
@@ -35,7 +35,7 @@ async function t(name, fn) {
       const j = await r.json(); assert.equal(r.status, 200); assert(j.reply.includes('Quero um site')); assert.equal(j.assistant, a);
       const call = up.state.chatCalls[0];
       assert.equal(call.headers['x-api-key'], 'chave-de-teste');
-      assert(call.body.system.includes('Bauru') && call.body.system.includes('#contato'));
+      assert(call.body.system.includes('Bauru') && call.body.system.includes('Criar meu site'));
       assert(!JSON.stringify(j).includes('chave-de-teste'));
     });
   }
@@ -611,8 +611,55 @@ async function t(name, fn) {
     assert.equal(last.status, 429);
   });
 
+  console.log('\nEquipe: uma chamada, três funções');
+  const sheet = { web: 'Padaria em Bauru', criativa: 'Tons de trigo', construtora: 'Duas páginas' };
+  await t('a conversa devolve a ficha da equipe em uma chamada só, e a ficha volta como contexto', async () => {
+    security.resetRateLimits(); up.state.chatCalls.length = 0;
+    up.state.reply = { resposta: 'Boa ideia.', acao: 'conversar', anexos: [], lembrar: [], equipe: { ...sheet, outra: 'x', web: `  ${'a'.repeat(900)}` } };
+    const j = await (await post('/api/conversa', { message: 'Quero um site para minha padaria', team: { web: 'Ficha antiga', hack: 'x' } })).json();
+    assert.equal(up.state.chatCalls.length, 1); assert.deepEqual(Object.keys(j.team), ['web', 'criativa', 'construtora']); assert.equal(j.team.web.length, 500); assert.deepEqual(j.sources, []);
+    const sent = up.state.chatCalls[0].body, text = JSON.stringify(sent.messages);
+    assert(text.includes('Ficha antiga') && !text.includes('hack')); assert(/Criativa: decide/.test(sent.system));
+  });
+  await t('pesquisa desligada por padrão: nenhuma ferramenta, e a IA é proibida de dizer que pesquisou', async () => {
+    const sent = up.state.chatCalls[0].body; assert.equal(sent.tools, undefined); assert(sent.system.includes('nunca diga que pesquisou'));
+  });
+  await t('a ficha chega a perguntas, criação e edição', async () => {
+    for (const body of [{ step: 'questions', prompt: 'Site para minha padaria em Bauru' }, { prompt: 'Site para minha padaria em Bauru' }]) {
+      security.resetRateLimits(); up.state.chatCalls.length = 0; await post('/api/builder', { ...body, team: sheet });
+      assert(up.state.chatCalls[0].body.messages[0].content.includes('Tons de trigo'), body.step);
+    }
+    const project = { title: 'Trigo', tagline: 'x', sections: [{ type: 'hero', heading: 'Pão', body: 'Quente' }], contact: {}, design: { seed: 1, angle: 135, colors: require('../js/site-projeto').asPalette(require('../js/site-projeto').PALETTES[0]) } };
+    security.resetRateLimits(); up.state.chatCalls.length = 0; await post('/api/builder', { step: 'edit', request: 'mude o título', project, team: sheet });
+    assert(up.state.chatCalls[0].body.messages[0].content.includes('Tons de trigo'));
+  });
+  await t('telefone escrito só na ficha não vira contato do site', async () => {
+    security.resetRateLimits(); up.state.reply = { reply: 'Pronto.', contact: { whatsapp: '11988887777' }, title: 'Novo' };
+    const project = { title: 'Trigo', tagline: 'x', sections: [{ type: 'hero', heading: 'Pão', body: 'Quente' }], contact: {}, design: { seed: 1, angle: 135, colors: require('../js/site-projeto').asPalette(require('../js/site-projeto').PALETTES[0]) } };
+    const j = await (await post('/api/builder', { step: 'edit', request: 'mude o nome para Novo', project, team: { web: 'WhatsApp 11988887777' } })).json();
+    assert.equal(j.changes.title, 'Novo'); assert.equal(j.changes.contact, undefined);
+  });
+  await t('pesquisa ligada: vai com limite, soma o preço, junta os trechos, continua a pausa e só devolve fontes seguras', async () => {
+    const { askAI } = require('../api/_lib/ia'), C = require('../api/_lib/controle'), E = require('../api/_lib/equipe');
+    assert.equal(E.tools(), undefined); process.env.LKS_PESQUISA_WEB = '1';
+    const tools = E.tools(), real = { fetch: global.fetch, reserve: C.reserve, settle: C.settle }, sent = [], held = [], paid = [];
+    const hit = (url) => ({ type: 'web_search_result', url, title: 'Guia' });
+    const answers = [
+      { content: [{ type: 'server_tool_use', id: 's', name: 'web_search', input: {} }, { type: 'web_search_tool_result', tool_use_id: 's', content: [hit('https://a.com/1'), hit('javascript:alert(1)')] }], stop_reason: 'pause_turn', usage: { input_tokens: 1000, output_tokens: 100, server_tool_use: { web_search_requests: 1 } } },
+      { content: [{ type: 'text', text: '{"resposta":"Um ' }, { type: 'text', text: 'trecho"}', citations: [{ type: 'web_search_result_location', url: 'https://a.com/1', title: 'Guia' }] }], stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 100, server_tool_use: { web_search_requests: 0 } } },
+    ];
+    C.reserve = async (op, x) => { held.push(x.usd); return { state: 'ok', call: held.length }; }; C.settle = async (call, state, x) => { paid.push(x.usd); };
+    global.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return new Response(JSON.stringify(answers[sent.length - 1]), { status: 200 }); };
+    try {
+      const out = await askAI({ op: 'x', kind: 'conversa', system: 's', messages: [{ role: 'user', content: 'oi' }], tools });
+      assert.equal(out.text, '{"resposta":"Um trecho"}'); assert.deepEqual(out.sources, [{ url: 'https://a.com/1', title: 'Guia' }]);
+      assert.equal(sent.length, 2); assert.equal(sent[0].tools[0].max_uses, 2); assert.equal(sent[1].messages[1].role, 'assistant');
+      assert(held.every((v) => v > 0.02)); assert(paid[0] >= 0.01 && paid[0] < held[0] && paid[1] < 0.01, paid);
+    } finally { global.fetch = real.fetch; C.reserve = real.reserve; C.settle = real.settle; delete process.env.LKS_PESQUISA_WEB; }
+  });
+
   console.log('\n/api/contact');
-  const form = { name: 'Maria Souza', email: 'maria@exemplo.com', service: 'Landing page', message: 'Preciso de uma landing page para minha loja.' };
+  const form = { name: 'Maria Souza', email: 'maria@exemplo.com', service: 'Problema técnico', message: 'O meu site não abre no celular desde ontem.' };
   delete process.env.FORMSPREE_FORM_ID;
   await t('sem FORMSPREE_FORM_ID -> 503 not_configured', async () => { const r = await post('/api/contact', form); assert.equal((await r.json()).error.code, 'not_configured'); });
   process.env.FORMSPREE_FORM_ID = 'abc123';

@@ -1,22 +1,20 @@
-/* Monta o pedido de orçamento e leva ao formulário. */
+/* Junta os serviços escolhidos em um pedido e abre "Criar meu site" com ele começado. */
 (function () {
   var view = document.getElementById('view-servicos');
   if (!view || !window.LKS) return;
   var box = document.createElement('div');
   box.className = 'container lks-block';
-  box.innerHTML = '<h2>Monte seu orçamento</h2><div class="lks-chips"></div><a class="btn btn-primary"></a>';
+  box.innerHTML = '<h2>Monte o seu pedido</h2><div class="lks-chips"></div><a class="btn btn-primary" href="#builder"></a>';
   var link = box.lastChild;
   var chosen = [];
   function update() {
-    link.textContent = chosen.length ? 'Pedir orçamento (' + chosen.length + ')' : 'Pedir orçamento';
-    var what = chosen.length ? ' de: ' + chosen.join(', ') : '';
-    link.href = '#contato';
-    link.onclick = window.LKS.contato.bind(null, 'Olá! Vim pelo site da LKS Digital Studio e gostaria de um orçamento' + what + '.');
+    link.textContent = chosen.length ? 'Criar meu site com isto (' + chosen.length + ')' : 'Criar meu site';
+    if (chosen.length) link.dataset.ideia = 'Quero um site com ' + chosen.join(', ') + '.'; else delete link.dataset.ideia;
   }
-  ['Site institucional', 'Landing page', 'Identidade visual', 'Design e comunicação visual', 'Atendimento com IA'].forEach(function (name) {
+  ['apresentação da empresa', 'página de vendas', 'loja virtual', 'galeria de fotos', 'visual elegante', 'perguntas frequentes', 'botão de WhatsApp'].forEach(function (name) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.textContent = name;
+    b.textContent = name[0].toUpperCase() + name.slice(1);
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', function () {
       var i = chosen.indexOf(name);

@@ -1,6 +1,6 @@
 /* Perguntas prontas: um toque abre as IAs e envia. */
 (function () {
-  var questions = ['Quais serviços a LKS oferece?', 'Qual a diferença entre site e landing page?', 'Como começo um orçamento?', 'Como funciona o atendimento com IA?'];
+  var questions = ['Quais serviços a LKS oferece?', 'Qual a diferença entre site e landing page?', 'Como começo o meu site?', 'Como funciona o atendimento com IA?'];
   ['inicio', 'estudio', 'servicos', 'solucoes'].forEach(function (name) {
     var view = document.getElementById('view-' + name);
     if (!view) return;

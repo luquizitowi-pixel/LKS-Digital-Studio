@@ -88,12 +88,12 @@
     var box = el('section', 'container mv-demo'), copy = el('div', 'mv-copy'), stage = el('div', 'mv-stage');
     box.setAttribute('aria-labelledby', 'mv-title');
     var title = el('h2', '', 'Você descreve. O site aparece.'); title.id = 'mv-title';
-    var go = el('a', 'btn btn-primary', 'Criar meu site'); go.href = '#builder'; go.dataset.vitrine = 'Montar meu rascunho';
+    var go = el('a', 'btn btn-primary', 'Criar meu site'); go.href = '#builder';
     var pause = el('button', 'mv-pause', 'Pausar demonstração'); pause.type = 'button';
     var actions = el('div', 'actions'), tabs = el('div', 'mv-tabs'); actions.append(go, pause);
     tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Escolher o exemplo da demonstração');
     EXAMPLES.forEach(function (x, i) { var b = el('button', '', x.tab); b.type = 'button'; b.addEventListener('click', function () { show(i); }); tabs.append(b); });
-    var lead = el('p', '', 'Conte o que você precisa, do seu jeito. A LKS monta o site, e você muda o que quiser conversando.'); lead.dataset.vitrine = 'Responda poucas perguntas e veja o rascunho do seu site na hora.';
+    var lead = el('p', '', 'Conte o que você precisa, do seu jeito. A LKS monta o site, e você muda o que quiser conversando.');
     copy.append(title, lead, tabs, actions);
     stage.setAttribute('aria-hidden', 'true'); /* ilustração: o texto ao lado já diz o mesmo */
     var ask = el('p', 'mv-ask'), typed = el('span'), state = el('p', 'mv-state'), label = el('span');
@@ -165,7 +165,10 @@
 
   /* ---------- Menu do celular: a pastilha prateada desliza até o item escolhido ---------- */
   var menu = document.querySelector('.lks-bar'), pill;
-  function slide() {
+  var sliding = 0;
+  function slide() { if (!sliding) sliding = requestAnimationFrame(place); } /* uma medição por quadro, não uma por aviso */
+  function place() {
+    sliding = 0;
     var to = menu.querySelector('a[aria-current]');
     pill.hidden = !to || !to.offsetWidth;
     if (pill.hidden) return;
@@ -175,7 +178,7 @@
   if (menu) {
     pill = el('i', 'mv-pill'); menu.prepend(pill); menu.classList.add('has-pill');
     new MutationObserver(slide).observe(menu, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
-    /* cada item também: na vitrine alguns somem e os outros mudam de lugar */
+    /* cada item também: o texto do item aberto muda a largura dos outros */
     if ('ResizeObserver' in window) { var sizes = new ResizeObserver(slide); sizes.observe(menu); menu.querySelectorAll('a').forEach(function (a) { sizes.observe(a); }); }
     slide();
   }
