@@ -1,6 +1,6 @@
 # Antes de pagar a API
 
-Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
+Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 24 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
 
 > **Ainda não é hora de comprar créditos de IA.** Restam pendências que se resolvem sem eles.
 
@@ -9,6 +9,9 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 | Critério | Implementado | Testado neste computador | Comprovado no serviço real |
 |---|---|---|---|
 | Construtor | Sim | Sim, IA simulada | Não |
+| Criar meu site sem IA (modo guiado) | Sim | Sim | Não se aplica: roda no aparelho. Ainda não publicado |
+| Equipe Web, Criativa e Construtora em uma chamada | Sim | Sim, IA simulada | Não |
+| Pesquisa na internet | Preparada e desligada. É paga: US$ 0,01 por pesquisa | Sim, simulada | Não |
 | Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Estrutura e isolamento, sim. Nenhuma conta foi criada lá |
 | Minha conta (perfil, conexões, duas etapas, avisos, dados) | Sim | Sim, com login e banco de verdade; GitHub e e-mail simulados | Migração 011 aplicada no Supabase real. Nenhuma conta foi criada lá |
 | Edição e salvamento | Sim | Sim | Não |
@@ -39,7 +42,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 23 de dezembro de 202
 | Atual (Node) | 41 de 41 | 1299 passaram, 0 falharam |
 | Cloudflare simulada | 41 de 41 | 1298 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
 
-O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, rascunho montado por regras prontas e pedido pelo formulário.
+O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, e "Criar meu site" no modo guiado, por regras.
 
 O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "não sei", criar, mudar, criar a conta, confirmar pelo link do e-mail, escolher o endereço, ver o preço, ter o pagamento recusado, pagar, publicar sozinho, abrir em outro aparelho e voltar para mudar o site.
 

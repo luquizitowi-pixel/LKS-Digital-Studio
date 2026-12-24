@@ -39,7 +39,8 @@ Os últimos quatro usam `pip install playwright`.
 | `modelos`, `modelos_tela` | Catálogo, publicação com qualquer modelo sem cobrança a mais e as fotos do modelo no site publicado |
 | `movimento` | Animações do site da LKS: entradas, demonstração da página inicial, pausa e opção de menos movimento |
 | `aparencia` | Minha conta sem login: cores (preto e cinza, branco e cinza, sistema), tamanho do texto, animação, abertura, nome, rascunho; contraste do tema claro em todas as abas |
-| `equipe_tela` | IAs da LKS: Atendimento, Criativa e Web montando o rascunho; modo vitrine, com a IA desligada, e a volta automática quando ela é ligada |
+| `criar_tela` | Criar meu site: modo guiado em dez tipos de site, mudanças, versões, anexos, câmera, interromper, ficha da equipe (IA e câmera simuladas) |
+| `equipe_tela` | IAs da LKS: Web, Criativa e Construtora montando o rascunho; modo vitrine, com a IA desligada, e a volta automática quando ela é ligada |
 | `conectar` | O conector do domínio contra uma Cloudflare simulada; os pacotes são montados pela ferramenta oficial, sem publicar |
 | `avancado_tela` | Modo avançado: ver e mudar o código, recusas, desfazer e as 20 versões |
 | `dominios` | Posse, certificado, tomada, abandono, SSRF e consumo |

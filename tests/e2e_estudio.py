@@ -315,7 +315,7 @@ with sync_playwright() as p:
     pg2.route('**/api/builder', lambda r: held.append(r))
     pg2.fill('#builder-prompt', IDEA); pg2.click('#builder-start')
     pg2.wait_for_selector('.st-busy:has-text("Preparando as perguntas")')
-    pg2.click('.st-busy button:text-is("Cancelar")')
+    pg2.click('#builder-start.is-stop')
     pg2.wait_for_selector('#bchat-options button:text-is("Tentar de novo")')
     check('cancelar para a espera e permite tentar de novo', 'Cancelado' in pg2.inner_text('#bchat-log') and pg2.locator('.st-busy').count() == 0)
     held[0].abort(); pg2.unroute('**/api/builder')

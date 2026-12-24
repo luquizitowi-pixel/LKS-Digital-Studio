@@ -1,6 +1,6 @@
 # LKS Digital Studio — site oficial
 
-Site com abertura cinematográfica, seis áreas (Início, Estúdio, Serviços, Soluções, **IAs da LKS** e Contato), WhatsApp integrado, formulário e central de três assistentes de inteligência artificial com backend serverless.
+Site com abertura cinematográfica, **Criar meu site** (conversa em tela cheia que monta o site), Início, Estúdio, Serviços, Soluções, IAs da LKS e Minha conta. O backend fica em `api/`. Como a criação funciona: [docs/plataforma/CRIAR-MEU-SITE.md](docs/plataforma/CRIAR-MEU-SITE.md).
 
 - Localização: Bauru, São Paulo, Brasil
 
@@ -73,7 +73,7 @@ A Vercel hospeda os arquivos estáticos e executa a pasta `api/` como funções 
 5. Em **Settings → Domains**, conecte seu domínio.
 6. Rode, na sua máquina, `node scripts/set-domain.js https://www.seudominio.com.br`, publique de novo e pronto: isso ajusta canonical, `og:url`, imagem de compartilhamento absoluta e cria o `sitemap.xml`.
 
-Sem `ANTHROPIC_API_KEY`, o chat mostra um aviso e leva o visitante ao WhatsApp. Sem `FORMSPREE_FORM_ID`, o formulário faz o mesmo: o botão "Enviar pelo WhatsApp" continua funcionando em todos os casos.
+Sem `ANTHROPIC_API_KEY`, "Criar meu site" funciona no modo guiado, por regras, e a tela avisa. Sem `FORMSPREE_FORM_ID`, o formulário de suporte (Minha conta, Ajuda) mostra um aviso e mantém o texto.
 
 > A Vercel cobra por uso conforme o plano, e a Anthropic cobra por uso da API. Defina um limite de gastos nos dois painéis.
 
@@ -127,5 +127,5 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 - O deploy só leva o que está liberado no `.vercelignore`; libere ali novos arquivos públicos da raiz.
 - Textos, serviços e soluções: `index.html`.
 - Número e mensagem do WhatsApp: `js/config.js` (e os links estáticos do `index.html`; os botões são reescritos pelo JavaScript ao carregar).
-- Serviços do formulário: `index.html` (lista do `<select>`) e `SERVICES` em `api/contact.js`.
+- Assuntos do suporte: `index.html` (lista do `<select>`) e `SERVICES` em `api/contact.js`.
 - Textos legais: seções `#privacidade`, `#termos`, `#cookies` e `#direitos` do `index.html`. Se adicionar novos recursos (análise de acesso, cookies, etc.), atualize esses textos.

@@ -173,3 +173,5 @@ body>.st-toast{position:fixed;z-index:200;bottom:calc(96px + env(safe-area-inset
 @media (min-width:821px){body>.st-toast{bottom:32px}}
 @media (prefers-reduced-motion:reduce){[aria-busy="true"] :is(.acc-stats,.acc-list),.account-page .btn.is-busy::after,.acc-sync::before{animation:none!important}}
 .reduce-motion :is(.acc-stats,.acc-list,.btn.is-busy::after,.acc-sync::before){animation:none}
+
+#support-form{margin-top:18px;scroll-margin-top:150px}
