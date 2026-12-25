@@ -882,7 +882,7 @@
     try { await LKS.memoria.clear(); } catch (e) { /* nada guardado */ }
     chats = [];
     LKS.memoria.forget();
-    if (LKS.equipe) LKS.equipe.forget();
+    try { localStorage.removeItem('lks-equipe'); } catch (e) { /* sem armazenamento */ }
     LKS.conta.forget();
     setText('');
     drawFacts();

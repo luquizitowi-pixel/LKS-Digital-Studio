@@ -1,6 +1,6 @@
 # LKS Digital Studio — site oficial
 
-Site com abertura cinematográfica, **Criar meu site** (conversa em tela cheia que monta o site), Início, Estúdio, Serviços, Soluções, IAs da LKS e Minha conta. O backend fica em `api/`. Como a criação funciona: [docs/plataforma/CRIAR-MEU-SITE.md](docs/plataforma/CRIAR-MEU-SITE.md).
+Site com abertura cinematográfica, **Criar meu site** (conversa em tela cheia que monta o site), Início, Estúdio, Serviços, Soluções e Minha conta. O backend fica em `api/`. Como a criação funciona: [docs/plataforma/CRIAR-MEU-SITE.md](docs/plataforma/CRIAR-MEU-SITE.md).
 
 - Localização: Bauru, São Paulo, Brasil
 
@@ -27,7 +27,6 @@ LKS-Digital-Studio/
 │   ├── photos.js           POST /api/photos → fotos do Pexels
 │   ├── auth.js             GET /api/auth → confere a sessão do Supabase
 │   ├── conversa.js         POST /api/conversa → conversa do LKS Estúdio (criar site)
-│   ├── contact.js          POST /api/contact → Formspree
 │   ├── projetos.js         projetos, versões e fotos da conta
 │   ├── publicacao.js       endereço, publicação e domínio próprio
 │   ├── pagamentos.js       pedidos e avisos do Mercado Pago
@@ -61,7 +60,6 @@ A Vercel hospeda os arquivos estáticos e executa a pasta `api/` como funções 
    | Variável | Obrigatória | Para quê |
    |---|---|---|
    | `ANTHROPIC_API_KEY` | sim, para as IAs | Chave da API da Anthropic (console.anthropic.com). Fica só no servidor. |
-   | `FORMSPREE_FORM_ID` | sim, para o formulário | Crie um formulário em formspree.io e copie só o código final de `https://formspree.io/f/CODIGO`. |
    | `ALLOWED_ORIGINS` | recomendada | Seu domínio, ex.: `https://www.seudominio.com.br` (bloqueia o uso da API por outros sites). |
    | `CHAT_SIGNING_SECRET` | não | Assina o histórico do chat. Sem ele, a assinatura deriva da `ANTHROPIC_API_KEY`. |
    | `PEXELS_API_KEY` | não | Fotografias dos sites criados. Sem ela, entram ilustrações. |
@@ -73,7 +71,7 @@ A Vercel hospeda os arquivos estáticos e executa a pasta `api/` como funções 
 5. Em **Settings → Domains**, conecte seu domínio.
 6. Rode, na sua máquina, `node scripts/set-domain.js https://www.seudominio.com.br`, publique de novo e pronto: isso ajusta canonical, `og:url`, imagem de compartilhamento absoluta e cria o `sitemap.xml`.
 
-Sem `ANTHROPIC_API_KEY`, "Criar meu site" funciona no modo guiado, por regras, e a tela avisa. Sem `FORMSPREE_FORM_ID`, o formulário de suporte (Minha conta, Ajuda) mostra um aviso e mantém o texto.
+Sem `ANTHROPIC_API_KEY`, "Criar meu site" funciona no modo guiado, por regras, e a tela avisa.
 
 > A Vercel cobra por uso conforme o plano, e a Anthropic cobra por uso da API. Defina um limite de gastos nos dois painéis.
 
@@ -127,5 +125,4 @@ Os testes usam um provedor de IA **simulado**. A conversa com a IA real só func
 - O deploy só leva o que está liberado no `.vercelignore`; libere ali novos arquivos públicos da raiz.
 - Textos, serviços e soluções: `index.html`.
 - Número e mensagem do WhatsApp: `js/config.js` (e os links estáticos do `index.html`; os botões são reescritos pelo JavaScript ao carregar).
-- Assuntos do suporte: `index.html` (lista do `<select>`) e `SERVICES` em `api/contact.js`.
 - Textos legais: seções `#privacidade`, `#termos`, `#cookies` e `#direitos` do `index.html`. Se adicionar novos recursos (análise de acesso, cookies, etc.), atualize esses textos.

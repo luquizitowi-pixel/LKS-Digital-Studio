@@ -1,25 +1,19 @@
-/* Perguntas prontas: um toque abre as IAs e envia. */
+/* Perguntas prontas: um toque abre "Criar meu site" e envia. */
 (function () {
-  var questions = ['Quais serviços a LKS oferece?', 'Qual a diferença entre site e landing page?', 'Como começo o meu site?', 'Como funciona o atendimento com IA?'];
+  var questions = ['Quais serviços a LKS oferece?', 'Qual a diferença entre site e landing page?', 'Como começo o meu site?', 'Quanto custa colocar no ar?'];
   ['inicio', 'estudio', 'servicos', 'solucoes'].forEach(function (name) {
     var view = document.getElementById('view-' + name);
     if (!view) return;
     var box = document.createElement('div');
-    box.className = 'container lks-block so-ia';
-    box.innerHTML = '<h2>Pergunte para a IA</h2><div class="lks-chips"></div>';
+    box.className = 'container lks-block';
+    box.innerHTML = '<h2>Tire uma dúvida</h2><div class="lks-chips"></div>';
     questions.forEach(function (q) {
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = q;
       b.addEventListener('click', function () {
-        location.hash = 'ias';
-        setTimeout(function () {
-          var input = document.getElementById('chat-input');
-          var form = document.getElementById('composer');
-          if (!input || !form || input.disabled) return;
-          input.value = q;
-          form.requestSubmit();
-        }, 150);
+        LKS.estudio.start(q);
+        document.getElementById('bchat-form').requestSubmit();
       });
       box.lastChild.appendChild(b);
     });

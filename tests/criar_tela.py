@@ -106,6 +106,14 @@ with sync_playwright() as pw:
     ai.unroute('**/api/conversa'); ai.route('**/api/conversa', lambda r: r.fulfill(status=503, json={'error': {'code': 'not_configured', 'message': 'x'}}))
     ai.click('.st-head [data-new-chat]'); check('se a chave sair do servidor, continua no modo guiado', 'Como o site vai se chamar' in say(ai, 'Quero um site para minha academia'))
 
+    print('\nDúvidas e modo certo')
+    for ask, part in (('Quais serviços a LKS oferece?', 'landing pages'), ('Qual a diferença entre site e landing page?', 'uma página só'), ('Quanto custa colocar no ar?', 'Publicar no ar'), ('Como falo com o suporte?', 'Minha conta')):
+        pg.click('.st-head [data-new-chat]'); check(f'responde: {ask}', part in say(pg, ask))
+    pg.click('.st-head [data-new-chat]'); check('pedido de site em forma de pergunta não vira dúvida', 'vai se chamar' in say(pg, 'Vocês podem criar um site para minha padaria?'))
+    off = open_page(b, True); off.route('**/api/publicacao?acao=config', lambda r: r.abort()); off.reload(); off.wait_for_timeout(300); check('se a consulta falhar, o site segue como estava', off.evaluate('LKS.vitrine()') is False)
+    held = []; off.unroute('**/api/publicacao?acao=config'); off.route('**/api/publicacao?acao=config', lambda r: held.append(r)); off.reload(); off.evaluate("LKS.catalogo.show('folio')"); until(off, "!!document.querySelector('.ct-show')"); off.wait_for_timeout(200)
+    held[0].fulfill(json={'ia': False}); until(off, 'LKS.vitrine()'); off.click('text=Usar este modelo'); until(off, "document.getElementById('bchat-options').innerText.includes('Fólio')"); check('resposta atrasada não perde o modelo escolhido', True)
+
     print('\nTamanhos de tela')
     for width in (320, 390, 768, 1280):
         pg.set_viewport_size({'width': width, 'height': 800}); pg.wait_for_timeout(80)

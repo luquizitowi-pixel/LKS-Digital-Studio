@@ -15,7 +15,6 @@ async function t(name, fn) {
   const up = await mock.start(4010);
   process.env.LKS_AI_CONTROL = 'memoria'; /* aqui só as rotas; o controle no banco tem os testes dele em tests/plataforma/ia.test.js */
   process.env.ANTHROPIC_API_URL = 'http://localhost:4010/v1/messages';
-  process.env.FORMSPREE_BASE_URL = 'http://localhost:4010/f';
   const srv = await devServer.start(3111);
   const B = 'http://localhost:3111';
   const post = (p, body, headers = {}) => fetch(B + p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
@@ -658,34 +657,7 @@ async function t(name, fn) {
     } finally { global.fetch = real.fetch; C.reserve = real.reserve; C.settle = real.settle; delete process.env.LKS_PESQUISA_WEB; }
   });
 
-  console.log('\n/api/contact');
-  const form = { name: 'Maria Souza', email: 'maria@exemplo.com', service: 'Problema técnico', message: 'O meu site não abre no celular desde ontem.' };
-  delete process.env.FORMSPREE_FORM_ID;
-  await t('sem FORMSPREE_FORM_ID -> 503 not_configured', async () => { const r = await post('/api/contact', form); assert.equal((await r.json()).error.code, 'not_configured'); });
-  process.env.FORMSPREE_FORM_ID = 'abc123';
-  await t('envio válido é encaminhado ao Formspree', async () => {
-    up.state.formCalls.length = 0; const r = await post('/api/contact', form); assert.equal(r.status, 200);
-    assert.equal(up.state.formCalls[0].url, '/f/abc123'); assert.equal(up.state.formCalls[0].body.email, 'maria@exemplo.com');
-  });
-  await t('campos inválidos -> 400 com lista de campos', async () => {
-    const r = await post('/api/contact', { name: 'M', email: 'x', service: 'Hack', message: 'curta' }); const j = await r.json();
-    assert.equal(r.status, 400); assert.deepEqual(Object.keys(j.error.fields).sort(), ['email', 'message', 'name', 'service']);
-  });
-  await t('honeypot preenchido é descartado sem encaminhar', async () => {
-    up.state.formCalls.length = 0; const r = await post('/api/contact', { ...form, website: 'http://spam' }); assert.equal(r.status, 200); assert.equal(up.state.formCalls.length, 0);
-  });
-  await t('falha do Formspree -> 502', async () => { up.state.mode = 'formfail'; const r = await post('/api/contact', form); assert.equal(r.status, 502); up.state.mode = 'ok'; });
-  await t('projeto do estúdio segue junto; código estranho é descartado', async () => {
-    up.state.formCalls.length = 0;
-    await post('/api/contact', { ...form, project: 'LKS1:' + 'QUJD'.repeat(20) });
-    await post('/api/contact', { ...form, project: '<script>alert(1)</script>' });
-    assert.equal(up.state.formCalls[0].body.project, 'LKS1:' + 'QUJD'.repeat(20)); assert.equal(up.state.formCalls[1].body.project, undefined);
-  });
-  await t('contato acima do limite de tamanho -> 413 sem encaminhar', async () => {
-    up.state.formCalls.length = 0;
-    assert.equal((await post('/api/contact', { ...form, project: 'LKS1:' + 'A'.repeat(70000) })).status, 413); assert.equal(up.state.formCalls.length, 0);
-  });
-  await t('limite de envios -> 429', async () => { let l; for (let i = 0; i < 6; i++) l = await post('/api/contact', form); assert.equal(l.status, 429); });
+  await t('o envio por e-mail não existe mais', async () => { assert.equal((await post('/api/contact', { name: 'Maria' })).status, 404); });
 
   console.log('\nArquivos servidos');
   await t('api/, scripts/ e tests/ não são servidos como estáticos', async () => {

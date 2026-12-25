@@ -50,13 +50,13 @@ with sync_playwright() as pw:
     check('tocar em um exemplo mostra aquele exemplo', pg.inner_text('.mv-win .mv-bar b') == 'Seu pet shop' and pg.get_attribute('.mv-tabs button:has-text("Pet shop")', 'aria-pressed') == 'true')
     pill = "(() => { const a = document.querySelector('.lks-bar a[aria-current]').getBoundingClientRect(), b = document.querySelector('.mv-pill').getBoundingClientRect(); return Math.abs(a.left - b.left) < 2 && Math.abs(a.width - b.width) < 2; })()"
     check('a pastilha do menu está no item atual', pg.evaluate(pill))
-    pg.evaluate("location.hash = 'ias'"); until(pg, "document.querySelector('.view.is-active').id === 'view-ias' && " + pill, limit=5)
+    pg.evaluate("location.hash = 'servicos'"); until(pg, "document.querySelector('.view.is-active').id === 'view-servicos' && " + pill, limit=5)
     check('e desliza para o item escolhido', True)
     pg.evaluate("location.hash = 'inicio'"); until(pg, "document.querySelector('.view.is-active').id === 'view-inicio'", limit=5)
     pg.click('.mv-demo .btn-primary')
     pg.wait_for_selector('#builder-prompt', state='visible')
     check('o botão da demonstração abre o construtor', pg.evaluate('location.hash') == '#builder')
-    for name in ['inicio', 'servicos', 'solucoes', 'estudio', 'ias', 'conta']:
+    for name in ['inicio', 'servicos', 'solucoes', 'estudio', 'conta']:
         pg.evaluate("n => { location.hash = n }", name)
         pg.wait_for_timeout(150); walk(pg)
         until(pg, f"({HIDDEN})('{name}') === 0")
@@ -70,11 +70,6 @@ with sync_playwright() as pw:
     pg.evaluate("location.hash = 'conta'"); pg.click('#acc-tab-seguranca')
     until(pg, glide + "('.acc-tabs')", limit=5)
     check('conta: a marca desliza até a aba escolhida', pg.is_visible('#acc-seguranca'))
-    pg.evaluate("LKS.suporte('', '')"); full = "document.querySelector('.cn-fill').style.getPropertyValue('--full')"
-    start = pg.evaluate(full); pg.fill('#f-name', 'Ana'); pg.fill('#f-email', 'errado')
-    check('suporte: a linha só enche com campo válido', start == '0' and pg.evaluate(full) == '0.25')
-    pg.fill('#f-email', 'ana@exemplo.com.br')
-    check('suporte: e segue enchendo', pg.evaluate(full) == '0.5')
     pg.evaluate("location.hash = 'builder'"); pg.evaluate("document.activeElement.blur()")
     until(pg, "document.getElementById('builder-prompt').placeholder.startsWith('Quero um site')", limit=8)
     pg.focus('#builder-prompt')

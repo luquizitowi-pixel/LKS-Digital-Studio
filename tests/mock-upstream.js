@@ -1,10 +1,10 @@
 'use strict';
 
-/** Provedor de IA e Formspree simulados — apenas para testes locais. */
+/** Provedor de IA simulado — apenas para testes locais. */
 const http = require('http');
 
 function start(port = 4010) {
-  const state = { chatCalls: [], formCalls: [], photoCalls: [], mode: 'ok' };
+  const state = { chatCalls: [], photoCalls: [], mode: 'ok' };
 
   const server = http.createServer((req, res) => {
     let raw = '';
@@ -170,18 +170,6 @@ function start(port = 4010) {
             text: `Resposta simulada de ${body.system.match(/LKS \w+/)[0]} para: ${last}`
           }]
         }));
-      }
-
-      if (req.url.startsWith('/f/')) {
-        state.formCalls.push({ url: req.url, body });
-
-        if (state.mode === 'formfail') {
-          res.statusCode = 500;
-          return res.end('{}');
-        }
-
-        res.setHeader('content-type', 'application/json');
-        return res.end('{"ok":true}');
       }
 
       res.statusCode = 404;

@@ -10,7 +10,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '../..');
-const KEYS = /^(LKS_|SUPABASE_|MP_|RESEND_|ANTHROPIC_|PEXELS_|FORMSPREE_|ALLOWED_|CHAT_|VERCEL$)/;
+const KEYS = /^(LKS_|SUPABASE_|MP_|RESEND_|ANTHROPIC_|PEXELS_|ALLOWED_|CHAT_|VERCEL$)/;
 const S = require('../../api/_lib/security'), dev = require('../../scripts/dev-server');
 process.env.LKS_TESTE_MOTOR = 'cloudflare';
 const stats = { outbound: 0 };

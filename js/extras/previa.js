@@ -101,29 +101,15 @@
     '<p role="status"></p>');
   if (LKS.arquivo.team) box.querySelector('[data-a="codigo"]').textContent = 'Exportar site pronto (equipe LKS)';
   var tips = el('details', 'st-tips');
-  var OPCOES = {};
-  function prices() { OPCOES = {
-    publicar: { nome: 'Publicação + 1º mês', total: P.publicacao + P.hospedagemMes },
-    dominio: { nome: 'Publicação + domínio próprio por 1 ano', total: P.publicacao + P.dominioAno },
-    ano: { nome: 'Domínio próprio por 1 ano', total: P.dominioAno },
-    mes: { nome: 'Mensalidade', total: P.hospedagemMes }
-  }; }
-  prices();
+  /* Só informa: enquanto a publicação automática não está ligada, a LKS não cobra. Quem pagasse ficaria sem o site no ar. */
   function offer() { return '<h3>Como você quer publicar?</h3><div class="lks-buy">' +
-    '<article class="lks-plan"><h4>Com hospedagem mensal</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.hospedagemMes) + ' por mês</strong>. Seu site fica no endereço da LKS.</p>' +
-    '<button type="button" class="btn btn-ghost" data-opcao="publicar">Pagar ' + reais(OPCOES.publicar.total) + ' (publicação + 1º mês)</button></article>' +
-    '<article class="lks-plan"><h4>Com domínio próprio, sem mensalidade</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.dominioAno) + ' por ano</strong>. Você não paga os ' + reais(P.hospedagemMes) + ' todo mês.</p>' +
-    '<button type="button" class="btn btn-primary" data-opcao="dominio">Pagar ' + reais(OPCOES.dominio.total) + ' (publicação + 1º ano)</button></article></div>' +
-    '<p>O pagamento é por Pix. A equipe da LKS confere e publica o site: não é na hora.</p>' +
-    '<p>Já publicou? <button type="button" class="lks-link" data-opcao="mes">Pagar o mês (' + reais(OPCOES.mes.total) + ')</button> ou <button type="button" class="lks-link" data-opcao="ano">pagar o ano com domínio próprio (' + reais(OPCOES.ano.total) + ')</button></p>'; }
+    '<article class="lks-plan"><h4>Com hospedagem mensal</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.hospedagemMes) + ' por mês</strong>. Seu site fica no endereço da LKS.</p></article>' +
+    '<article class="lks-plan"><h4>Com domínio próprio, sem mensalidade</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.dominioAno) + ' por ano</strong>. Você não paga os ' + reais(P.hospedagemMes) + ' todo mês.</p></article></div>' +
+    '<p><strong>A publicação ainda não está aberta, e nada é cobrado agora.</strong> O seu site fica guardado neste aparelho. Para não perder, use ⋮ e “Baixar cópia do projeto”.</p>'; }
   var plans = make('section', 'lks-plans', offer());
-  document.addEventListener('lks:precos', function () { prices(); plans.innerHTML = offer(); });
+  document.addEventListener('lks:precos', function () { plans.innerHTML = offer(); });
   plans.hidden = true;
   frame.after(box, tips, plans);
-  plans.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-opcao]');
-    if (b) pagar(OPCOES[b.dataset.opcao]);
-  });
 
   var edit = box.querySelector('[data-a="editar"]');
   var menu = box.querySelector('.lks-menu');
@@ -137,7 +123,6 @@
     return Array.prototype.map.call(preview.querySelectorAll('.preview-title,.preview-section :is(h3,h4,p,li,b,dd,figcaption)'), function (n) { return n.textContent; }).join('\n');
   }
   /* a equipe recebe cores, fontes e composição para publicar o site igual à prévia */
-  function identidade() { return LKS.identidade ? '\n' + LKS.identidade() : ''; }
   function label() { edit.textContent = editing ? 'Salvar edição' : paid() ? 'Editar textos' : 'Editar textos (' + LKS.edicoes.left() + ' restantes)'; document.getElementById('acc-edits').textContent = LKS.edicoes.left(); }
   function lock(on) {
     nodes().forEach(function (n) {
@@ -152,56 +137,6 @@
     if (editing) msg.textContent = 'Salve a edição dos textos antes.';
     return !editing;
   }
-
-  /* ---------- Pix ---------- */
-  var pix = make('div', 'lks-pix', '<h3></h3><canvas></canvas><textarea readonly rows="4" aria-label="Pix copia e cola"></textarea><button type="button" class="btn btn-primary">Copiar código Pix</button><button type="button" class="btn btn-ghost">Já paguei</button><p role="status">A liberação é feita depois de conferirmos o pagamento.</p>');
-  pix.hidden = true;
-  box.after(pix);
-  var pedido = '', QR = 'js/vendor/qrcode.js?v=1';
-  function campo(id, v) { return id + ('0' + v.length).slice(-2) + v; }
-  function codigoPix(valor) {
-    var p = campo('00', '01') + campo('26', campo('00', 'br.gov.bcb.pix') + campo('01', window.LKS.pixChave)) +
-      campo('52', '0000') + campo('53', '986') + campo('54', valor) + campo('58', 'BR') +
-      campo('59', 'LKS DIGITAL STUDIO') + campo('60', 'BAURU') + campo('62', campo('05', '***')) + '6304';
-    var c = 0xFFFF;
-    for (var i = 0; i < p.length; i++) {
-      c ^= p.charCodeAt(i) << 8;
-      for (var b = 0; b < 8; b++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF;
-    }
-    return p + ('000' + c.toString(16).toUpperCase()).slice(-4);
-  }
-  async function pagar(opcao) {
-    /* trava: telefone ou CPF nunca aparecem no site */
-    var k = LKS.pixChave;
-    if (!k || /^\+?\d{10,14}$/.test(k)) {
-      Array.prototype.forEach.call(pix.children, function (el, i) { el.hidden = i !== 0; });
-      pix.firstChild.textContent = 'O pagamento por Pix ainda não está configurado.';
-      pix.hidden = false;
-      return;
-    }
-    Array.prototype.forEach.call(pix.children, function (el) { el.hidden = false; });
-    var code = codigoPix((opcao.total / 100).toFixed(2)), cv = pix.querySelector('canvas');
-    pedido = opcao.nome + ' (' + reais(opcao.total) + ')';
-    pix.querySelector('h3').textContent = 'Pix: ' + pedido;
-    pix.querySelector('textarea').value = code;
-    pix.hidden = false;
-    cv.hidden = true;
-    pix.scrollIntoView({ block: 'start' });
-    /* o desenho do QR chega depois; sem ele, o código para copiar já serve */
-    try { await T.script(QR); } catch (e) { return; }
-    if (pix.querySelector('textarea').value !== code) return; /* escolheu outra opção enquanto baixava */
-    var q = new LKSQR.Code(-1, LKSQR.level.M);
-    q.addData(code); q.make();
-    var n = q.getModuleCount(), x = cv.getContext('2d');
-    cv.width = cv.height = (n + 8) * 6;
-    x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
-    for (var r = 0; r < n; r++) for (var col = 0; col < n; col++) if (q.isDark(r, col)) x.fillRect((col + 4) * 6, (r + 4) * 6, 6, 6);
-    cv.hidden = false;
-  }
-  pix.children[3].onclick = function () {
-    navigator.clipboard.writeText(pix.children[2].value).then(function () { pix.lastChild.textContent = 'Código copiado. Cole no app do seu banco.'; });
-  };
-  pix.children[4].onclick = function () { LKS.suporte('Pagamento e publicação', 'Fiz o Pix: ' + pedido + '.\nNome de quem pagou: \nSite: ' + text().slice(0, 1000) + identidade(), S.project()); };
 
   /* ---------- Sugestões ---------- */
   function drawTips(project) {
@@ -244,7 +179,7 @@
   var actions = {
     publicar: async function () {
       if (!ready()) return;
-      /* com a conta e a hospedagem ligadas, publica por aqui; sem elas, segue o pedido para a equipe */
+      /* com a conta e a hospedagem ligadas, publica por aqui; sem elas, mostra os preços e avisa que ainda não abriu */
       var now = await platform();
       /* sem resposta do servidor não se oferece outro jeito de pagar: o cliente pagaria sem o site ir ao ar */
       if (now.failed) { msg.textContent = 'Não conseguimos falar com a LKS agora. Nada foi cobrado. Confira sua internet e toque de novo em "Publicar no ar".'; return; }
@@ -256,7 +191,6 @@
       var must = LKS.projeto.review(S.project()).some(function (t) { return t.must; });
       if (must) tips.open = true;
       plans.hidden = false;
-      T.script(QR).catch(function () { /* tenta de novo na hora do Pix */ });
       (must ? tips : plans).scrollIntoView({ block: 'start' });
     },
     editar: function () {
@@ -316,12 +250,12 @@
     bar.hidden = box.hidden = !project;
     undo.disabled = !can.undo;
     redo.disabled = !can.redo;
-    if (!project) { tips.hidden = plans.hidden = pix.hidden = true; shown = null; fullScreen(false); return; }
+    if (!project) { tips.hidden = plans.hidden = true; shown = null; fullScreen(false); return; }
     if (project !== shown) {
       if (editing) { lock(false); msg.textContent = 'O site mudou e a edição aberta foi fechada.'; } else msg.textContent = '';
       menu.hidden = true;
       more.setAttribute('aria-expanded', 'false');
-      plans.hidden = pix.hidden = true;
+      plans.hidden = true;
       shown = project;
       drawTips(project);
     }

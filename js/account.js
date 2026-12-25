@@ -140,18 +140,29 @@
     var team = {}, facts = LKS.memoria.facts().length;
     try { team = JSON.parse(read('lks-equipe')) || {}; } catch (e) { /* nada guardado */ }
     var on = Boolean(team.name);
-    $('acc-now-title').textContent = on ? 'Continue o site de ' + team.name : 'Comece pelo rascunho do seu site';
-    $('acc-now-text').textContent = on ? 'O seu rascunho está guardado neste aparelho.' : 'Responda poucas perguntas e veja a primeira versão na hora.';
-    $('acc-now-go').textContent = on ? 'Continuar rascunho' : 'Montar meu rascunho';
+    $('acc-now-title').textContent = on ? 'Continue o site de ' + team.name : 'Comece o seu site';
+    $('acc-now-text').textContent = on ? 'O seu rascunho está guardado neste aparelho.' : 'Conte o que você quer e veja a primeira versão na hora.';
+    $('acc-now-go').textContent = on ? 'Continuar rascunho' : 'Criar meu site';
     $('acc-team-text').textContent = on ? 'Guardado neste aparelho: ' + team.name + '.' : 'Nenhum rascunho guardado.';
     $('acc-team-delete').hidden = !on;
     $('acc-facts').textContent = facts ? facts + (facts === 1 ? ' informação guardada' : ' informações guardadas') + ' neste aparelho.' : 'Nada por enquanto. Ela aprende conforme vocês conversam.';
     $('acc-forget').hidden = !facts;
   }
   document.addEventListener('lks:view', function (e) { if (e.detail.view === 'conta') now(); });
+  /* rascunho feito nas antigas "IAs da LKS": segue na conversa, uma vez só */
+  $('acc-now-go').addEventListener('click', function (e) {
+    var s = null;
+    try { s = JSON.parse(read('lks-equipe')); } catch (error) { /* nada guardado */ }
+    if (!s || !s.name || !LKS.regras.TYPES[s.type] || !Array.isArray(s.parts)) return;
+    e.preventDefault();
+    var known = LKS.projeto.MODELS.some(function (m) { return m.key === s.model; });
+    LKS.guiado.fromDraft(s, known ? s.model : LKS.regras.ranking(s)[0].key);
+    write('lks-equipe', '');
+    location.hash = 'builder';
+  });
   $('acc-team-delete').addEventListener('click', async function () {
     if (!(await T.ask('Apagar o rascunho montado com a equipe? Não pode ser desfeito.', 'Apagar rascunho'))) return;
-    LKS.equipe.forget();
+    write('lks-equipe', '');
     now();
     T.toast('Rascunho apagado.');
   });

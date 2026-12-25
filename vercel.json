@@ -63,9 +63,6 @@
     "api/chat.js": {
       "maxDuration": 30
     },
-    "api/contact.js": {
-      "maxDuration": 20
-    },
     "api/photos.js": {
       "maxDuration": 15
     },

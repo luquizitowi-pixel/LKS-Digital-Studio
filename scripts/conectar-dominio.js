@@ -43,7 +43,6 @@ const OWNER_KEYS = [
   ['MP_ACCESS_TOKEN', 'Mercado Pago (pagamentos)', true],
   ['MP_WEBHOOK_SECRET', 'Mercado Pago (aviso de pagamento)', true],
   ['LKS_CF_API_TOKEN', 'Cloudflare (domínio próprio dos clientes: Zone, DNS e Workers Routes, Edit)', false],
-  ['FORMSPREE_FORM_ID', 'formulário de contato', false],
   ['RESEND_API_KEY', 'Resend (e-mails de aviso)', false],
   ['LKS_EMAIL_FROM', 'Resend (remetente)', false],
   ['PEXELS_API_KEY', 'Pexels (fotos)', false],

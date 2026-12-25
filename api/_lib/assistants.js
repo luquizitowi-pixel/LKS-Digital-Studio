@@ -11,7 +11,7 @@ INFORMAÇÕES OFICIAIS DA LKS DIGITAL STUDIO (única fonte de verdade):
 - Nome: LKS Digital Studio.
 - Localização: Bauru, São Paulo, Brasil.
 - Para fazer um site: ${CREATE}, no menu. A pessoa conversa, vê a prévia e pede mudanças. Criar é grátis; o preço para publicar aparece lá, antes de pagar.
-- Suporte técnico (problema com a conta, pagamento ou dados pessoais): Minha conta, Ajuda. A LKS não atende por WhatsApp no site.
+- Conta e dados pessoais: Minha conta, em Ajuda e Privacidade. A LKS não atende por e-mail nem por WhatsApp no site.
 - Áreas do estúdio: criação de sites institucionais, landing pages, identidade visual, design e comunicação visual, e assistentes de inteligência artificial para sites.
 - Identidade da marca: fundo preto, acabamento metálico prateado, estética tecnológica, sofisticada e minimalista.
 `;

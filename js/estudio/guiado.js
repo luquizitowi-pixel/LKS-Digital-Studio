@@ -97,6 +97,25 @@
   }
   function wait(g, key, text, options) { g.waiting = key; g.asked[key] = true; return { say: text, chips: chips(options) }; }
   var MONEY = 'quanto custa|preco d[oe]|valor d[oe]|quanto (?:fica|pago|e\\b)|gratis|mensalidade';
+  /* Dúvidas sobre a LKS: respostas fixas, sem inventar. Só vale para pergunta, nunca para um pedido de site. */
+  var DOUBTS = [
+    ['diferenca.*landing|landing.*(?:diferenca|o que e)|o que e.*landing', 'Um **site** apresenta o negócio inteiro, em várias seções ou páginas. Uma **landing page** é uma página só, feita para um objetivo, como vender um produto ou receber contatos.\n\nOs dois podem ser criados aqui.'],
+    ['servicos?.*(?:lks|voces|ofere)|(?:lks|voces).*(?:faz|ofere|servico)', 'A LKS faz sites institucionais, landing pages, identidade visual, design e comunicação visual, e atendimento com IA para sites. Aqui na conversa você já cria o site.'],
+    ['como (?:comeco|funciona|faco|crio)|por onde comec', 'Conte que site você quer, com o nome e o estilo. Eu monto a prévia aqui mesmo, e depois você pede mudanças: cores, páginas, seções, fotos e contatos. Também dá para falar pelo microfone, tirar foto ou anexar arquivos.'],
+    ['dominio', 'Dá para usar um endereço próprio, como suaempresa.com.br. O preço aparece em “Publicar no ar”, antes de qualquer pagamento.'],
+    ['loja virtual|vende[rm]? (?:online|pela internet|no site)', 'Dá para criar um site com loja: vitrine, sacola e pedidos. A loja só recebe pedidos depois que o site é publicado.'],
+    ['voce e (?:uma )?(?:ia|robo|pessoa|humano)|inteligencia artificial', 'Agora você está no modo guiado: eu sigo regras prontas, sem inteligência artificial. Entendo os pedidos mais comuns e aviso quando não entendo.'],
+    ['meus dados|privacidade|apagar.*(?:conta|dados)', 'As conversas e os sites ficam só neste aparelho até você salvar na conta. Em **Minha conta > Privacidade** você baixa ou apaga os seus dados.'],
+    ['suporte|falar com|atendente|telefone d[ae]|contato d[ae]|problema|nao (?:funciona|abre)', 'Tento ajudar por aqui: diga em qual parte você parou. As respostas prontas ficam em **Minha conta > Ajuda**. A LKS não atende por e-mail nem por WhatsApp no site.']
+  ];
+  function doubt(text) {
+    var t = plain(text).trim();
+    if (!/\?\s*$/.test(t) && !/^(?:quais|qual|como|o que|quem|onde|por que|quanto|voces?|tem|da para|posso)\b/.test(t)) return '';
+    if (/^(?:voces? )?(?:pode|podem|consegue|da para)\s+(?:cri|faz|mont|troc|mud|coloc|adicion|tir)/.test(t)) return '';
+    for (var i = 0; i < DOUBTS.length; i++) if (new RegExp(DOUBTS[i][0]).test(t)) return DOUBTS[i][1];
+    return '';
+  }
+
   function start(c, text) {
     var g = state(c), t = plain(text);
     if (has(t, MONEY) && !read(text).type) return { say: 'Criar, mudar e ver a prévia não custa nada. O valor para colocar no ar aparece na tela “Publicar no ar”, antes de qualquer pagamento.\n\nQue tipo de site você quer?', chips: chips(['Restaurante', 'Loja', 'Portfólio']) };
@@ -270,6 +289,8 @@
   /** Responde uma mensagem. { say, chips, team?, project? (site novo), change? (site mudado), undo? } */
   function answer(c, text, files) {
     var words = (text || '') + (files || []).map(function (f) { return f.kind === 'text' && f.data ? '\n' + f.data : ''; }).join('');
+    var tip = !(files || []).length && doubt(words);
+    if (tip) return { say: tip, chips: c.project ? EDITS() : chips(['Restaurante', 'Loja', 'Portfólio', 'Página de vendas']) };
     var out = c.project ? edit(c, words, files) : start(c, words);
     if (out.project) photos(out.project, words, c.msgs.reduce(function (all, m) { return all.concat(m.files || []); }, []));
     if ((files || []).some(function (f) { return f.kind === 'pdf'; })) out.say += '\n\nO PDF ficou guardado na conversa, mas só a inteligência artificial consegue ler o que está nele.';
@@ -279,7 +300,7 @@
   LKS.guiado = {
     answer: answer,
     read: read,
-    /* rascunho montado em "IAs da LKS" */
+    /* rascunho guardado das antigas "IAs da LKS" */
     fromDraft: function (s, key) {
       var p = R.build({ name: s.name, type: s.type, other: s.other, parts: s.parts.filter(function (k) { return k !== 'place'; }), contact: {} }, key);
       var guide = { name: s.name, type: s.type, other: s.other, shape: '', mood: s.mood, style: '', color: '', dark: false, pieces: [], items: [], contact: {}, asked: { name: true, mood: true }, waiting: '', used: [key], key: key };

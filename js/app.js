@@ -1,10 +1,10 @@
-/* LKS Digital Studio — navegação, abertura, soluções e suporte. */
+/* LKS Digital Studio — navegação, abertura, e soluções. */
 (function () {
   'use strict';
   var LKS = window.LKS;
   var root = document.documentElement;
-  var VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'conta', 'privacidade', 'termos', 'cookies', 'direitos'];
-  var MOVED = { contato: 'builder', criar: 'builder' }; /* endereços antigos continuam levando a algum lugar */
+  var VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'builder', 'conta', 'privacidade', 'termos', 'cookies', 'direitos'];
+  var MOVED = { contato: 'builder', ias: 'builder', criar: 'builder' }; /* endereços antigos continuam levando a algum lugar */
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 
@@ -123,101 +123,8 @@
     select(tabs[0]);
   }
 
-  /* ---------- Suporte técnico (Minha conta, Ajuda) ---------- */
-  function setupForm() {
-    var form = $('#support-form'); if (!form) return;
-    var status = $('#form-status');
-    var submit = $('#form-submit');
-    var fields = {
-      name: $('#f-name'), email: $('#f-email'), service: $('#f-service'), message: $('#f-message')
-    };
-    var EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
-
-    function values() {
-      return {
-        name: fields.name.value.trim(), email: fields.email.value.trim(),
-        service: fields.service.value, message: fields.message.value.trim(),
-        website: $('#f-website').value, project: project
-      };
-    }
-    /* Projeto do estúdio que vai junto, para a equipe abrir o mesmo site. O cliente vê e pode tirar. */
-    var project, attached = $('#form-project');
-    function attach(p) {
-      project = (p && window.LKS.arquivo && window.LKS.arquivo.code(p)) || undefined;
-      attached.hidden = !project;
-      if (project) attached.querySelector('span').textContent = 'O projeto "' + p.title + '" vai junto com a mensagem, sem as suas fotos.';
-    }
-    LKS.suporte = function (subject, message, p) {
-      form.hidden = false;
-      fields.service.value = subject;
-      if (message) fields.message.value = message.slice(0, 3000);
-      attach(p);
-      location.hash = 'conta';
-      Promise.resolve(LKS.conta && LKS.conta.open('ajuda')).then(function () { form.scrollIntoView({ block: 'start' }); fields.name.focus({ preventScroll: true }); });
-      return false;
-    };
-    attached.querySelector('button').addEventListener('click', function () { attach(null); fields.message.focus(); });
-    function setError(key, msg) {
-      var el = $('#e-' + key), input = fields[key];
-      if (msg) { el.textContent = msg; el.hidden = false; input.setAttribute('aria-invalid', 'true'); }
-      else { el.textContent = ''; el.hidden = true; input.removeAttribute('aria-invalid'); }
-    }
-    function validate(v) {
-      var e = {};
-      if (v.name.length < 2) e.name = 'Informe seu nome.';
-      if (!EMAIL.test(v.email)) e.email = 'Informe um e-mail válido, como nome@exemplo.com.';
-      if (!v.service) e.service = 'Escolha o assunto.';
-      if (v.message.length < 10) e.message = 'Conte o que aconteceu com pelo menos 10 caracteres.';
-      return e;
-    }
-    function showStatus(kind, html) {
-      status.hidden = false;
-      status.className = 'form-status is-' + kind;
-      status.textContent = '';
-      if (typeof html === 'string') status.textContent = html; else status.appendChild(html);
-    }
-    function kept(text) { return text + ' O que você escreveu continua aqui.'; }
-
-    Object.keys(fields).forEach(function (k) {
-      fields[k].addEventListener('input', function () { setError(k, ''); });
-    });
-
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var v = values();
-      var errs = validate(v);
-      Object.keys(fields).forEach(function (k) { setError(k, errs[k] || ''); });
-      var first = Object.keys(errs)[0];
-      if (first) { fields[first].focus(); return; }
-
-      submit.disabled = true; submit.textContent = 'Enviando…';
-      showStatus('sending', 'Enviando sua mensagem…');
-      fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
-        .then(function (res) {
-          if (res.ok) {
-            form.reset(); attach(null);
-            showStatus('ok', 'Pedido enviado. A resposta chega no e-mail informado.');
-          } else if (res.status === 400 && res.body.error && res.body.error.fields) {
-            Object.keys(res.body.error.fields).forEach(function (k) { if (fields[k]) setError(k, res.body.error.fields[k]); });
-            showStatus('error', 'Revise os campos destacados e envie de novo.');
-          } else if (res.status === 429) {
-            showStatus('error', kept('Muitos envios seguidos. Tente de novo mais tarde.'));
-          } else {
-            showStatus('error', kept('Não foi possível enviar agora.'));
-          }
-        })
-        .catch(function () { showStatus('error', kept('Sem conexão com o servidor.')); })
-        .then(function () {
-          submit.disabled = false; submit.textContent = 'Enviar ao suporte';
-          status.focus();
-        });
-    });
-  }
-
   /* ---------- Início ---------- */
   setupSolutions();
-  setupForm();
   window.addEventListener('hashchange', onHash);
   showView(routeFromHash(), { focus: false });
   startIntro();

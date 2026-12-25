@@ -48,18 +48,12 @@
 .assistant-card .a-icon svg{transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
 .assistant-card[aria-pressed="true"] .a-icon svg{transform:scale(1.14) rotate(-4deg)}
 .chat{border-radius:20px;overflow:hidden}
-.view-ias .composer textarea,.view-ias .composer .send-btn{border-radius:14px;clip-path:none}
 .chat-suggestions .suggestion{border-radius:99px}
 
 /* Contato */
-.contact-form{position:relative;border-radius:20px;overflow:hidden}
 .field input,.field select,.field textarea{border-radius:12px;transition:border-color .3s,box-shadow .3s,background-color .3s}
-.contact-form .field :is(input,select,textarea):focus{box-shadow:0 0 0 4px rgba(var(--hi2),.13)}
 .cn-fill{position:absolute;left:0;right:0;top:0;height:3px;background:var(--line-2)}
 .cn-fill i{display:block;height:100%;background:linear-gradient(90deg,var(--k8d949d),var(--kffffff));transform:scaleX(var(--full,0));transform-origin:left;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
-.contact-form .field label{display:flex;align-items:center;transition:color .3s}
-.contact-form .field label::after{content:"";width:5px;height:10px;margin:0 0 3px 10px;border:solid var(--kffffff);border-width:0 1.6px 1.6px 0;transform:rotate(45deg) scale(0);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
-.contact-form .field.is-ready label{color:var(--kffffff)}.contact-form .field.is-ready label::after{transform:rotate(45deg) scale(1)}
 
 /* Conta */
 .acc-id,.acc-stat{position:relative;overflow:hidden;border-radius:16px}
@@ -155,8 +149,6 @@ html:not(.reduce-motion) .chat-log>.msg-user{animation:cn-next .4s cubic-bezier(
 html:not(.reduce-motion) .chat-log>:is(.msg-ai,.chat-empty){animation:cn-up .45s cubic-bezier(.2,.8,.2,1)}
 html:not(.reduce-motion) .chat-suggestions>button{animation:cn-up .45s cubic-bezier(.2,.8,.2,1) backwards}
 .chat-suggestions>:nth-child(2){animation-delay:.07s!important}.chat-suggestions>:nth-child(3){animation-delay:.14s!important}.chat-suggestions>:nth-child(4){animation-delay:.21s!important}
-html:not(.reduce-motion) .contact-form .field{animation:cn-up .6s cubic-bezier(.2,.7,.2,1) backwards}
-.contact-form .field:nth-of-type(3){animation-delay:.08s!important}.contact-form .field:nth-of-type(4){animation-delay:.16s!important}.contact-form .field:nth-of-type(5){animation-delay:.24s!important}
 html:not(.reduce-motion) .acc-id.cn-on .acc-avatar::before{animation:cn-wheel 6s linear infinite}
 html:not(.reduce-motion) .acc-panel:not([hidden]) :is(.acc-stat,.acc-sec>li,.pl-card){animation:cn-up .5s cubic-bezier(.2,.7,.2,1) backwards}
 .acc-stat:nth-child(2),.acc-sec>li:nth-child(2){animation-delay:.07s!important}.acc-stat:nth-child(3),.acc-sec>li:nth-child(3){animation-delay:.14s!important}.acc-stat:nth-child(4),.acc-sec>li:nth-child(4){animation-delay:.21s!important}

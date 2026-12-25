@@ -95,29 +95,14 @@ with sync_playwright() as p:
     pg.click('[data-a="editar"]')
     check('edição manual é salva e contada', pg.inner_text('.preview-title') == 'Padaria Nova' and '4 restantes' in pg.inner_text('[data-a="editar"]'))
 
-    print('\nPreços e Pix')
+    print('\nPreços')
     pg.click('[data-a="publicar"]')
     plans = pg.inner_text('.lks-plans')
     shot(pg, '4-publicar')
     check('mostra os três preços oficiais', plans.count('R$ 29,90 para publicar, uma única vez') == 2 and all(v in plans for v in ['R$ 12,00 por mês', 'R$ 79,90 por ano']), plans)
     old = re.search(r'19,90|24,90|49,90|69,80|R\$ 5(?!\d)', plans)
     check('nenhum preço antigo na tela', not old, plans)
-    for option, value, label in [('publicar', '41.90', 'R$ 41,90'), ('dominio', '109.80', 'R$ 109,80'), ('ano', '79.90', 'R$ 79,90'), ('mes', '12.00', 'R$ 12,00')]:
-        button = f'[data-opcao="{option}"]'
-        text = pg.inner_text(button)
-        pg.click(button)
-        code = pg.input_value('.lks-pix textarea')
-        check(f'{option}: botão, pedido e código Pix cobram {label}',
-              label in text and label in pg.inner_text('.lks-pix h3') and pix_fields(code)['54'] == value, (text, code))
-        until(pg, "!document.querySelector('.lks-pix canvas').hidden")
-        check(f'{option}: código Pix íntegro (CRC) e com QR', crc(code[:-4]) == code[-4:] and pg.evaluate("document.querySelector('.lks-pix canvas').width") > 100, code)
-    pg.click('.lks-pix button:has-text("Já paguei")')
-    pg.wait_for_selector('#view-builder', state='hidden', timeout=5000); pg.wait_for_selector('#support-form', state='visible', timeout=5000)  # a troca de aba é animada
-    message = pg.input_value('#f-message')
-    check('ir ao suporte fecha a tela cheia', not pg.is_visible('#view-builder') and pg.is_visible('#acc-ajuda'))
-    check('"Já paguei" leva pedido e valor ao suporte', pg.input_value('#f-service') == 'Pagamento e publicação' and 'Mensalidade (R$ 12,00)' in message and 'Padaria Nova' in message, message)
-    check('a equipe recebe a identidade visual para publicar igual', 'Identidade: Nature & Organic; cores #4b2e20' in message, message)
-    check('a equipe recebe contatos e fotos usadas', 'WhatsApp: (14) 99999-0000' in message and '(Pexels)' in message and 'Fotos próprias do cliente: Capa' in message, message)
+    check('sem a publicação automática, avisa e não cobra', 'nada é cobrado agora' in plans and pg.locator('.lks-plans button, .lks-pix').count() == 0 and 'Pix' not in plans, plans)
 
     print('\nMemória e conversas')
     pg.goto(B + '#builder'); pg.reload()

@@ -47,7 +47,7 @@ async function identify(req, res) {
 }
 
 /* ---------- Recusas ---------- */
-const CONTACT = 'fale com o suporte em Minha conta, Ajuda';
+const CONTACT = 'veja Minha conta, Ajuda';
 function refusal(state, { retry_after: retryAfter, window } = {}) {
   const extra = retryAfter ? { retryAfter } : undefined;
   if (state === 'limite') {

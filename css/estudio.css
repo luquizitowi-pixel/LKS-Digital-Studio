@@ -143,7 +143,7 @@
 .st-tips li{padding:10px 0;border-top:1px solid var(--line-2);color:var(--ink-2);font-size:.94rem;line-height:1.5}
 .st-tips li strong{color:var(--kffffff);font-weight:500}
 .st-tips li button{margin-left:10px;padding:6px 0}
-.site-full .st-head,.site-full .st-foot,.site-full .st-side,.site-full .st-log,.site-full .st-tips,.site-full .lks-preview-actions,.site-full .lks-plans,.site-full .lks-pix{display:none}
+.site-full .st-head,.site-full .st-foot,.site-full .st-side,.site-full .st-log,.site-full .st-tips,.site-full .lks-preview-actions,.site-full .lks-plans{display:none}
 .site-full .st-scroll{padding:0}
 .site-full .st-site{max-width:none}
 .site-full .st-bar{top:0;margin:0;border-width:0 0 1px;border-radius:0}

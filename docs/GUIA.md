@@ -27,7 +27,6 @@ A chave fica só no servidor. Nunca coloque em arquivos da pasta `js/`, em mensa
 ## 3. Fotos e formulário
 
 - `PEXELS_API_KEY`: chave gratuita em pexels.com/api.
-- `FORMSPREE_FORM_ID`: a parte final do endereço do formulário criado em formspree.io.
 
 ## 4. Login de clientes (Supabase)
 

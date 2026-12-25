@@ -67,7 +67,7 @@ with sync_playwright() as pw:
     size = "parseFloat(getComputedStyle(document.documentElement).fontSize)"; before = pg.evaluate(size)
     pick(pg, 'maior'); check('texto maior aumenta de verdade', pg.evaluate(size) == before * 1.25)
     wide = []
-    for v in ('inicio', 'servicos', 'solucoes', 'ias', 'conta'):
+    for v in ('inicio', 'servicos', 'solucoes', 'conta'):
         pg.evaluate('v => { location.hash = v }', v); until(pg, f"{ACTIVE} === 'view-{v}'"); wide.append(pg.evaluate('document.documentElement.scrollWidth - innerWidth'))
     check('com o texto maior nada sobra na lateral', max(wide) <= 0, wide)
     pg.reload(); check('o tamanho continua ao voltar', pg.evaluate(size) == before * 1.25)
@@ -82,7 +82,10 @@ with sync_playwright() as pw:
     check('o nome e a inicial aparecem no topo', pg.inner_text('#lks-account-name') == 'Ana Lima' and pg.inner_text('#acc-letter') == 'A')
     pg.reload(); check('e continuam ao voltar', pg.inner_text('#lks-account-name') == 'Ana Lima')
     check('o login fechado é dito com clareza, sem botão que não funciona', pg.locator('#acc-ways em').all_inner_texts() == ['Abre em breve'] * 2 and pg.is_hidden('#acc-google') and pg.is_hidden('#lks-auth-form') and 'ainda não está aberto' in pg.inner_text('#lks-auth-off'))
-    pg.click('#acc-now-go'); until(pg, ACTIVE + " === 'view-ias'"); pg.fill('#eq-name', 'Padaria Aurora'); pg.click('.eq-field .btn'); until(pg, "document.querySelector('.eq').dataset.step === 'type'")
+    DRAFT = "localStorage.setItem('lks-equipe', JSON.stringify({ name: 'Padaria Aurora', type: 'padaria', other: '', mood: '', model: '', parts: ['catalog', 'faq'] }))"
+    pg.evaluate(DRAFT); pg.reload()
+    check('rascunho antigo continua na conversa única', pg.evaluate("Boolean(LKS.regras.TYPES.padaria)")); pg.click('#acc-now-go'); until(pg, ACTIVE + " === 'view-builder' && LKS.estudio.project().title === 'Padaria Aurora'")
+    pg.evaluate(DRAFT)
     pg.evaluate("location.hash = 'conta'"); until(pg, "document.getElementById('acc-now-title').textContent === 'Continue o site de Padaria Aurora'")
     check('a conta oferece continuar o rascunho', pg.inner_text('#acc-now-go') == 'Continuar rascunho')
     pg.click('#acc-tab-armazenamento'); pg.click('#acc-team-delete'); pg.click('.st-ask .btn-primary'); until(pg, "document.getElementById('acc-team-text').textContent === 'Nenhum rascunho guardado.'")
@@ -96,7 +99,7 @@ with sync_playwright() as pw:
     pg.click('#acc-tab-planos'); check('planos mostram os preços de verdade', '29,90' in pg.inner_text('#c-opcoes') and '12,00' in pg.inner_text('#c-opcoes') and '79,90' in pg.inner_text('#c-opcoes'))
     pg.click('#acc-tab-projetos'); pg.click('#c-modelos'); pg.wait_for_selector('.ct[open]'); check('ver modelos abre o catálogo', True); pg.keyboard.press('Escape')
     pg.click('#acc-tab-ajuda'); pg.click('.acc-faq summary'); check('a ajuda responde na própria tela', '29,90' in pg.inner_text('.acc-faq [open]'))
-    pg.click('#c-problema'); pg.wait_for_selector('#support-form', state='visible'); check('relatar problema abre o suporte já começado', pg.input_value('#f-message').startswith('O que aconteceu') and pg.input_value('#f-service') == 'Problema técnico')
+    check('a ajuda leva à conversa, sem formulário', pg.is_visible('#c-duvida') and pg.locator('#support-form').count() == 0)
 
     full = open_page(b, True); pages.append(full); go(full, 'privacidade')
     full.evaluate("LKS.memoria.learn(['Vende pão'])"); full.evaluate("location.hash = 'inicio'"); full.evaluate("location.hash = 'conta'"); until(full, "document.getElementById('acc-facts').textContent.startsWith('1 informação')")
@@ -111,7 +114,7 @@ with sync_playwright() as pw:
     for width in (390, 1280):
         pg = open_page(b, True, width, reduced_motion='reduce'); pages.append(pg); pg.add_init_script("localStorage.setItem('lks-tema', 'claro')")
         faint = []
-        for v in ('inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'conta', 'privacidade', 'cookies'):
+        for v in ('inicio', 'estudio', 'servicos', 'solucoes', 'builder', 'conta', 'privacidade', 'cookies'):
             pg.goto(B + '#' + v); pg.reload(); until(pg, f"{ACTIVE} === 'view-{v}'"); pg.wait_for_timeout(250)
             for tab in (('geral', 'perfil', 'conexoes', 'seguranca', 'preferencias', 'avisos', 'planos', 'projetos', 'armazenamento', 'privacidade', 'ajuda') if v == 'conta' else (None,)):
                 if tab: pg.click('#acc-tab-' + tab); pg.wait_for_timeout(300)

@@ -472,8 +472,7 @@
     T.download('meus-dados-lks-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(data, null, 2), 'application/json');
     T.toast('Arquivo baixado. Guarde em um lugar seguro.');
   });
-  $('c-problema').addEventListener('click', function () { LKS.suporte('Problema técnico', 'O que aconteceu: \nEm qual tela: \nAparelho e navegador: ' + navigator.userAgent.slice(0, 200)); });
-  $('c-sugestao').addEventListener('click', function () { LKS.suporte('Sugestão', ''); });
+  $('c-duvida').addEventListener('click', function () { LKS.estudio.start(''); });
   async function device() {
     var text = 'Este navegador não informa quanto espaço está em uso.';
     try { var e = await navigator.storage.estimate(); if (e.usage != null) text = 'O site usa cerca de ' + size(e.usage) + ' neste navegador, contando fotos, conversas e rascunhos.'; } catch (error) { /* navegador antigo */ }

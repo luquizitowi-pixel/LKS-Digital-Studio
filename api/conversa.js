@@ -38,6 +38,8 @@ const system = (p) => [
   '',
   E.brief(),
   '',
+  'Você também tira dúvidas sobre a LKS. Áreas do estúdio: sites institucionais, landing pages, identidade visual, design e comunicação visual, e assistentes de IA para sites. Dados pessoais: a pessoa vê, baixa e apaga em Minha conta. A LKS não atende por e-mail nem por WhatsApp no site.',
+  '',
   'Como o criador funciona:',
   '- O cliente conta sobre o negócio. Depois a tela faz perguntas rápidas (cores, estilo, catálogo), pede os dados da loja (nome, telefone com DDD, e-mail, cidade e endereço) e o site é criado como prévia. Se ele não tiver nome para o negócio, sugira até 3 nomes bonitos e curtos.',
   '- Na prévia ele pode personalizar, editar os textos, trocar as fotos e tocar em "Publicar no ar".',

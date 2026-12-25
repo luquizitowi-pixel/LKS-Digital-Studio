@@ -1,6 +1,6 @@
 # Antes de pagar a API
 
-Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 24 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
+Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 25 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
 
 > **Ainda não é hora de comprar créditos de IA.** Restam pendências que se resolvem sem eles.
 
@@ -47,6 +47,8 @@ O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a I
 O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "não sei", criar, mudar, criar a conta, confirmar pelo link do e-mail, escolher o endereço, ver o preço, ter o pagamento recusado, pagar, publicar sozinho, abrir em outro aparelho e voltar para mudar o site.
 
 ## O que falta antes da API
+
+**Antes de abrir o login:** um canal para pedidos sobre dados pessoais. O formulário por e-mail foi retirado em 25/12/2026.
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|

@@ -3,7 +3,6 @@
  * Este arquivo só traduz: o pedido da Cloudflare vira o req/res que as funções já conhecem. Nenhuma regra mora aqui.
  */
 import chat from '../api/chat.js';
-import contact from '../api/contact.js';
 import builder from '../api/builder.js';
 import photos from '../api/photos.js';
 import conversa from '../api/conversa.js';
@@ -27,7 +26,7 @@ globalThis.LKS_ARQUIVO = async (name) => {
   return Buffer.from(await response.arrayBuffer());
 };
 
-const ROUTES = new Map(Object.entries({ chat, contact, builder, photos, conversa, auth, conta, projetos, publicacao, pagamentos, admin, processar }));
+const ROUTES = new Map(Object.entries({ chat, builder, photos, conversa, auth, conta, projetos, publicacao, pagamentos, admin, processar }));
 /* As proteções do navegador têm uma lista só: a do vercel.json. */
 const HEADERS = vercel.headers.find((h) => h.source === '/(.*)').headers;
 const MAX_BODY = 4608 * 1024; /* o mesmo teto da Vercel (4,5 MB) */

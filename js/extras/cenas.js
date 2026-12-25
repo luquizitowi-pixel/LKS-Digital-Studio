@@ -48,13 +48,13 @@
   var resting = null, wakeUp = null;
   function resume() { resting.forEach(function (n) { n.classList.remove('cn-rest'); }); resting = null; }
   addEventListener('scroll', function () {
-    if (!resting) { resting = all('.view.is-active :is(.cn-on,.eq-stage,.mv-stage)'); resting.forEach(function (n) { n.classList.add('cn-rest'); }); }
+    if (!resting) { resting = all('.view.is-active :is(.cn-on,.mv-stage)'); resting.forEach(function (n) { n.classList.add('cn-rest'); }); }
     clearTimeout(wakeUp); wakeUp = setTimeout(resume, 160);
   }, { passive: true });
 
   /* Luz que acompanha o dedo ou o mouse nos cartões. */
   document.addEventListener('pointermove', function (e) {
-    var card = e.target.closest && e.target.closest('.cn-card,.assistant-card,.acc-stat,.acc-id,.contact-form');
+    var card = e.target.closest && e.target.closest('.cn-card,.assistant-card,.acc-stat,.acc-id');
     if (!card || still()) return;
     var b = card.getBoundingClientRect();
     card.style.setProperty('--x', e.clientX - b.left + 'px');
@@ -84,30 +84,12 @@
   glide(document.querySelector('.acc-tabs'));
 
   /* A troca de aba entra pelo lado de quem vem: para frente ou para trás no menu. */
-  var ORDER = ['inicio', 'estudio', 'servicos', 'solucoes', 'ias', 'builder', 'contato', 'conta'], last = 0;
+  var ORDER = ['inicio', 'estudio', 'servicos', 'solucoes', 'builder', 'conta'], last = 0;
   document.addEventListener('lks:view', function (e) {
     var now = ORDER.indexOf(e.detail.view);
     root.dataset.way = now < last ? 'back' : 'next';
     if (now >= 0) last = now;
   });
-
-  /* Contato: a linha enche conforme os campos ficam prontos. */
-  var form = document.getElementById('support-form');
-  if (form) {
-    var bar = el('div', 'cn-fill'), needed = all('[required]', form);
-    bar.setAttribute('aria-hidden', 'true');
-    bar.append(el('i'));
-    form.prepend(bar);
-    var count = function () {
-      var done = needed.filter(function (f) { var ok = f.value.trim() !== '' && f.validity.valid; f.closest('.field').classList.toggle('is-ready', ok); return ok; }).length;
-      bar.style.setProperty('--full', done / needed.length);
-    };
-    form.addEventListener('input', count);
-    form.addEventListener('change', count);
-    form.addEventListener('reset', function () { setTimeout(count); });
-    document.addEventListener('lks:view', count);
-    count();
-  }
 
   /* Conta: os números sobem até o valor. O texto final é sempre o que a conta escreveu. */
   function rise(node) {
