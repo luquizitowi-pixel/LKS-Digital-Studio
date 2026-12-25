@@ -3,7 +3,10 @@
   'use strict';
   var root = document.documentElement;
   var media = matchMedia('(prefers-reduced-motion: reduce)');
-  function still() { return media.matches || root.classList.contains('reduce-motion'); }
+  /* still: a pessoa desligou as animações na LKS, nada se mexe. calm: o aparelho pede menos movimento ("Reduzir Movimento" do iPhone),
+     então some só o que desloca a tela; a demonstração e a decoração continuam. */
+  function still() { return root.classList.contains('reduce-motion'); }
+  function calm() { return media.matches || still(); }
   function el(tag, name, text) { var n = document.createElement(tag); if (name) n.className = name; if (text) n.textContent = text; return n; }
 
   /* ---------- Entrada dos blocos, uma vez só ---------- */
@@ -19,7 +22,7 @@
   }, { rootMargin: '0px 0px -6% 0px' });
   function prepare(name) {
     var view = document.getElementById('view-' + name);
-    if (!watcher || !view || still()) return;
+    if (!watcher || !view || calm()) return;
     view.querySelectorAll(BLOCKS).forEach(function (node) {
       if (node.classList.contains('mv')) return;
       node.classList.add('mv');
@@ -37,7 +40,7 @@
   var ring = document.querySelector('.ring3d'), queued = false, px = 0, py = 0;
   function turn() {
     queued = false;
-    if (still()) { ring.style.transform = ''; return; }
+    if (calm()) { ring.style.transform = ''; return; }
     var y = Math.min(scrollY, 900);
     ring.style.transform = 'translate3d(0,' + (y * 0.22).toFixed(1) + 'px,0) rotate(' + (y * 0.018 + px * 3).toFixed(2) + 'deg) translate(' + (px * 16).toFixed(1) + 'px,' + (py * 12).toFixed(1) + 'px)';
   }
@@ -147,7 +150,6 @@
     pause.addEventListener('click', function () { setPaused(!paused); sync(); });
     if ('IntersectionObserver' in window) new IntersectionObserver(function (l) { seen = l[l.length - 1].isIntersecting; sync(); }, { threshold: 0.2 }).observe(stage); else seen = true;
     document.addEventListener('visibilitychange', sync);
-    media.addEventListener('change', sync);
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
     draw(); sync();
   }

@@ -126,7 +126,7 @@ with sync_playwright() as pw:
     run = "document.querySelector('.eq').getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect.getTiming().iterations === Infinity && a.effect.target.closest('.eq-chain')).length"
     move = open_page(b, False); move.goto(B + '#ias'); until(move, run + ' > 0'); n = move.evaluate(run)
     move.evaluate("scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })"); until(move, run + ' === 0'); check('só o elo da vez se move, e para fora da tela', 0 < n <= 6, n)
-    calm = open_page(b, False, reduced_motion='reduce'); calm.goto(B + '#ias'); walk(calm); check('quem pediu menos movimento usa tudo parado', calm.evaluate(run) == 0 and calm.locator('.eq-page .preview-section').count() > 3)
+    calm = open_page(b, False, reduced_motion='reduce'); calm.goto(B + '#ias'); until(calm, run + ' > 0'); calm.evaluate("document.documentElement.classList.add('reduce-motion')"); walk(calm); check('desenho vivo com o aparelho em menos movimento; quem desliga na conta movimento usa tudo parado', calm.evaluate(run) == 0 and calm.locator('.eq-page .preview-section').count() > 3)
     key = open_page(b, False, 1280); key.goto(B + '#ias'); key.focus('#eq-name'); key.keyboard.type('Bar do Zé'); key.keyboard.press('Enter'); step(key, 'type')
     check('dá para usar só com o teclado, e o foco vai para a pergunta', key.evaluate("document.activeElement.textContent") == 'O que você faz?')
     b.close()

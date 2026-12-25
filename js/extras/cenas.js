@@ -1,8 +1,8 @@
 /* Cenas das abas: cada área do site tem o seu desenho em movimento. São ilustrações; o texto ao lado já diz o mesmo. */
 (function () {
   'use strict';
-  var root = document.documentElement, media = matchMedia('(prefers-reduced-motion: reduce)');
-  function still() { return media.matches || root.classList.contains('reduce-motion'); }
+  var root = document.documentElement;
+  function still() { return root.classList.contains('reduce-motion'); }
   function all(q, inside) { return Array.prototype.slice.call((inside || document).querySelectorAll(q)); }
   function el(tag, name) { var n = document.createElement(tag); if (name) n.className = name; return n; }
   /* Desenhos fixos, escritos aqui: nada vem de fora. */

@@ -96,7 +96,6 @@
   .eq-acts .btn{flex:1 1 100%}
 }
 
-@media (prefers-reduced-motion:no-preference){
   html:not(.reduce-motion) .eq-spark{transition:offset-distance 1.1s cubic-bezier(.6,0,.2,1)}
   html:not(.reduce-motion) .eq-run{animation:eq-run 3.4s linear infinite}
   html:not(.reduce-motion) .eq-voice i{animation:eq-voice 1.1s ease-in-out infinite alternate}
@@ -110,7 +109,6 @@
   /* a passada de luz mostra que o rascunho mudou */
   html:not(.reduce-motion) .eq-board.is-new::after{content:"";position:absolute;inset:44px 0 0;pointer-events:none;background:linear-gradient(100deg,transparent 38%,rgba(var(--hi),.55) 50%,transparent 62%);animation:eq-sweep .9s ease-out both}
   html:not(.reduce-motion) .eq-board.is-new .site{animation:eq-drop .7s cubic-bezier(.2,.8,.2,1)}
-}
 @keyframes eq-run{to{transform:rotate(360deg)}}
 @keyframes eq-voice{from{transform:scaleY(.45)}to{transform:scaleY(1.1)}}
 @keyframes eq-orbit{to{transform:rotate(360deg)}}

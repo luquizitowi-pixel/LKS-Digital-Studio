@@ -340,7 +340,9 @@ html.intro-active .wa-float{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  /* No iPhone, "Reduzir Movimento" liga esta regra. Ela corta o que desliza a tela; a decoração suave (fundo, argola e desenhos) continua.
+     Para parar tudo existe "Reduzir animações", em Minha conta (.reduce-motion). */
+  :not(.lks-bg *,.ring3d,.ring3d *,.cn-art *,.sp-art,.sp-art *,.eq-live *,.mv-stage,.mv-stage *,.cn-halo *,.acc-avatar),:not(.lks-bg *,.ring3d,.ring3d *,.cn-art *,.sp-art,.sp-art *,.eq-live *,.mv-stage,.mv-stage *,.cn-halo *,.acc-avatar)::before,:not(.lks-bg *,.ring3d,.ring3d *,.cn-art *,.sp-art,.sp-art *,.eq-live *,.mv-stage,.mv-stage *,.cn-halo *,.acc-avatar)::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .intro-ring,.intro-logo,.intro-title,.intro-line,.intro-skip{opacity:1;transform:none}
   .intro-line{transform:scaleX(1)}
   .intro-logo{-webkit-mask-image:none;mask-image:none}

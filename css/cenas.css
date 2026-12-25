@@ -115,6 +115,7 @@
 @media (prefers-reduced-motion:no-preference){
 html:not(.reduce-motion)[data-way="next"] .view.is-active:not(#view-builder,#view-inicio)>.page{animation:cn-next .55s cubic-bezier(.2,.75,.2,1)}
 html:not(.reduce-motion)[data-way="back"] .view.is-active:not(#view-builder,#view-inicio)>.page{animation:cn-back .55s cubic-bezier(.2,.75,.2,1)}
+}
 /* parado fora da tela */
 html:not(.reduce-motion) :is(.cn-art:not(.cn-on),.cn-rest) *{animation-play-state:paused!important}
 html:not(.reduce-motion) .cn-site .roll{animation:cn-roll 8s cubic-bezier(.5,0,.2,1) infinite}
@@ -171,6 +172,5 @@ html:not(.reduce-motion) .st-foot .lks-chips>button{animation:cn-up .35s ease ba
 html:not(.reduce-motion) .st-list>li{animation:cn-back .4s cubic-bezier(.2,.7,.2,1) backwards}
 html:not(.reduce-motion) .st-panel:not([hidden]) .sp-body>*{animation:cn-up .4s cubic-bezier(.2,.7,.2,1) backwards}
 html:not(.reduce-motion) dialog[open].st-dialog{animation:cn-up .4s cubic-bezier(.2,.8,.2,1)}
-}
 @keyframes cn-snap{0%{transform:var(--f);opacity:0}16%,84%{transform:none;opacity:1}to{transform:var(--f);opacity:0}}
 @keyframes cn-say2{0%,16%{opacity:0;transform:translateY(12px)}26%,90%{opacity:1;transform:none}to{opacity:0}}

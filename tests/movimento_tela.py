@@ -81,13 +81,17 @@ with sync_playwright() as pw:
     check('criar site: os exemplos param quando a pessoa toca no campo', pg.get_attribute('#builder-prompt', 'placeholder') == 'Conte sobre o site que você quer' and pg.input_value('#builder-prompt') == '')
     check('sem erros na página', not pg.problems)
 
+    LIVE = "q => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().duration > 1000 && a.effect.target.matches(q)).length"
     calm = open_page(browser, reduced_motion='reduce')
-    calm.click('.mv-tabs button:has-text("Café")')
-    check('com movimento reduzido, o exemplo escolhido aparece pronto', calm.evaluate(STEP) == '7' and calm.inner_text('.mv-win .mv-bar b') == 'Seu café')
-    check('com movimento reduzido, tudo já aparece pronto', calm.evaluate(HIDDEN, 'inicio') == 0 and calm.evaluate(STEP) == '7' and not calm.is_visible('.mv-pause'))
-
-    calm.evaluate("location.hash = 'servicos'"); calm.wait_for_timeout(300)
-    check('com movimento reduzido, as cenas ficam paradas e completas', calm.evaluate("[...document.querySelectorAll('.cn-art *')].every(n => getComputedStyle(n).animationName === 'none') && getComputedStyle(document.querySelector('.cn-chat .talk>g')).opacity === '1'"))
+    check('"Reduzir Movimento" do iPhone: fundo, reflexo e argola continuam vivos', calm.evaluate(LIVE, '.lks-smoke') == 3 and calm.evaluate(LIVE, '.lks-dust') == 2 and calm.evaluate(LIVE, '.lks-shine, .lks-shine canvas') == 4 and calm.evaluate(LIVE, '.ring3d img') == 1)
+    check('e nada fica escondido esperando a rolagem', calm.evaluate(HIDDEN, 'inicio') == 0)
+    calm.evaluate("scrollTo({ top: 500, behavior: 'instant' })"); calm.wait_for_timeout(150)
+    check('mas a argola não corre com a página', calm.evaluate("document.querySelector('.ring3d').style.transform") == '')
+    calm.evaluate("document.querySelector('.mv-stage').scrollIntoView({ block: 'center', behavior: 'instant' })"); until(calm, f"Number({STEP}) > 0 && Number({STEP}) < 7", limit=10); check('a demonstração roda e pode ser pausada', calm.is_visible('.mv-pause'))
+    calm.evaluate("location.hash = 'servicos'"); until(calm, "document.querySelector('.view.is-active').id === 'view-servicos'")
+    calm.evaluate("document.querySelector('.cn-art').scrollIntoView({ block: 'center', behavior: 'instant' })"); until(calm, f"({LIVE})('.cn-art *') > 0"); check('os desenhos se movem, e a troca de aba não desliza', calm.evaluate("getComputedStyle(document.querySelector('#view-servicos>.page')).animationName") == 'none')
+    calm.evaluate("document.documentElement.classList.add('reduce-motion')"); check('"Reduzir animações", na conta, para tudo', calm.evaluate("document.getAnimations().filter(a => a.effect.getComputedTiming().iterations === Infinity && a.playState === 'running').length") == 0)
+    check('e as cenas paradas aparecem completas', calm.evaluate("[...document.querySelectorAll('.cn-art *')].every(n => getComputedStyle(n).animationName === 'none') && getComputedStyle(document.querySelector('.cn-chat .talk>g')).opacity === '1'"))
 
     pg = open_page(browser)
     pg.evaluate("document.documentElement.classList.add('reduce-motion')")
