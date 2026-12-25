@@ -144,7 +144,7 @@ with sync_playwright() as p:
     pg.goto(B + '#conta'); skip_intro(pg); pg.click('#acc-tab-ajuda')
     check('nenhum formulário, e-mail ou Formspree no site', pg.locator('#support-form, [href^="mailto:"]').count() == 0 and 'formspree' not in pg.content().lower())
     pg.click('#c-duvida'); pg.wait_for_selector('#builder-prompt', state='visible'); check('a dúvida vai para a conversa', True)
-    pg.goto(B + '#servicos'); pg.reload(); pg.click('#view-servicos .lks-chips button >> nth=0'); pg.wait_for_selector('#bchat-scroll .is-ai')
+    pg.goto(B + '#servicos'); pg.reload(); pg.click('#view-servicos button:text-is("Quais serviços a LKS oferece?")'); pg.wait_for_selector('#bchat-scroll .is-ai')
     check('pergunta pronta abre a conversa e envia', 'Quais serviços' in pg.inner_text('#bchat-scroll .is-mine'))
     ctx.close()
 
