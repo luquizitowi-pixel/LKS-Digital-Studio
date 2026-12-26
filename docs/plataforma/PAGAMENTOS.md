@@ -64,3 +64,7 @@ A renovação automática e a devolução seguem a documentação oficial ([cria
 - o valor mínimo de uma cobrança recorrente;
 - o endereço exato da página de autorização (a LKS só abre endereços do Mercado Pago);
 - quantas vezes ele tenta de novo um cartão recusado e o prazo máximo para devolver.
+
+## Endereço de teste
+
+Em `teste.lksdigital.com.br`, o servidor pergunta ao Mercado Pago (`/users/me`) se a chave é de uma conta de teste antes de criar qualquer cobrança. Se não for, ou se houver dúvida, recusa com `payment_test_only`. A chave de teste também começa com `APP_USR`, por isso o começo dela não serve para diferenciar. A resposta real do provedor ainda não foi vista: confirmar quando as credenciais de teste forem cadastradas.

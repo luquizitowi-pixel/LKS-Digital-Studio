@@ -12,7 +12,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 26 de dezembro de 202
 | Criar meu site sem IA (modo guiado) | Sim | Sim | Sim, no site principal, em 26/12/2026: seis tipos de site criados e alterados |
 | Equipe Web, Criativa e Construtora em uma chamada | Sim | Sim, IA simulada | Não |
 | Pesquisa na internet | Preparada e desligada. É paga: US$ 0,01 por pesquisa | Sim, simulada | Não |
-| Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Estrutura e isolamento, sim. Nenhuma conta foi criada lá |
+| Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Sim, no endereço de teste, em 26/12/2026: cadastro, entrada, sessão, projeto salvo e aberto em outro aparelho, e troca de senha pelo e-mail |
 | Minha conta (perfil, conexões, duas etapas, avisos, dados) | Sim | Sim, com login e banco de verdade; GitHub e e-mail simulados | Migração 011 aplicada no Supabase real. Nenhuma conta foi criada lá |
 | Edição e salvamento | Sim | Sim | Não |
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
@@ -55,7 +55,6 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 | Chave do Pexels, para fotos | Grátis | | Você cria |
 | Conta na Resend, para os e-mails de confirmação | Grátis até 100 por dia. Precisa do domínio | | Juntos |
 | Hospedagem na Cloudflare real | Grátis, sem cartão | | Eu publico, com autorização |
-| Login no endereço de teste (teste.lksdigital.com.br já está no ar, com versão anterior) | Grátis | | Juntos: faltam as chaves do banco de teste, em formulário seguro |
 | Venda de teste com o Mercado Pago de teste | Grátis | | Eu, com autorização |
 | Ligar a cópia de segurança | Grátis | | Juntos |
 

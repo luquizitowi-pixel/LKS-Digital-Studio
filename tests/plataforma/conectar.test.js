@@ -84,7 +84,7 @@ function cloud() {
       const pub = (f) => fs.readFileSync(path.join(ROOT, 'nuvem/publico', f), 'utf8');
       assert.match(pub('index.html'), new RegExp(`rel="canonical" href="https://www\\.${D}/"`)); assert.match(pub('sitemap.xml'), new RegExp(D)); assert(pub('js/auth-config.js').includes(OWN.loginUrl)); assert(!pub('js/auth-config.js').includes('gkrirkguprmkgtzirhvw'));
       assert.match(pub('_headers'), new RegExp(`https://teste\\.${D}/\\*\\n {2}X-Robots-Tag: noindex`));
-      assert(!fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes(D)); assert.match(fs.readFileSync(path.join(ROOT, 'js/auth-config.js'), 'utf8'), /url: ''/);
+      assert(!fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').split(`privacidade@${D}`).join('').includes(D)); /* só o e-mail de privacidade cita o domínio */ assert.match(fs.readFileSync(path.join(ROOT, 'js/auth-config.js'), 'utf8'), /url: ''/);
     });
     await t('nenhum arquivo com chave sobra no computador', async () => { for (const f of ['nuvem', 'hospedagem']) assert.deepEqual(fs.readdirSync(path.join(ROOT, f)).filter((n) => /ligar-|wrangler\.ligar/.test(n)), []); });
 
