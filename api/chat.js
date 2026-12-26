@@ -20,6 +20,8 @@ const MAX_REPLY_CHARS = 4000;
 const MAX_TOTAL_CHARS = 8000;
 
 module.exports = async function handler(req, res) {
+  /* Conversa antiga, sem tela desde 25/12/2026. Fica fechada para não gastar IA à toa. */
+  if (process.env.LKS_CHAT_ANTIGO !== 'sim') return S.sendError(res, 404, 'not_found', 'Endereço não encontrado.');
   S.setCommonHeaders(res);
 
   if (req.method !== 'POST') {

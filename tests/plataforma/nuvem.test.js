@@ -1,4 +1,5 @@
 'use strict';
+process.env.LKS_CHAT_ANTIGO = 'sim'; /* a rota antiga serve aqui para medir os limites da IA; em produção fica fechada */
 /**
  * A LKS na Cloudflare, com o código e a configuração que iriam para o ar (nuvem/), no motor da Cloudflare instalado neste computador.
  * Nada é publicado e nenhuma conta da Cloudflare é usada. As demais suítes também rodam nesse motor: LKS_MOTOR=cloudflare node tests/tudo.js

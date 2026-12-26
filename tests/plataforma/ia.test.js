@@ -1,4 +1,5 @@
 'use strict';
+process.env.LKS_CHAT_ANTIGO = 'sim'; /* a rota antiga serve aqui para medir os limites da IA; em produção fica fechada */
 /**
  * Controle da IA com banco de verdade: tentativas de burlar os limites, orçamento em chamadas simultâneas, repetição, falhas e painel.
  * A IA é simulada aqui mesmo, para cada teste decidir a demora, os tokens e o defeito.

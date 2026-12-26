@@ -21,6 +21,10 @@ async function t(name, fn) {
   const msg = (c, r = 'user') => ({ role: r, content: c });
 
   console.log('\n/api/chat');
+  await t('a conversa antiga fica fechada, sem gastar IA', async () => {
+    delete process.env.LKS_CHAT_ANTIGO; const r = await post('/api/chat', { assistant: 'web', messages: [msg('Oi')] });
+    assert.equal(r.status, 404); assert.equal(up.state.chatCalls.length, 0); process.env.LKS_CHAT_ANTIGO = 'sim';
+  });
   delete process.env.ANTHROPIC_API_KEY;
   await t('sem chave configurada -> 503 not_configured e indica Criar meu site', async () => {
     const r = await post('/api/chat', { assistant: 'web', messages: [msg('Oi')] });

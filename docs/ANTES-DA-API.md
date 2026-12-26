@@ -1,6 +1,6 @@
 # Antes de pagar a API
 
-Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 25 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
+Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 26 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
 
 > **Ainda não é hora de comprar créditos de IA.** Restam pendências que se resolvem sem eles.
 
@@ -9,7 +9,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 25 de dezembro de 202
 | Critério | Implementado | Testado neste computador | Comprovado no serviço real |
 |---|---|---|---|
 | Construtor | Sim | Sim, IA simulada | Não |
-| Criar meu site sem IA (modo guiado) | Sim | Sim | Não se aplica: roda no aparelho. Ainda não publicado |
+| Criar meu site sem IA (modo guiado) | Sim | Sim | Sim, no site principal, em 26/12/2026: seis tipos de site criados e alterados |
 | Equipe Web, Criativa e Construtora em uma chamada | Sim | Sim, IA simulada | Não |
 | Pesquisa na internet | Preparada e desligada. É paga: US$ 0,01 por pesquisa | Sim, simulada | Não |
 | Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Estrutura e isolamento, sim. Nenhuma conta foi criada lá |
@@ -39,8 +39,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 25 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 42 de 42 | 1352 passaram, 0 falharam |
-| Cloudflare simulada | 42 de 42 | 1351 passaram, 0 falharam. O outro não se aplica: é o limite em memória, que lá não existe |
+| Atual (Node) | 41 de 41 em 26/12/2026 | Todos passaram |
+| Cloudflare simulada | 42 de 42 em 25/12/2026, antes da conversa única | Depois dela, só `api` foi repetida |
 
 O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, e "Criar meu site" no modo guiado, por regras.
 
@@ -52,13 +52,12 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
-| Trocar os servidores DNS no registro.br por `eleanor.ns.cloudflare.com` e `johnathan.ns.cloudflare.com` | Grátis (domínio já comprado) | | Você |
-| Registros do domínio na Cloudflare | Grátis | | Conector pronto ([passos](plataforma/CONECTAR-DOMINIO.md)), testado só com Cloudflare simulada |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |
 | Chave do Pexels, para fotos | Grátis | | Você cria |
 | Conta na Resend, para os e-mails de confirmação | Grátis até 100 por dia. Precisa do domínio | | Juntos |
 | Hospedagem na Cloudflare real | Grátis, sem cartão | | Eu publico, com autorização |
-| LKS nova em endereço de teste, com o login ligado | Grátis para testar | | Eu publico, com autorização |
+| Login no endereço de teste (teste.lksdigital.com.br já está no ar, com versão anterior) | Grátis | | Juntos: faltam as chaves do banco de teste, em formulário seguro |
+| Endereço para pedidos de dados pessoais (sugestão: privacidade@lksdigital.com.br, encaminhado pela Cloudflare) | Grátis | | Eu configuro, com autorização |
 | Venda de teste com o Mercado Pago de teste | Grátis | | Eu, com autorização |
 | Ligar a cópia de segurança | Grátis | | Juntos |
 
