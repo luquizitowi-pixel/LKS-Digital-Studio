@@ -14,8 +14,8 @@ A aba "IAs da LKS", com três assistentes, saiu em 25/12/2026. Endereços antigo
 
 ## Sem e-mail e sem Formspree
 
-O formulário e o envio por e-mail saíram. Dúvidas são respondidas na conversa. Não há canal para falar com uma pessoa.
+O formulário e o envio por e-mail saíram. Dúvidas são respondidas na conversa. Não há suporte por uma pessoa.
 
 Por isso o Pix manual também saiu: sem o aviso "Já paguei", a LKS não saberia de quem é o pagamento. Enquanto conta, Mercado Pago e hospedagem não estão ligados, "Publicar no ar" mostra os preços e avisa que nada é cobrado. Com eles ligados, a compra é automática.
 
-**Antes de abrir o login ao público:** definir um canal para pedidos sobre dados pessoais.
+Pedidos sobre dados pessoais: privacidade@lksdigital.com.br, encaminhado pela Cloudflare desde 26/12/2026.

@@ -105,8 +105,8 @@
     ['dominio', 'Dá para usar um endereço próprio, como suaempresa.com.br. O preço aparece em “Publicar no ar”, antes de qualquer pagamento.'],
     ['loja virtual|vende[rm]? (?:online|pela internet|no site)', 'Dá para criar um site com loja: vitrine, sacola e pedidos. A loja só recebe pedidos depois que o site é publicado.'],
     ['voce e (?:uma )?(?:ia|robo|pessoa|humano)|inteligencia artificial', 'Agora você está no modo guiado: eu sigo regras prontas, sem inteligência artificial. Entendo os pedidos mais comuns e aviso quando não entendo.'],
-    ['meus dados|privacidade|apagar.*(?:conta|dados)', 'As conversas e os sites ficam só neste aparelho até você salvar na conta. Em **Minha conta > Privacidade** você baixa ou apaga os seus dados.'],
-    ['suporte|falar com|atendente|telefone d[ae]|contato d[ae]|problema|nao (?:funciona|abre)', 'Tento ajudar por aqui: diga em qual parte você parou. As respostas prontas ficam em **Minha conta > Ajuda**. A LKS não atende por e-mail nem por WhatsApp no site.']
+    ['meus dados|privacidade|apagar.*(?:conta|dados)', 'As conversas e os sites ficam só neste aparelho até você salvar na conta. Em **Minha conta > Privacidade** você baixa ou apaga os seus dados. Para outros pedidos, escreva para privacidade@lksdigital.com.br.'],
+    ['suporte|falar com|atendente|telefone d[ae]|contato d[ae]|problema|nao (?:funciona|abre)', 'Tento ajudar por aqui: diga em qual parte você parou. As respostas prontas ficam em **Minha conta > Ajuda**. Pedidos sobre dados pessoais: privacidade@lksdigital.com.br. A LKS não dá suporte por e-mail nem por WhatsApp.']
   ];
   function doubt(text) {
     var t = plain(text).trim();

@@ -48,7 +48,6 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 ## O que falta antes da API
 
-**Antes de abrir o login:** um canal para pedidos sobre dados pessoais. O formulário por e-mail foi retirado em 25/12/2026.
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
@@ -57,7 +56,6 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 | Conta na Resend, para os e-mails de confirmação | Grátis até 100 por dia. Precisa do domínio | | Juntos |
 | Hospedagem na Cloudflare real | Grátis, sem cartão | | Eu publico, com autorização |
 | Login no endereço de teste (teste.lksdigital.com.br já está no ar, com versão anterior) | Grátis | | Juntos: faltam as chaves do banco de teste, em formulário seguro |
-| Endereço para pedidos de dados pessoais (sugestão: privacidade@lksdigital.com.br, encaminhado pela Cloudflare) | Grátis | | Eu configuro, com autorização |
 | Venda de teste com o Mercado Pago de teste | Grátis | | Eu, com autorização |
 | Ligar a cópia de segurança | Grátis | | Juntos |
 

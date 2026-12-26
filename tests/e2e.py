@@ -142,7 +142,7 @@ with sync_playwright() as p:
     print('\nAjuda sem e-mail')
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, errors)
     pg.goto(B + '#conta'); skip_intro(pg); pg.click('#acc-tab-ajuda')
-    check('nenhum formulário, e-mail ou Formspree no site', pg.locator('#support-form, [href^="mailto:"]').count() == 0 and 'formspree' not in pg.content().lower())
+    check('sem formulário nem Formspree; o único e-mail é o de privacidade', pg.locator('#support-form').count() == 0 and set(pg.eval_on_selector_all('[href^="mailto:"]', 'n => n.map(x => x.getAttribute("href"))')) == {'mailto:privacidade@lksdigital.com.br'} and 'formspree' not in pg.content().lower())
     pg.click('#c-duvida'); pg.wait_for_selector('#builder-prompt', state='visible'); check('a dúvida vai para a conversa', True)
     pg.goto(B + '#servicos'); pg.reload(); pg.click('#view-servicos button:text-is("Quais serviços a LKS oferece?")'); pg.wait_for_selector('#bchat-scroll .is-ai')
     check('pergunta pronta abre a conversa e envia', 'Quais serviços' in pg.inner_text('#bchat-scroll .is-mine'))
