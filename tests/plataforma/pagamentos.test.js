@@ -47,6 +47,18 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
         for (const bad of ['http://www.mercadopago.com.br/pagar', 'https://mercadopago.com.br.golpe.com/', 'https://golpemercadopago.com/', 'javascript:alert(1)//mercadopago.com', 'https://mercadopago.com@golpe.com/', '', undefined]) await assert.rejects(answer(bad), (e) => e.code === 'payment_down', String(bad));
       } finally { global.fetch = fetchReal; process.env.MP_API_URL = MP_API_URL; }
     });
+    await t('no endereço de teste, chave que não é de conta de teste não cobra ninguém', async () => {
+      const MP = require('../../api/_lib/mercadopago'), { MP_API_URL, LKS_PUBLIC_URL, MP_ACCESS_TOKEN } = process.env, fetchReal = global.fetch, o = { id: 'o1', project_id: 'p1', kind: 'k', description: 'd', project_title: 't', amount_cents: 4190, expires_at: new Date().toISOString() };
+      const sub = { id: 's1', project_id: 'p1', plan: 'mensal', starts_at: new Date(), amount_cents: 1200 };
+      let calls, me; global.fetch = async (u) => { calls.push(new URL(u).pathname); return u.endsWith('/users/me') ? new Response(JSON.stringify(me), { status: me ? 200 : 500 }) : new Response(JSON.stringify({ id: 'x', init_point: 'https://www.mercadopago.com.br/pagar' }), { status: 201 }); };
+      delete process.env.MP_API_URL; process.env.LKS_PUBLIC_URL = 'https://teste.lksdigital.com.br';
+      try {
+        for (const [answer, code] of [[{ tags: ['normal'] }, 'payment_test_only'], [{}, 'payment_test_only'], [{ tags: 'test_user' }, 'payment_test_only'], [null, 'payment_down']]) for (const go of [() => MP.createCheckout(o), () => MP.createSubscription(sub, 'a@b.co')]) { me = answer; calls = []; await assert.rejects(go(), (e) => e.code === code); assert.deepEqual(calls, ['/users/me'], 'nenhum pedido de pagamento saiu'); }
+        me = { tags: ['normal', 'test_user'] }; calls = []; assert.equal((await MP.createCheckout(o)).id, 'x'); await MP.createCheckout(o); assert.equal(calls.filter((c) => c === '/users/me').length, 1, 'confere uma vez por chave');
+        process.env.MP_ACCESS_TOKEN = 'APP_USR-outra'; me = { tags: [] }; await assert.rejects(MP.createCheckout(o), (e) => e.code === 'payment_test_only', 'trocar a chave confere de novo');
+        process.env.LKS_PUBLIC_URL = 'https://www.lksdigital.com.br'; calls = []; await MP.createCheckout(o); assert.deepEqual(calls, ['/checkout/preferences'], 'no ar, nada muda');
+      } finally { global.fetch = fetchReal; Object.assign(process.env, { MP_API_URL, LKS_PUBLIC_URL, MP_ACCESS_TOKEN }); }
+    });
     await t('pedido: valor do servidor, sem aceitar valor do cliente', async () => {
       const r = await buy(ana, id, 'mensal', { amount: 1, amount_cents: 1, p_prices: { publicacao: { centavos: 1 } } }); assert.equal(r.status, 200, r.body.toString()); order = r.json.order.id;
       assert.equal(r.json.order.amount_cents, 4190); const sent = mp.state.preferences[0].body;
@@ -78,6 +90,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
     });
     await t('aviso válido sem pagamento aprovado no provedor não libera', async () => {
       const p = mp.pay(order, 41.9, 'pending'); assert.equal((await L.notify(p)).status, 200); assert.equal(L.site(id).status, 'aguardando_pagamento');
+      for (const status of ['in_process', 'authorized']) { mp.set(p, { status, payment_type_id: 'credit_card' }); await L.notify(p); await L.notify(p); assert.equal(L.site(id).status, 'aguardando_pagamento', status); assert.equal((await list(ana, id))[0].status, 'pendente', status); }
       mp.set(p, { status: 'rejected', status_detail: 'cc_rejected_other_reason' }); await L.notify(p); assert.equal((await list(ana, id))[0].status, 'recusado'); assert.equal(L.site(id).status, 'aguardando_pagamento');
       assert.equal((await L.notify('555')).json.ignored, true); assert.equal((await L.notify(paid, { type: 'merchant_order' })).json.ignored, true);
     });

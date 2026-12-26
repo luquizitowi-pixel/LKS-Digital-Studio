@@ -51,6 +51,7 @@ const CHECKS = [
   }],
   ['pagamento', 'Mercado Pago', true, async () => {
     if (!MP.configured()) return missing('O pagamento está desligado.', 'Na Vercel, preencha MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET.');
+    await MP.onlyTest();
     const methods = await MP.methods(), active = methods.filter((m) => m.status === 'active');
     if (!active.some((m) => m.id === 'pix')) return warn('A credencial funciona, mas o Pix não aparece como ativo na conta.', 'No aplicativo do Mercado Pago, cadastre uma chave Pix.');
     return ok('A credencial funciona e o Pix está ativo. Daqui não dá para saber se ela é de teste ou de produção: confira no painel do Mercado Pago antes da primeira venda.');
@@ -94,8 +95,8 @@ const CHECKS = [
     return ok(`A última cópia é de ${when}. Ela foi restaurada em um banco de teste e ficou idêntica.`);
   }],
 ];
-const DOWN = { hosting_down: 'A hospedagem não respondeu.', hosting_refused: 'A hospedagem recusou a chave.', payment_down: 'O Mercado Pago recusou a credencial ou não respondeu.', certificate_down: 'A Cloudflare recusou a chave ou não respondeu.', unavailable: 'O banco recusou a consulta. Confira se todas as migrações foram aplicadas.' };
-const FIX = { hosting_down: 'Confira LKS_HOSTING_URL e se o Worker foi publicado.', hosting_refused: 'LKS_HOSTING_TOKEN precisa ser igual ao ADMIN_TOKEN do Worker.', payment_down: 'Confira MP_ACCESS_TOKEN.', certificate_down: 'Confira o token da Cloudflare e o ID da zona.', unavailable: 'Rode os arquivos de supabase/migrations que faltam.' };
+const DOWN = { hosting_down: 'A hospedagem não respondeu.', hosting_refused: 'A hospedagem recusou a chave.', payment_test_only: 'A chave cadastrada não é de uma conta de teste. Aqui ninguém é cobrado.', payment_down: 'O Mercado Pago recusou a credencial ou não respondeu.', certificate_down: 'A Cloudflare recusou a chave ou não respondeu.', unavailable: 'O banco recusou a consulta. Confira se todas as migrações foram aplicadas.' };
+const FIX = { hosting_down: 'Confira LKS_HOSTING_URL e se o Worker foi publicado.', hosting_refused: 'LKS_HOSTING_TOKEN precisa ser igual ao ADMIN_TOKEN do Worker.', payment_test_only: 'Troque MP_ACCESS_TOKEN pelo da conta de teste.', payment_down: 'Confira MP_ACCESS_TOKEN.', certificate_down: 'Confira o token da Cloudflare e o ID da zona.', unavailable: 'Rode os arquivos de supabase/migrations que faltam.' };
 
 async function diagnose(userId) {
   const items = await Promise.all(CHECKS.map(async ([key, name, needed, work]) => {

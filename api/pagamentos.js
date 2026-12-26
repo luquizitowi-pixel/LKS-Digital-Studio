@@ -113,6 +113,7 @@ const client = D.route({
   },
 }, { messages: {
   payment_not_configured: [503, 'O pagamento pela conta ainda não está configurado. Fale com a LKS.'],
+  payment_test_only: [503, 'Aqui só vale conta de teste do Mercado Pago, e a chave cadastrada não é de teste. Nada foi cobrado.'],
   payment_down: [503, 'O Mercado Pago não respondeu agora. Nada foi cobrado. Tente de novo em instantes.'],
   domain_not_configured: [503, 'O plano com domínio próprio ainda não está ligado. Fale com a LKS.'],
   slug_missing: [409, 'Escolha o endereço do site antes de pagar.'],

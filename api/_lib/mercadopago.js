@@ -29,7 +29,19 @@ async function call(method, path, body, key, refused) {
   return response.json().catch(() => { throw new D.AppError('payment_down'); });
 }
 
+/** No endereço de teste só vale conta de teste. As duas chaves começam com APP_USR, então quem diz é o próprio provedor. Na dúvida, não cobra. */
+const testing = () => { try { return new URL(D.env('LKS_PUBLIC_URL')).hostname.startsWith('teste.'); } catch (_) { return true; } };
+let proven = '';
+async function onlyTest() {
+  const token = D.env('MP_ACCESS_TOKEN');
+  if (!testing() || token.startsWith('TEST-') || (proven && proven === token)) return;
+  const me = await call('GET', '/users/me');
+  if (!me || !Array.isArray(me.tags) || !me.tags.includes('test_user')) throw new D.AppError('payment_test_only');
+  proven = token;
+}
+
 async function createCheckout(order) {
+  await onlyTest();
   const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, ''), back = (result) => `${home}/?pagamento=${result}&projeto=${order.project_id}#conta`;
   const data = await call('POST', '/checkout/preferences', {
     items: [{ id: order.kind, title: order.description, description: order.project_title, quantity: 1, currency_id: 'BRL', unit_price: order.amount_cents / 100 }],
@@ -79,6 +91,7 @@ const refund = (payment) => call('POST', `/v1/payments/${encodeURIComponent(paym
 /* ---------- Renovação automática (assinatura sem plano associado) ----------
    O cliente autoriza o cartão na página do Mercado Pago. email: o da conta dele no Mercado Pago, que o provedor confere. */
 async function createSubscription(s, email) {
+  await onlyTest();
   const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, '');
   return page(await call('POST', '/preapproval', {
     reason: s.plan === 'dominio' ? 'LKS: site com domínio próprio, por ano' : 'LKS: hospedagem do site, por mês',
@@ -109,4 +122,4 @@ function validSignature({ signature, requestId, dataId, now = Date.now() }) {
   const sum = crypto.createHmac('sha256', D.env('MP_WEBHOOK_SECRET')).update(manifest).digest();
   return crypto.timingSafeEqual(sum, Buffer.from(parts.v1, 'hex'));
 }
-module.exports = { configured, methods, createCheckout, getPayment, findPayments, apply, refund, createSubscription, getSubscription, stopSubscription, charges, getCharge, applyRenewal, validSignature, readPayment };
+module.exports = { configured, onlyTest, methods, createCheckout, getPayment, findPayments, apply, refund, createSubscription, getSubscription, stopSubscription, charges, getCharge, applyRenewal, validSignature, readPayment };
