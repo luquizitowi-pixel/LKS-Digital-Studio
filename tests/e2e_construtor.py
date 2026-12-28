@@ -62,7 +62,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('#builder-preview .preview-title')
     got = [a['answer'] for a in sent[-1]['answers']]
     check('respostas digitadas, por botão e múltiplas vão para a IA', got[:3] == ['Azul bem escuro', 'Sim', 'Sobre nós, Galeria'], got)
-    check('gera e mostra a prévia', pg.inner_text('.preview-title') == 'Site de teste' and pg.locator('.preview-section').count() == 4)
+    check('gera e mostra a prévia', pg.inner_text('#builder-preview .preview-title') == 'Site de teste' and pg.locator('.preview-section').count() == 4)
     check('identidade e catálogo aparecem no site', pg.evaluate("getComputedStyle(document.getElementById('builder-preview')).backgroundColor") == 'rgb(251, 245, 234)' and pg.locator('.preview-catalog .site-tile').count() == 2)
     check('a IA explica a identidade escolhida', 'pão saindo do forno' in pg.inner_text('#bchat-log'))
     until(pg, "document.querySelectorAll('#builder-preview img.site-photo').length === 3")
@@ -93,7 +93,7 @@ with sync_playwright() as p:
     pg.click('[data-a="editar"]')
     pg.fill('.preview-title', 'Padaria Nova')
     pg.click('[data-a="editar"]')
-    check('edição manual é salva e contada', pg.inner_text('.preview-title') == 'Padaria Nova' and '4 restantes' in pg.inner_text('[data-a="editar"]'))
+    check('edição manual é salva e contada', pg.inner_text('#builder-preview .preview-title') == 'Padaria Nova' and '4 restantes' in pg.inner_text('[data-a="editar"]'))
 
     print('\nPreços')
     pg.click('[data-a="publicar"]')
@@ -114,7 +114,7 @@ with sync_playwright() as p:
     check('mostra o que a IA lembra do cliente', 'Tem uma padaria em Bauru' in pg.inner_text('#st-facts'))
     shot(pg, '5-conversas')
     pg.click('.st-chat'); pg.wait_for_selector('#builder-preview .preview-title')
-    check('reabre a conversa com o site, a edição e a foto trocada', IDEA in pg.inner_text('#bchat-log') and pg.inner_text('.preview-title') == 'Padaria Nova')
+    check('reabre a conversa com o site, a edição e a foto trocada', IDEA in pg.inner_text('#bchat-log') and pg.inner_text('#builder-preview .preview-title') == 'Padaria Nova')
     until(pg, "(document.querySelector('.site-hero img') || {src: ''}).src.match(/^data:image\\/(webp|jpeg)/)")
 
     chat = []
@@ -127,17 +127,17 @@ with sync_playwright() as p:
     pg.fill('#builder-prompt', 'Mude a cor para azul'); pg.click('#builder-start')
     pg.wait_for_selector('#bchat-options button:has-text("Desfazer a mudança")')
     edit = sent[-1]
-    check('pedido na conversa muda o site pronto, sem criar outro', pg.inner_text('.preview-title') == 'Padaria Azul' and pg.locator('.preview-steps').count() == 1 and 'Deixei o site azul' in pg.inner_text('#bchat-log-after'))
+    check('pedido na conversa muda o site pronto, sem criar outro', pg.inner_text('#builder-preview .preview-title') == 'Padaria Azul' and pg.locator('.preview-steps').count() == 1 and 'Deixei o site azul' in pg.inner_text('#bchat-log-after'))
     check('a IA recebe o pedido completo e nenhuma foto', edit['step'] == 'edit' and edit['request'] == 'Pedido completo: Mude a cor para azul' and 'data:image' not in json.dumps(edit) and 'pexels' not in json.dumps(edit))
     check('a foto do cliente continua depois da mudança', pg.get_attribute('.site-hero img', 'src').startswith(('data:image/webp', 'data:image/jpeg')))
     pg.click('#bchat-options button:has-text("Desfazer a mudança")')
-    check('desfazer a mudança da IA volta o site e as edições', pg.inner_text('.preview-title') == 'Padaria Nova' and pg.locator('.preview-steps').count() == 0)
+    check('desfazer a mudança da IA volta o site e as edições', pg.inner_text('#builder-preview .preview-title') == 'Padaria Nova' and pg.locator('.preview-steps').count() == 0)
     talk('Quero uma nova versão')
     pg.click('#bchat-options button:has-text("Criar nova versão")')
     pg.wait_for_selector('#bchat-options button:has-text("Voltar para a versão anterior")')
-    check('nova versão leva o pedido de mudança e mantém os contatos', 'nova versão' in sent[-1]['answers'][0]['answer'] and pg.inner_text('.preview-title') == 'Site de teste' and '99999-0000' in pg.inner_text('.site-contact'), sent[-1])
+    check('nova versão leva o pedido de mudança e mantém os contatos', 'nova versão' in sent[-1]['answers'][0]['answer'] and pg.inner_text('#builder-preview .preview-title') == 'Site de teste' and '99999-0000' in pg.inner_text('.site-contact'), sent[-1])
     pg.click('#bchat-options button:has-text("Voltar para a versão anterior")')
-    check('dá para voltar à versão anterior, com as edições', pg.inner_text('.preview-title') == 'Padaria Nova' and pg.locator('#builder-preview .preview-title').count() == 1)
+    check('dá para voltar à versão anterior, com as edições', pg.inner_text('#builder-preview .preview-title') == 'Padaria Nova' and pg.locator('#builder-preview .preview-title').count() == 1)
 
     print('\nAnexos e voz')
     pg.click('.st-head [data-new-chat]')
@@ -212,7 +212,7 @@ with sync_playwright() as p:
     pg.fill('#loja-name', 'Forno da Vila'); pg.uncheck('#loja-whatsapp'); pg.fill('#loja-city', 'Bauru, SP'); pg.click('.st-store button[type=submit]'); pg.wait_for_selector('#builder-preview .preview-title')
     made = [c for c in calls if 'answers' in c][-1]['answers'][0]['answer']
     check('a recomendação aceita segue para a criação do site', 'Recomendo azul' in made and 'não sei' in made, made)
-    check('o nome da loja vira o nome do site, e o botão liga para ela', pg.inner_text('.preview-title') == 'Forno da Vila' and pg.get_attribute('.site-hero a.site-button', 'href') == 'tel:+551433334444')
+    check('o nome da loja vira o nome do site, e o botão liga para ela', pg.inner_text('#builder-preview .preview-title') == 'Forno da Vila' and pg.get_attribute('.site-hero a.site-button', 'href') == 'tel:+551433334444')
     check('nenhum erro na página com o pedido longo', not errors, errors)
 
     print('\nErro da IA')

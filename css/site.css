@@ -483,11 +483,11 @@ a.site-button{display:inline-flex;align-items:center;text-decoration:none}
   .site:not(.motion-still) :is(.preview-features:not(.layout-rows) .site-items li,.preview-catalog:not(.layout-rows) .site-tile,.layout-grid .site-quotes figure,.form-numbers li):hover{transform:translateY(-5px)}
 }
 @media (prefers-reduced-motion:no-preference){
-  .site .preview-section :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li){transition:opacity .7s,translate .7s cubic-bezier(.2,.7,.2,1),transform .3s}
-  .site .is-waiting :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li){opacity:0;translate:0 26px}
-  .site .preview-section :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li):nth-child(2){transition-delay:.09s}
-  .site .preview-section :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li):nth-child(3){transition-delay:.18s}
-  .site .preview-section :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li):nth-child(n+4){transition-delay:.27s}
+  .site:not(.has-model) .preview-section :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li){transition:opacity .7s,translate .7s cubic-bezier(.2,.7,.2,1),transform .3s}
+  .site:not(.has-model) .is-waiting :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li){opacity:0;translate:0 26px}
+  .site:not(.has-model) .preview-section :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li):nth-child(2){transition-delay:.09s,.09s,0s,0s}
+  .site:not(.has-model) .preview-section :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li):nth-child(3){transition-delay:.18s,.18s,0s,0s}
+  .site:not(.has-model) .preview-section :is(.site-items li,.site-tile,.site-steps li,.site-quotes figure,.form-numbers li):nth-child(n+4){transition-delay:.27s,.27s,0s,0s}
 }
 /* grades sem buraco: três destaques ao lado de uma foto, e três itens na vitrine */
 @container (min-width:720px){

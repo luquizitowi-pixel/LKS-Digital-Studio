@@ -19,7 +19,7 @@ with Plataforma(LKS_TESTE_CONFIRMA='1') as P, sync_playwright() as pw:
     pg.click('#bchat-options button:has-text("Sim")'); N.question(pg, 'O que mais'); pg.click('#bchat-options button:has-text("Pular")')
     N.store(pg, name='Forno da Vila', address='Rua das Flores, 10')
     pg.wait_for_selector('#builder-preview .preview-title')
-    check('o site aparece na prévia com os dados do cliente', pg.inner_text('.preview-title') == 'Forno da Vila')
+    check('o site aparece na prévia com os dados do cliente', pg.inner_text('#builder-preview .preview-title') == 'Forno da Vila')
     # mudança pela conversa e à mão
     pg.fill('#builder-prompt', 'mude as cores para azul e mostre como encomendar'); pg.keyboard.press('Enter'); pg.wait_for_selector('#builder-preview .preview-steps')
     check('a mudança pedida na conversa aparece no site', 'Como encomendar' in pg.inner_text('#builder-preview'))
