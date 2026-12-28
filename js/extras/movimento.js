@@ -18,6 +18,7 @@
       entry.target.style.setProperty('--mv-d', Math.min(n++, 6) * 70 + 'ms');
       entry.target.classList.add('mv-in');
       watcher.unobserve(entry.target);
+      setTimeout(done, 1400, entry.target); /* na abertura da página o navegador pode pular a transição e nunca avisar que terminou */
     });
   }, { rootMargin: '0px 0px -6% 0px' });
   function prepare(name) {
@@ -40,9 +41,12 @@
   /* terminada a entrada, o bloco volta a ser um bloco comum, com as transições próprias dele */
   document.addEventListener('transitionend', function (e) {
     if (e.propertyName !== 'opacity' || !e.target.classList.contains('mv-in')) return;
-    e.target.style.removeProperty('--mv-d');
-    e.target.classList.add('mv-done');
+    done(e.target);
   });
+  function done(node) {
+    node.style.removeProperty('--mv-d');
+    node.classList.add('mv-done');
+  }
 
   /* ---------- Argola: segue o mouse e sobe mais devagar que a página ---------- */
   var ring = document.querySelector('.ring3d'), queued = false, px = 0, py = 0;
