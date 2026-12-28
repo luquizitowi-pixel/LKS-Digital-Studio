@@ -11,7 +11,7 @@ const Mail = require('./_lib/avisos');
 const grace = () => { const n = D.env('LKS_GRACE_DAYS'); return /^\d{1,2}$/.test(n) ? Number(n) : 7; };
 const { workers } = require('./_lib/rede');
 /* Na Cloudflare cada parte roda separada (nuvem/entrada.mjs). Sem ?parte= roda tudo, como na Vercel e no computador. */
-const PARTS = { pagamentos: ['pagamentos', 'renovacoes', 'vencimentos', 'sincronizar'], publicar: ['insistir', 'publicar'], avisos: ['copias', 'avisos'], dominios: ['dominios'], limpar: ['consumo', 'limpar'] };
+const PARTS = { pagamentos: ['pagamentos', 'renovacoes', 'vencimentos', 'sincronizar'], publicar: ['insistir', 'publicar'], avisos: ['copias', 'avisos'], vigiar: ['vigiar'], dominios: ['dominios'], limpar: ['consumo', 'limpar'] };
 const STEPS = [
   ['pagamentos', async () => { if (MP.configured()) await require('./pagamentos').check(); }],
   ['renovacoes', async () => { if (MP.configured()) for (const id of await require('./pagamentos').checkRenewals()) await M.syncSite(id); }],
@@ -19,6 +19,7 @@ const STEPS = [
   ['sincronizar', async () => { for (const id of await D.rpc('lks_unsynced')) await M.syncSite(id); }],
   ['insistir', async () => { if (await D.rpc('lks_hit', { p_key: 'insistir', p_max: 1, p_seconds: 240 })) await M.insist(); }],
   ['publicar', async (until) => { while (Date.now() < until && await M.next()) if (workers()) break; /* uma por minuto cabe no teto de chamadas; o resto continua na fila */ }],
+  ['vigiar', async () => { if (await D.rpc('lks_hit', { p_key: 'vigiar', p_max: 1, p_seconds: 280 })) await M.watch(); }],
   ['copias', async () => { if (await D.rpc('lks_hit', { p_key: 'copias', p_max: 1, p_seconds: 3600 })) await D.rpc('lks_backup_watch'); }],
   ['avisos', async () => { if (Mail.configured()) await Mail.deliver(); }],
   ['dominios', async () => { if (Domains.configured()) await Domains.checkDue(); }],

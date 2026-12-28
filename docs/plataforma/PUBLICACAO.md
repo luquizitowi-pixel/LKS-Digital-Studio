@@ -36,6 +36,12 @@ Site pago que falhou por problema passageiro volta para a fila sozinho a cada 30
 
 A tela, enquanto está aberta, e o Worker, que chama `/api/processar` a cada minuto. A janela pode ser fechada.
 
+## Vigia dos sites no ar
+
+A cada 5 minutos a fila visita até 8 sites publicados, em rodízio (cerca de 96 por hora). Se um não abre, ela religa o endereço e confere de novo. Voltou: fica anotado no painel. Não voltou: fica anotado e, com a migração 018 aplicada e a Resend ligada, o dono recebe um e-mail, no máximo um por dia por site. Se a hospedagem inteira cair, é um aviso só. A vigia nunca muda o conteúdo do site nem olha site suspenso. Ela confere o endereço da LKS; o domínio próprio tem conferência separada.
+
+Limite: a vigia roda na mesma fila. Se a fila parar, ela para junto; o painel mostra isso em Pronto para vender.
+
 ## Versões
 
 - Cada salvamento diferente cria uma versão. Ficam as 50 últimas, e a que está no ar nunca é apagada.

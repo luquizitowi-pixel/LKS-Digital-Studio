@@ -151,6 +151,40 @@ async function insist() {
   return again;
 }
 
+/* ---------- Vigia: o que foi publicado continua abrindo? ---------- */
+const ROUND = 8, EVERY = 300; /* poucos por vez: cada execução na Cloudflare grátis faz no máximo 50 chamadas */
+async function down(url, release) {
+  const page = await visit(url);
+  return page.error || (page.status !== 200 ? `HTTP_${page.status}` : page.headers['x-lks-release'] === release ? '' : 'OUTRA_VERSAO');
+}
+/** Visita alguns sites no ar por rodada, em rodízio. Se um não abre, religa o endereço e confere de novo; se continuar fora, registra. */
+async function watch(now = Date.now()) {
+  const fields = 'select=project_id,slug,live_release', on = 'live_release=not.is.null&slug=not.is.null&status=in.(publicado,falha)';
+  const rows = await D.select(`lks_sites?${on}&${fields}&order=project_id&limit=1000`), result = { vistos: 0, religados: 0, fora: 0 };
+  if (!rows.length) return result;
+  const log = (id, action, detail) => D.rpc('lks_log', { p_actor: null, p_kind: 'sistema', p_project: id, p_action: action, p_result: action === 'site_fora' ? 'falhou' : 'ok', p_detail: detail });
+  const report = async (id, key, detail) => { result.fora += 1; if (await D.rpc('lks_hit', { p_key: `fora:${key}`, p_max: 1, p_seconds: 21600 })) await log(id, 'site_fora', detail); };
+  /* hospedagem inteira fora: um registro só, não um por cliente */
+  const ask = () => H.health().then(() => '', (e) => e.code || 'hosting_down');
+  let host = await ask();
+  if (host) { await wait(1500); host = await ask(); } /* um soluço da rede não vira alarme */
+  if (host) { await report(rows[0].project_id, 'geral', { motivo: host, geral: true }); return result; }
+  const start = (Math.floor(now / 1000 / EVERY) * ROUND) % rows.length, turn = [...rows.slice(start), ...rows.slice(0, start)].slice(0, ROUND);
+  const bad = (await Promise.all(turn.map(async (s) => ({ ...s, problem: await down(publicUrl(slugHost(s.slug)), s.live_release) })))).filter((s) => s.problem);
+  result.vistos = turn.length;
+  for (const s of bad.slice(0, 2)) {
+    /* o cliente pode ter atualizado, trocado de endereço ou tirado do ar neste instante */
+    if (!(await D.select(`lks_sites?project_id=eq.${s.project_id}&slug=eq.${s.slug}&live_release=eq.${s.live_release}&${on.replace('live_release=not.is.null&slug=not.is.null&', '')}&select=project_id`)).length) continue;
+    await syncSite(s.project_id);
+    /* a hospedagem leva alguns segundos para mostrar a troca */
+    let problem = s.problem;
+    for (let i = 0; i < 3 && problem; i++) { await wait(3000); problem = await down(publicUrl(slugHost(s.slug)), s.live_release); }
+    if (problem) await report(s.project_id, s.project_id, { motivo: `not_reachable:${problem}` });
+    else { result.religados += 1; await log(s.project_id, 'site_religado', { motivo: `not_reachable:${s.problem}` }); }
+  }
+  return result;
+}
+
 async function cleanup() {
   for (const row of await D.rpc('lks_cleanup_next')) {
     try {
@@ -165,4 +199,4 @@ async function cleanup() {
     } catch (e) { console.error('limpeza', row.kind, e.code); }
   }
 }
-module.exports = { run, next, syncSite, cleanup, slugHost, publicUrl, beat, lastBeat, alive, reaches, rehearse, insist, isFinal };
+module.exports = { run, next, syncSite, cleanup, slugHost, publicUrl, beat, lastBeat, alive, reaches, rehearse, insist, watch, isFinal };

@@ -24,6 +24,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |
 | Limites da IA e segurança | Sim | Sim | Migrações 007 e 008 aplicadas no Supabase real |
+| Vigia dos sites no ar (religa sozinha e avisa) | Sim, em 28/12/2026 | Sim, na hospedagem local | Não. Falta aplicar a migração 018 e publicar |
 | Loja virtual | Sim | Sim, compra completa sem dinheiro | Não. O banco real já está pronto (012 aplicada); falta publicar |
 | Domínio próprio, registrado no nome do cliente | Sim | Sim, Cloudflare simulada | Não |
 | E-mails | Sim | Sim, Resend simulada | Não |
