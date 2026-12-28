@@ -6,12 +6,19 @@ Preços consultados em dezembro de 2026, por busca nas páginas oficiais. **Conf
 
 Tudo o que a LKS usa cabe em plano grátis. Nenhum pede cartão.
 
+Análise completa e pedido enviado à Cloudflare: [CLOUDFLARE-AUTORIZACAO.md](CLOUDFLARE-AUTORIZACAO.md).
+
 **Uso comercial, conferido nas páginas oficiais em 28/12/2026:**
 
 - **Vercel Hobby: não serve.** "You shall only use the Services under a Hobby plan for your personal or non-commercial use" ([termos](https://vercel.com/legal/terms), seção 4). O Pro custa US$ 20 por mês.
 - **Cloudflare grátis, site da LKS: não proibido, mas não é o plano indicado.** Nenhum termo lido proíbe uso comercial e a [página do plano](https://www.cloudflare.com/plans/free/) cita loja virtual. Só que a [tabela oficial](https://www.cloudflare.com/plans/network-cdn.md) o descreve como "For personal or hobby projects that aren't business-critical".
 - **Cloudflare grátis, sites dos clientes: NÃO tratar como permitido.** Não há confirmação expressa. Os [termos](https://www.cloudflare.com/terms/), seção 2.2.1(a), proíbem vender acesso aos serviços a terceiros sem permissão por escrito e não dizem se hospedar o site do cliente conta. **Não vender antes da resposta por escrito.**
 - **Caminhos oficiais para quem atende clientes:** Workers for Platforms (US$ 25 por mês) e o [programa para agências e hospedagens](https://blog.cloudflare.com/self-serve-partners-beta/), descrito como beta fechado; se está aberto hoje, não foi confirmado.
+- **O que os termos dizem de cada plano pago** ([plataforma de desenvolvimento](https://www.cloudflare.com/service-specific-terms-developer-platform/), seção 10):
+  - Workers for Platforms (US$ 25): é o único com permissão escrita para oferecer funções dos Workers aos usuários finais do cliente ("for use by your End Users").
+  - Workers Paid (US$ 5): **não** traz essa permissão. A regra contra revenda vale também para planos pagos.
+  - A LKS usa hoje um único Worker comum para todos os sites. Se a resposta da Cloudflare exigir o Workers for Platforms, a hospedagem precisa ser adaptada, com autorização.
+- **Domínio próprio de cliente:** os [termos do SSL for SaaS](https://www.cloudflare.com/service-specific-terms-application-services/) permitem proteger endereços dos clientes finais "as part of your integrated SaaS application" e proíbem agir como revenda. A LKS usa hoje uma zona por domínio, não esse serviço. Incluir isso na pergunta à Cloudflare.
 - **Cartão:** a seção 2.2.1(h) proíbe coletar dados de cartão em site no plano grátis. A LKS só usa Pix e não pede cartão.
 - Os termos da Cloudflare mudam em 15/01/2027. As duas regras acima continuam.
 
@@ -54,6 +61,8 @@ Saída de `node scripts/projecao-custos.js`:
 - A IA nunca passa do orçamento do painel, que começa em US$ 5 por mês e US$ 1 por dia.
 
 Taxa do Mercado Pago no Pix, único meio aceito: 0,99%. Em R$ 14,90, cerca de R$ 0,15.
+
+**API do Mercado Pago:** a LKS usa a API de Pagamentos. A [documentação](https://www.mercadopago.com.br/developers/en/docs/checkout-api-payments/overview.md) diz que ela continua funcionando, só com correções, e recomenda a Orders API para integrações novas. Não há data de desligamento. A Orders API documenta como [aprovar um Pix de teste](https://www.mercadopago.com.br/developers/en/docs/checkout-api-orders/integration-test/pix); a atual, não. Trocar exige autorização.
 
 O domínio próprio (R$ 149,90 por ano) inclui o **registro do domínio**, um custo real que a LKS paga. Confira o preço no Registro.br antes de cada pedido.
 

@@ -98,7 +98,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (!process.env.LKS_CRON_SECRET) return;
     /* No plano grátis cada execução pode fazer 50 chamadas para fora. Uma parte por execução: uma cheia não atrasa as outras. */
-    await Promise.all(['pagamentos', 'publicar', 'avisos', 'dominios', 'limpar'].map(async (part) => {
+    await Promise.all(['pagamentos', 'publicar', 'avisos', 'vigiar', 'dominios', 'limpar'].map(async (part) => {
       const request = new Request(`https://fila.interna/api/processar?parte=${part}`, { method: 'POST', headers: { Authorization: `Bearer ${process.env.LKS_CRON_SECRET}` } });
       try {
         const response = env && env.EU ? await env.EU.fetch(request) : await api(request, env, ctx), result = await response.json();

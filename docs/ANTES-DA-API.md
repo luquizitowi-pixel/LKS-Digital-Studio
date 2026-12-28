@@ -24,6 +24,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |
 | Limites da IA e segurança | Sim | Sim | Migrações 007 e 008 aplicadas no Supabase real |
+| Vigia dos sites no ar (religa sozinha e avisa) | Sim, em 28/12/2026 | Sim, na hospedagem local | No endereço de teste, em 28/12/2026: site publicado, derrubado de propósito e religado sozinho em cerca de 33 segundos. O e-mail não foi testado. Falta o principal |
 | Loja virtual | Sim | Sim, compra completa sem dinheiro | Não. O banco real já está pronto (012 aplicada); falta publicar |
 | Domínio próprio, registrado no nome do cliente | Sim | Sim, Cloudflare simulada | Não |
 | E-mails | Sim | Sim, Resend simulada | Não |
@@ -42,8 +43,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 41 de 41 em 28/12/2026 | 1.462 passaram, 0 falharam (85 são conferências de acessibilidade). Numa rodada anterior do dia, uma dessas falhou ao medir um texto durante a entrada animada e passou em 2 repetições |
-| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026 | 1.373 passaram, 0 falharam (sem as de acessibilidade; um teste só existe no motor Node) |
+| Atual (Node) | 41 de 41 em 28/12/2026 | 1.463 passaram, 0 falharam (85 são conferências de acessibilidade). Numa rodada anterior do dia, uma dessas falhou ao medir um texto durante a entrada animada e passou em 2 repetições |
+| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026, contando uma repetição | 1.462 passaram (1.445 na rodada e 17 do painel na repetição), 0 falharam. O conjunto do painel não ligou na primeira vez, por disputa de porta entre dois testes, e passou ao repetir (um teste só existe no motor Node) |
 
 **Pendência antes de vender:** confirmação por escrito da Cloudflare de que o plano grátis pode hospedar os sites dos clientes ([CUSTOS.md](plataforma/CUSTOS.md)).
 

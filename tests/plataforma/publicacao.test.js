@@ -161,6 +161,19 @@ console.error = (...a) => { if (process.env.VERBOSE) error(...a); };
       await sleep(5200); assert.match((await L.visit(L.host('padaria-sol'))).text, /Texto novo/);
       assert.equal((await act(ana, 'cancelar', id)).json.site.status, 'publicado');
     });
+    await t('vigia: site no ar que parou de abrir é religado sozinho; se não der, avisa uma vez', async () => {
+      const M = require('../../api/_lib/publicacao'), H = require('../../api/_lib/hospedagem'), host = L.host('padaria-sol').split(':')[0], s = L.site(id), said = (a) => Number(db.sql(`select count(*) from public.lks_audit where action='${a}' and project_id='${id}'`));
+      const row = () => db.sql(`select status || live_release || live_version || rev from public.lks_sites where project_id='${id}'`), before = row();
+      let r = await M.watch(); assert(r.vistos >= 1); assert.equal(r.fora + r.religados, 0, 'site bom não gera aviso');
+      const rev = Number(db.sql(`select rev from public.lks_sites where project_id='${id}'`));
+      await H.setHost(host, { state: 'off', site: s.storage_key, rev }); await sleep(5200); assert.notEqual((await L.visit(L.host('padaria-sol'))).status, 200);
+      r = await M.watch(); assert.equal((await L.visit(L.host('padaria-sol'))).status, 200, 'voltou sem ninguém clicar'); assert.deepEqual([r.religados, r.fora, said('site_religado'), said('site_fora')], [1, 0, 1, 0]);
+      const real = process.env.LKS_SITES_URL; process.env.LKS_SITES_URL = 'http://{host}:1'; assert.equal((await M.watch()).fora, 1); assert.equal((await M.watch()).fora, 1); process.env.LKS_SITES_URL = real;
+      assert.equal(said('site_fora'), 1, 'não repete o registro'); assert.equal(db.sql("select kind || audience || (detail->>'motivo') from public.lks_notices where kind='site_fora'"), 'site_foradononot_reachable:ECONNREFUSED');
+      L.fault.on = (q) => (q.url.includes('/_lks/') ? 503 : null); await M.watch(); await M.watch(); L.fault.on = null; assert.equal(db.sql("select count(*) from public.lks_notices where key like 'fora:%:geral'"), '1', 'hospedagem inteira fora: um aviso só');
+      db.sql(`update public.lks_sites set status='suspenso' where project_id='${id}'`); assert.equal((await M.watch()).vistos, 0, 'suspenso não é vigiado'); db.sql(`update public.lks_sites set status='publicado' where project_id='${id}'`);
+      assert.equal(row().replace(/\d+$/, ''), before.replace(/\d+$/, ''), 'a vigia não muda o site'); db.sql("delete from public.lks_rate where key='vigiar'"); assert.equal((await L.queue()).json.etapas.vigiar, 'ok');
+    });
     await t('foto sumida é falha definitiva, sem insistir', async () => {
       const data = project('Quebrado'); data.sections[0].img = `lks:${'1'.repeat(64)}.png`;
       assert.equal((await save(ana, data, { id })).code, 'photos_not_sent');

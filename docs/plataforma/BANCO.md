@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 017. Elas só acrescentam, e podem ser repetidas. **Todas estão aplicadas no banco real**: da 002 à 012 desde 23/12/2026, e 013, 014, 016 e 017 em 28/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013 e da 014, conferidas no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
+Migrações em `supabase/migrations/`, de 002 a 018. Elas só acrescentam, e podem ser repetidas. **Da 002 à 017, todas estão aplicadas no banco real; a 018 espera autorização**: da 002 à 012 desde 23/12/2026, e 013, 014, 016 e 017 em 28/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013 e da 014, conferidas no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
 
 ## O que está em cada banco (conferido em 28/12/2026)
 
@@ -13,6 +13,7 @@ Migrações em `supabase/migrations/`, de 002 a 017. Elas só acrescentam, e pod
 | 014, titular do domínio | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
 | 016, pedido de revisão de site suspenso | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
 | 017, sair da conta encerra também o acesso direto ao banco | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
+| 018, e-mail ao dono quando um site no ar deixa de abrir | **Não.** Espera autorização | Sim, em 28/12/2026, com autorização |
 
 **Sobre as datas.** Os bancos e o GitHub registram o horário universal (UTC), 3 horas à frente de Brasília. A 013 e a 014 entraram no banco de teste às 00:54 de 28/12 em UTC, que é 21:54 de **27/12** em Brasília. Não há relógio errado nem migração de origem desconhecida.
 
