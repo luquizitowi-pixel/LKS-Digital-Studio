@@ -42,8 +42,10 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 41 de 41 em 28/12/2026 | 1.454 passaram, 0 falharam na 1ª rodada; na 2ª, 1.453 e uma falha de contraste medida durante a entrada animada do texto, que passou em 2 repetições (85 são conferências de acessibilidade) |
-| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026 | 1.365 passaram, 0 falharam, contando uma repetição (sem as de acessibilidade; um teste só existe no motor Node) |
+| Atual (Node) | 41 de 41 em 28/12/2026 | 1.462 passaram, 0 falharam (85 são conferências de acessibilidade). Numa rodada anterior do dia, uma dessas falhou ao medir um texto durante a entrada animada e passou em 2 repetições |
+| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026 | 1.373 passaram, 0 falharam (sem as de acessibilidade; um teste só existe no motor Node) |
+
+**Pendência antes de vender:** confirmação por escrito da Cloudflare de que o plano grátis pode hospedar os sites dos clientes ([CUSTOS.md](plataforma/CUSTOS.md)).
 
 O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, e "Criar meu site" no modo guiado, por regras.
 
