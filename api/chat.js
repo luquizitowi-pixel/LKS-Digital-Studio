@@ -115,7 +115,7 @@ async function talk(op, res, assistant, messages) {
       if (answer.reason === 'limit') return S.sendError(res, ...failure(answer));
       // Não repassa detalhes do provedor ao visitante.
       return S.sendError(res, 502, answer.reason === 'busy' ? 'upstream_busy' : 'upstream_error',
-        'A IA não conseguiu responder agora. Tente novamente ou fale com a equipe pelo formulário de contato.');
+        'A IA não conseguiu responder agora. Tente novamente em alguns minutos.');
     }
     const reply = S.clean(S.clean(answer.text).slice(0, MAX_REPLY_CHARS));
     if (!reply) {
@@ -127,6 +127,6 @@ async function talk(op, res, assistant, messages) {
     console.error('[chat] falha na chamada à IA:', err && err.name);
     const timeout = err && err.name === 'AbortError';
     return S.sendError(res, timeout ? 504 : 502, timeout ? 'upstream_timeout' : 'upstream_unreachable',
-      'A IA demorou para responder. Tente novamente ou fale com a equipe pelo formulário de contato.');
+      'A IA demorou para responder. Tente novamente em alguns minutos.');
   }
 }

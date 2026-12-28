@@ -30,7 +30,7 @@ O navegador do visitante recebe uma política fechada: sem scripts de fora, sem 
 | 100 mil acessos por dia, na conta toda | Os sites param até o dia virar em Londres (21 h em Brasília). Não vira cobrança |
 | 500 MB no banco | A LKS recusa arquivos novos a partir de 450 MB. Os sites no ar continuam |
 | 50 consultas ao banco por pedido | Publicações vão em lotes que cabem nesse número |
-| 10 milésimos de segundo de processamento | **Ainda não medido na Cloudflare real** |
+| 10 milésimos de segundo de processamento | Uso comum medido e dentro do limite. **A publicação ainda não foi medida:** veja [ANTES-DA-API.md](../ANTES-DA-API.md) |
 
 O painel mostra quanto de cada um já foi usado e avisa a partir de 80%.
 

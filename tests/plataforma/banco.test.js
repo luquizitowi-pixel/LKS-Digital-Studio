@@ -36,6 +36,8 @@ const { start, runner } = require('./ambiente');
       error(await rpc(bia, 'lks_delete_project', { p_project: id }), 'not_found');
       error(await rpc(bia, 'lks_rename_project', { p_project: id, p_name: 'x' }), 'not_found');
       error(await rpc(bia, 'lks_restore_version', { p_project: id, p_version: 1 }), 'not_found');
+      const mine = await rpc(ana, 'lks_second_step', { p_user: ana.id }), other = await rpc(bia, 'lks_second_step', { p_user: ana.id });
+      assert.equal(mine.data, true); assert.equal(other.data, false, 'a confirmação de uma conta não responde sobre outra');
       assert.equal(db.one(`select title from public.lks_projects where id='${id}'`).title, 'Padaria');
     });
     await t('gravação direta nas tabelas é recusada, até nas próprias linhas', async () => {

@@ -12,6 +12,12 @@ const Domains = require('./dominios');
 const Mail = require('./avisos');
 const { askAI } = require('./ia');
 const control = require('./controle');
+const S = require('./security');
+
+/* Onde o proprietário preenche as chaves depende de onde a LKS está no ar */
+const cloud = () => S.proxy() === 'cloudflare';
+const inner = () => (cloud() ? 'na Cloudflare, no Worker da LKS, em Settings > Variables and Secrets' : 'na Vercel, em Settings > Environment Variables');
+const panel = () => `N${inner().slice(1)}`;
 
 const ok = (text) => ({ state: 'ok', text });
 const missing = (text, fix) => ({ state: 'falta', text, fix });
@@ -30,9 +36,9 @@ const CHECKS = [
   }],
   ['site', 'Endereço do site da LKS', true, async () => {
     const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, '');
-    if (!home) return missing('Falta dizer qual é o endereço do site.', 'Na Vercel, preencha LKS_PUBLIC_URL.');
+    if (!home) return missing('Falta dizer qual é o endereço do site.', `${panel()}, preencha LKS_PUBLIC_URL.`);
     const r = await get(`${home}/api/publicacao?acao=config`, {});
-    if (!r.data || r.data.enabled !== true) return broken(`${home} não respondeu como o site da LKS (resposta ${r.status}). Os avisos do Mercado Pago também não chegariam.`, 'Confira o endereço em LKS_PUBLIC_URL e se a proteção de acesso da Vercel está desligada na produção.');
+    if (!r.data || r.data.enabled !== true) return broken(`${home} não respondeu como o site da LKS (resposta ${r.status}). Os avisos do Mercado Pago também não chegariam.`, cloud() ? 'Confira o endereço em LKS_PUBLIC_URL e se o Worker da LKS está publicado nele.' : 'Confira o endereço em LKS_PUBLIC_URL e se a proteção de acesso da Vercel está desligada na produção.');
     return ok(`${home} responde para qualquer pessoa.`);
   }],
   ['hospedagem', 'Hospedagem dos clientes', true, async () => {
@@ -44,20 +50,20 @@ const CHECKS = [
     return problem ? broken(`Um endereço de teste (${host}) não chegou à hospedagem: ${problem}.`, 'Na Cloudflare, confira o registro * no DNS com o proxy ligado e a rota */* do Worker.') : ok(`Qualquer nome.${D.env('LKS_SITES_DOMAIN')} abre na hospedagem com conexão segura.`);
   }],
   ['fila', 'Fila automática', true, async () => {
-    if (!D.env('LKS_CRON_SECRET')) return missing('A fila não tem a chave dela.', 'Na Vercel, preencha LKS_CRON_SECRET com o mesmo valor do CRON_SECRET do Worker.');
+    if (!D.env('LKS_CRON_SECRET')) return missing('A fila não tem a chave dela.', cloud() ? `${panel()}, preencha LKS_CRON_SECRET.` : `${panel()}, preencha LKS_CRON_SECRET com o mesmo valor do CRON_SECRET do Worker.`);
     const last = await M.lastBeat(), minutes = Math.round((Date.now() - last) / 60e3);
-    if (!last) return broken('A fila nunca deu sinal.', 'Confira se o Worker foi publicado, se LKS_URL aponta para este site e se os dois segredos são iguais.');
-    return (await M.alive()) ? ok('A fila acorda sozinha a cada minuto e publica sem ninguém clicar.') : broken(`A fila parou há ${minutes} minutos. Enquanto isso a LKS não cobra ninguém.`, 'Na Cloudflare, abra o Worker lks-sites e veja os registros do agendamento.');
+    if (!last) return broken('A fila nunca deu sinal.', cloud() ? 'Na Cloudflare, confira se o Worker da LKS foi publicado com o agendamento de 1 minuto e se LKS_CRON_SECRET está preenchida.' : 'Confira se o Worker foi publicado, se LKS_URL aponta para este site e se os dois segredos são iguais.');
+    return (await M.alive()) ? ok('A fila acorda sozinha a cada minuto e publica sem ninguém clicar.') : broken(`A fila parou há ${minutes} minutos. Enquanto isso a LKS não cobra ninguém.`, `Na Cloudflare, abra o Worker ${cloud() ? 'da LKS' : 'lks-sites'} e veja os registros do agendamento.`);
   }],
   ['pagamento', 'Mercado Pago', true, async () => {
-    if (!MP.configured()) return missing('O pagamento está desligado.', 'Na Vercel, preencha MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET.');
+    if (!MP.configured()) return missing('O pagamento está desligado.', `${panel()}, preencha MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET.`);
     await MP.onlyTest();
     const methods = await MP.methods(), active = methods.filter((m) => m.status === 'active');
     if (!active.some((m) => m.id === 'pix')) return warn('A credencial funciona, mas o Pix não aparece como ativo na conta.', 'No aplicativo do Mercado Pago, cadastre uma chave Pix.');
     return ok('A credencial funciona e o Pix está ativo. Daqui não dá para saber se ela é de teste ou de produção: confira no painel do Mercado Pago antes da primeira venda.');
   }],
   ['ia', 'Inteligência artificial', true, async (user) => {
-    if (!process.env.ANTHROPIC_API_KEY) return missing('A IA está desligada.', 'Na Vercel, preencha ANTHROPIC_API_KEY.');
+    if (!process.env.ANTHROPIC_API_KEY) return missing('A IA está desligada.', `${panel()}, preencha ANTHROPIC_API_KEY.`);
     if (!control.ready()) return broken('A IA está desligada porque o controle de gasto fica no banco, e o banco não está configurado.', 'Preencha SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.');
     const r = await control.team(user, 'conferencia', (op) => askAI({ op, kind: 'conferencia', system: 'Você é a conferência automática da LKS Digital Studio. Responda só com a palavra pronto.', messages: [{ role: 'user', content: 'Você está funcionando?' }] }));
     if (r.ok) return ok('A IA respondeu agora.');
@@ -68,18 +74,18 @@ const CHECKS = [
     return warn('A Anthropic está ocupada agora.', 'Tente de novo em alguns minutos.');
   }],
   ['fotos', 'Fotos profissionais (Pexels)', false, async () => {
-    if (!process.env.PEXELS_API_KEY) return missing('Sem a chave, os sites saem com desenhos no lugar das fotos.', 'Crie a chave grátis em pexels.com/api e preencha PEXELS_API_KEY na Vercel.');
+    if (!process.env.PEXELS_API_KEY) return missing('Sem a chave, os sites saem com desenhos no lugar das fotos.', `Crie a chave grátis em pexels.com/api. Depois, ${inner()}, preencha PEXELS_API_KEY.`);
     const r = await get(`${process.env.PEXELS_API_URL || 'https://api.pexels.com/v1/search'}?per_page=1&query=bakery`, { Authorization: process.env.PEXELS_API_KEY });
     if (r.status === 429) return warn('A cota de fotos desta hora acabou.', 'Ela volta sozinha.');
     return r.status === 200 && r.data && Array.isArray(r.data.photos) ? ok('A busca de fotos funciona.') : broken('O Pexels recusou a chave.', 'Confira PEXELS_API_KEY.');
   }],
   ['dominios', 'Domínio próprio dos clientes', false, async () => {
-    if (!Domains.configured()) return missing('O plano com domínio próprio está escondido dos clientes.', 'Na Vercel, preencha LKS_CF_API_TOKEN e LKS_CF_ACCOUNT_ID.');
+    if (!Domains.configured()) return missing('O plano com domínio próprio está escondido dos clientes.', `${panel()}, preencha LKS_CF_API_TOKEN e LKS_CF_ACCOUNT_ID.`);
     await Domains.ping();
     return ok('A Cloudflare aceita a chave: cada domínio de cliente entra no plano grátis da conta da LKS.');
   }],
   ['email', 'Avisos por e-mail', false, async () => {
-    if (!Mail.configured()) return missing('Clientes e equipe não recebem avisos.', 'Crie uma conta na Resend, verifique o seu domínio e preencha RESEND_API_KEY e LKS_EMAIL_FROM na Vercel.');
+    if (!Mail.configured()) return missing('Clientes e equipe não recebem avisos.', `Crie uma conta na Resend e verifique o seu domínio. Depois, ${inner()}, preencha RESEND_API_KEY e LKS_EMAIL_FROM.`);
     const s = await Mail.status();
     if (s.error === 'restricted_api_key') return warn('A chave só permite enviar, então daqui não dá para conferir o domínio.', 'Toque em Enviar e-mail de teste e veja se ele chega.');
     if (s.error) return broken('A Resend recusou a chave.', 'Confira RESEND_API_KEY.');

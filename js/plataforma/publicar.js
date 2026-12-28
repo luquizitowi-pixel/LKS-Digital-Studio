@@ -71,6 +71,10 @@
 
   /* ---------- Partes da tela ---------- */
   function block(title) { var s = el('section', 'pb-block'); s.append(el('h3', '', title)); body.append(s); return s; }
+  /* Não há atendimento humano: a dúvida vai para a conversa de "Criar meu site", em uma conversa nova. */
+  function doubt(question) {
+    return T.button('Perguntar à IA da LKS', function () { dialog.close(); S.ask(question); }, 'lks-link');
+  }
   function drawTop() {
     var top = el('div', 'pb-top'), info = el('div'), s = data.site, local = S.chats().find(function (c) { return c.cloud && c.cloud.id === id; });
     if (local && local.project) top.append(T.thumb(function () { return local.project; }));
@@ -83,7 +87,8 @@
     }
     top.append(info);
     body.append(top);
-    if (s.status === 'suspenso') body.append(el('p', 'pb-warn', s.suspended_reason === 'pagamento' ? 'O site está fora do ar porque o plano venceu ou o pagamento foi devolvido. Nada foi apagado: pague abaixo e ele volta sozinho.' : 'O site foi suspenso pela equipe da LKS. Nada foi apagado. Fale com a LKS para resolver.'));
+    if (s.status === 'suspenso') body.append(el('p', 'pb-warn', s.suspended_reason === 'pagamento' ? 'O site está fora do ar porque o plano venceu ou o pagamento foi devolvido. Nada foi apagado: pague abaixo e ele volta sozinho.' : 'O site foi suspenso pela equipe da LKS. Nada foi apagado, e o projeto continua na sua conta.'));
+    if (s.status === 'suspenso' && s.suspended_reason !== 'pagamento') body.append(doubt('Meu site foi suspenso. O que isso significa?'));
   }
   function drawSlug() {
     var s = data.site, box = block('1. Endereço do site');
@@ -159,7 +164,7 @@
       set.append(row);
     });
     label();
-    if (!config.domains) set.append(el('p', 'st-small', 'O plano com domínio próprio ainda não está ligado aqui. Fale com a LKS.'));
+    if (!config.domains) set.append(el('p', 'st-small', 'O plano com domínio próprio ainda não está ligado aqui.'), doubt('Por que o plano com domínio próprio não está ligado?'));
     box.append(set, go, el('p', 'st-small', 'Você paga por Pix ou cartão na página do Mercado Pago. A LKS não recebe os dados do seu cartão. ' + (renewal ? 'Pagar agora soma um período, mesmo com a renovação automática ligada.' : 'A cobrança não se repete sozinha, a não ser que você ligue a renovação automática.')));
     drawCancel(box);
   }
@@ -202,8 +207,8 @@
     var box = el('dialog', 'st-ask'), form = el('form'), label = el('label', '', 'Conte o motivo'), why = el('textarea'), row = el('div'), ok = el('button', 'btn btn-primary', 'Enviar pedido');
     why.id = label.htmlFor = 'pb-why'; why.required = true; why.minLength = 3; why.maxLength = 500; why.rows = 3;
     row.append(T.button('Cancelar', function () { box.close(); }, 'btn btn-ghost'), ok);
-    form.append(el('p', '', 'Pedir a devolução de ' + money(o.amount_cents) + '? A equipe da LKS analisa e responde no seu e-mail. Se o valor for devolvido, o período pago por ele deixa de valer.'), label, why, row);
-    form.addEventListener('submit', function (e) { e.preventDefault(); box.close(); settle('Enviando o pedido...', { acao: 'pedir_devolucao', pedido: o.id, motivo: why.value }, 'Pedido enviado. A resposta chega no seu e-mail e aparece em Pagamentos.'); });
+    form.append(el('p', '', 'Pedir a devolução de ' + money(o.amount_cents) + '? A LKS analisa o pedido, e a resposta aparece em Pagamentos. Se o valor for devolvido, o período pago por ele deixa de valer.'), label, why, row);
+    form.addEventListener('submit', function (e) { e.preventDefault(); box.close(); settle('Enviando o pedido...', { acao: 'pedir_devolucao', pedido: o.id, motivo: why.value }, 'Pedido enviado. A resposta aparece em Pagamentos.'); });
     box.append(form);
     box.addEventListener('close', function () { box.remove(); });
     document.body.append(box);
@@ -256,7 +261,7 @@
   var DNS = {
     ns_missing: 'Ainda não vimos a troca dos servidores DNS. Ela pode levar de minutos a algumas horas depois de salva.', ns_waiting: 'A troca apareceu. Falta a confirmação da rede, que costuma levar até algumas horas. Não precisa fazer mais nada.',
     ns_old: 'Este domínio já aponta para a LKS por um pedido antigo. Para provar que ele é seu, volte para os servidores DNS do serviço de registro, espere esta tela confirmar e troque de novo.',
-    domain_taken: 'Outra conta da LKS pediu este domínio antes. Se ele é seu, prove com o registro abaixo, criado onde o domínio está hoje.', domain_reserved: 'Este domínio não pode ser ligado por aqui. Fale com a LKS.',
+    domain_taken: 'Outra conta da LKS pediu este domínio antes. Se ele é seu, prove com o registro abaixo, criado onde o domínio está hoje.', domain_reserved: 'Este domínio não pode ser ligado por aqui. Confira se o nome está certo ou use outro domínio.',
     not_registered: 'Este domínio ainda não aparece como registrado. Se a compra foi agora, espere alguns minutos e toque em Verificar agora.', certificate_pending: 'Domínio confirmado. O certificado de segurança está sendo emitido.',
     certificate_down: 'O serviço de domínios não respondeu. Vamos tentar de novo sozinhos.', dns_down: 'Não foi possível consultar o DNS. Vamos tentar de novo sozinhos.', not_answering: 'Certificado pronto. Falta o endereço abrir com o seu site.'
   };
@@ -280,7 +285,7 @@
       br ? 'Na parte de DNS, toque em Alterar servidores DNS.' : 'Procure a opção de trocar os servidores DNS, também chamados de nameservers.',
       'Apague os servidores que estiverem lá e cole os dois acima, um em cada campo.',
       'Salve. Pode fechar esta tela: conferimos sozinhos, e o domínio passa para Ativo quando tudo estiver certo.'
-    ]), el('p', 'st-small', 'Os nomes dos botões podem mudar de um serviço para outro. Se travar em algum passo, fale com a LKS.'));
+    ]), el('p', 'st-small', 'Os nomes dos botões podem mudar de um serviço para outro.'), doubt('Como troco os servidores DNS do meu domínio?'));
     return box;
   }
   function copy(label, value) { return T.button('Copiar ' + label, function () { navigator.clipboard.writeText(value).then(function () { say.textContent = 'Copiado: ' + label + '.'; }, function () { say.textContent = 'Não foi possível copiar. Toque e segure no texto para selecionar.'; }); }, 'lks-link'); }
@@ -293,7 +298,7 @@
       head.append(el('strong', '', d.host), el('span', 'pl-badge is-' + (d.status === 'ativo' ? 'publicado' : 'verificando'), { aguardando_dns: 'Falta trocar o DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo com SSL' }[d.status]));
       card.append(head);
       if (d.status === 'ativo') { var a = el('a', 'lks-link', 'Abrir ' + d.host); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; card.append(a); }
-      if (d.needs_registration) card.append(el('p', '', 'Pedido de registro enviado para a equipe da LKS. Ela combina o registro com você antes de qualquer custo novo. O pedido vale até ' + date(d.expires_at) + '.'));
+      if (d.needs_registration) card.append(el('p', '', 'Pedido de registro enviado para a LKS. O pedido não gera cobrança, e a situação aparece aqui. O pedido vale até ' + date(d.expires_at) + '.'));
       if (d.status === 'aguardando_dns') {
         var show = function (pairs) {
           var record = el('dl', 'pb-record'), tools = el('div', 'pl-actions');
@@ -304,7 +309,7 @@
         else if (d.servers.length) {
           card.append(el('p', '', 'Falta trocar os servidores DNS de ' + d.root + ' por estes dois:'));
           show(d.servers.map(function (v, i) { return ['Servidor ' + (i + 1), v, 'servidor ' + (i + 1)]; }));
-          card.append(el('p', 'st-small', 'O domínio continua no seu nome. Se você usa e-mail com ' + d.root + ', avise a LKS antes da troca: copiamos os registros que encontramos, e vale conferir se o e-mail está entre eles.'), howToDns(d));
+          card.append(el('p', 'st-small', 'O domínio continua no seu nome. Se você usa e-mail com ' + d.root + ', combine a troca antes com quem cuida do e-mail: copiamos os registros que encontramos, mas pode faltar algum.'), howToDns(d));
         }
       }
       if (d.error_code) card.append(el('p', 'st-small', DNS[d.error_code] || 'Vamos conferir de novo sozinhos.'));
@@ -334,7 +339,7 @@
         if (r.www) result.append(el('p', 'st-small', 'O site vai abrir em ' + r.host + '. Quem digitar só ' + r.root + ' cai no mesmo lugar.'));
         if (r.mail) result.append(el('p', '', 'Este domínio já tem e-mail. Ligar ao site troca os servidores DNS dele. Copiamos os registros que encontramos, mas combine com quem cuida do e-mail antes de trocar.'));
         result.append(T.button(r.registered ? 'Este domínio é meu, ligar ao site' : 'Já registrei, ligar ao site', add(false), 'btn btn-ghost'));
-        if (!r.registered) result.append(howToRegister(r.root), el('p', 'st-small', 'Não quer fazer sozinho? A equipe pode registrar no seu nome. Ela fala com você antes de qualquer custo.'), T.button('Pedir para a LKS registrar', add(true), 'btn btn-ghost'));
+        if (!r.registered) result.append(howToRegister(r.root), el('p', 'st-small', 'Se preferir, peça para a LKS registrar no seu nome. O pedido não gera cobrança.'), T.button('Pedir para a LKS registrar', add(true), 'btn btn-ghost'));
       } catch (error) { result.replaceChildren(el('p', '', error.message)); }
     });
     box.append(form);

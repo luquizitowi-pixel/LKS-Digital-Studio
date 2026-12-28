@@ -408,7 +408,8 @@
         key.append(el('summary', '', 'Está no mesmo celular? Use a chave'), el('code', '', step.secret), copy);
         body.append(el('p', 'st-small', '1. Abra o aplicativo de códigos, toque em adicionar e aponte para o desenho. 2. Digite abaixo o código que ele mostrar. Os outros aparelhos saem da conta e pedem o código para voltar.'), img, key);
       } else body.append(el('p', 'st-small', turnOn ? 'O seu celular já está cadastrado. Digite o código que o aplicativo mostra.' : 'Digite o código do aplicativo para confirmar que é você. Depois disso, a senha volta a bastar para entrar.'));
-      if (turnOn) body.append(el('p', 'st-small', step.secret ? 'Importante: guarde a chave em um lugar seguro. Se trocar ou perder o celular, é com ela que você cadastra o novo.' : 'Se perder o celular, fale com a LKS.'));
+      if (turnOn) body.append(el('p', 'st-small', step.secret ? 'Importante: guarde a chave em um lugar seguro. Se trocar ou perder o celular, é com ela que você cadastra o novo.' : 'Se trocar ou perder o celular, é com a chave guardada no cadastro que você cadastra o novo.'));
+      if (turnOn && !step.secret) body.append(soft('Perguntar à IA da LKS', function () { close(); LKS.estudio.ask('E se eu perder o celular com o código?'); }));
       ask(body, [{ key: 'codigo', label: 'Código de 6 números', numeric: true, set: { maxLength: 7, autocomplete: 'one-time-code' } }], turnOn ? 'Ligar' : 'Desligar', async function (v) {
         await auth.verifyStep(v.codigo, step.id);
         await post({ acao: 'duas_etapas', ligar: turnOn });

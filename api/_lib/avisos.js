@@ -31,7 +31,7 @@ const TEXTS = {
     ? [`Falta um ajuste para publicar: ${n.title}`, [`O site "${n.title}" precisa de uma mudança para ir ao ar. Abra a tela Publicação: ela diz o que ajustar.`], account('Abrir minha conta')]
     : [`Estamos cuidando da publicação: ${n.title}`, [`A publicação de "${n.title}" não terminou por um problema passageiro nosso.`, 'Você não precisa fazer nada: vamos tentar de novo sozinhos até dar certo e avisar quando o site abrir.'], account('Acompanhar')]),
   suspenso_pagamento: (n) => [`Seu site saiu do ar: ${n.title}`, [`O plano de "${n.title}" venceu ou o pagamento foi devolvido, e o site saiu do ar.`, 'Nada foi apagado. Assim que o pagamento for confirmado, ele volta sozinho no mesmo endereço.'], account('Renovar agora')],
-  suspenso: (n) => [`Seu site foi suspenso: ${n.title}`, [`A equipe da LKS suspendeu o site "${n.title}". Nada foi apagado.`, 'Responda este e-mail para falar com a equipe.'], null],
+  suspenso: (n) => [`Seu site foi suspenso: ${n.title}`, [`A equipe da LKS suspendeu o site "${n.title}". Nada foi apagado.`, 'Se tiver dúvida, pergunte à IA da LKS em Criar meu site. Ela explica como a suspensão funciona, mas não reativa o site.'], ['Perguntar à IA da LKS', `${home()}/#builder`]],
   voltou: (n) => [`Seu site voltou: ${n.title}`, [`O site "${n.title}" foi reativado.`], account('Abrir minha conta')],
   dominio_ativo: (n) => [`Domínio ligado: ${n.detail.dominio}`, [`O site "${n.title}" já abre em ${n.detail.dominio}, com certificado de segurança.`], ['Abrir o site', publicUrl(n.detail.dominio)]],
   vence: (n) => [`O plano do seu site vence em ${day(n.paid_until)}`, [`O plano de "${n.title}" vence em ${day(n.paid_until)}.`, 'Para o site continuar no ar, renove pela sua conta com Pix ou cartão. Lá você também pode ligar a renovação automática.'], account('Renovar')],
@@ -46,7 +46,7 @@ Object.assign(TEXTS, {
   renovacao_recusada: (n) => [`O cartão não passou: ${n.title}`, [`A cobrança automática de ${money(n.detail.centavos)} do site "${n.title}" foi recusada. O Mercado Pago tenta de novo sozinho.`, 'Para não correr o risco de o site sair do ar, confira o cartão no Mercado Pago ou pague este período por Pix na sua conta.'], account('Resolver agora')],
   plano_cancelado: (n) => [`Cancelamento confirmado: ${n.title}`, [`O plano de "${n.title}" foi cancelado. Não haverá nova cobrança e o site continua no ar até ${day(n.detail.ate)}.`, 'O projeto continua na sua conta. Se mudar de ideia, é só voltar atrás por lá.'], account('Abrir minha conta')],
   devolvido: (n) => [`Pagamento devolvido: ${n.title}`, [`Devolvemos ${money(n.detail.centavos)} do site "${n.title}" pelo Mercado Pago.`, 'No Pix o dinheiro costuma voltar no mesmo dia. No cartão, o prazo é o da operadora e aparece na fatura.'], account('Abrir minha conta')],
-  devolucao_recusada: (n) => [`Resposta sobre a devolução: ${n.title}`, [`A equipe respondeu ao seu pedido de devolução do site "${n.title}":`, n.detail.resposta, 'Se quiser conversar, responda este e-mail.'], account('Abrir minha conta')],
+  devolucao_recusada: (n) => [`Resposta sobre a devolução: ${n.title}`, [`A LKS respondeu ao seu pedido de devolução do site "${n.title}":`, n.detail.resposta, 'Se tiver dúvida, pergunte à IA da LKS em Criar meu site. Ela explica as regras, mas não muda esta resposta.'], account('Abrir minha conta')],
 });
 /* Os mesmos fatos vistos pelo dono da LKS */
 const OWNER = {

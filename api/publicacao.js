@@ -9,7 +9,7 @@ const Shop = require('./_lib/loja');
 
 const MESSAGES = {
   ...Shop.MESSAGES,
-  suspended: [409, 'Este site está suspenso. Fale com a LKS para reativar.'],
+  suspended: [409, 'Este site está suspenso. Para entender o que isso significa, pergunte à IA da LKS em Criar meu site.'],
   payment_required: [402, 'O plano deste site ainda não está pago ou venceu.'],
   files_need_plan: [402, 'Os arquivos do site são liberados junto com o plano. Publique e baixe quando quiser.'],
   invalid_project: [409, 'O projeto não pôde ser lido.'], empty_site: [409, 'O site está sem nenhuma seção visível.'], photos_not_sent: [409, 'Uma foto ainda não foi enviada. Salve o projeto e tente de novo.'], sensitive_form: [409, 'O formulário não pode pedir senha nem dados de cartão. Tire esse campo e tente de novo.'],
@@ -19,7 +19,7 @@ const MESSAGES = {
   too_many_publications: [429, 'Este site chegou ao limite de publicações de hoje. Tente amanhã.'],
   cannot_cancel: [409, 'A publicação já está na etapa final e não pode ser cancelada.'],
   already_done: [409, 'Isso já foi feito.'],
-  domain_not_configured: [503, 'O domínio próprio ainda não está ligado. Fale com a LKS.'],
+  domain_not_configured: [503, 'O domínio próprio ainda não está ligado. Se tiver dúvida, pergunte à IA da LKS em Criar meu site.'],
   domain_invalid: [400, 'Esse domínio não é válido. Escreva como seusite.com.br.'],
   domain_plan_required: [402, 'O domínio próprio faz parte do plano anual.'],
   too_many_domains: [409, 'Cada site pode ter até 3 domínios.'],

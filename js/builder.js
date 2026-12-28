@@ -358,6 +358,11 @@
       setTimeout(function () { input.focus(); }, 80);
       return false;
     },
+    /* Dúvida pronta: abre a conversa e envia */
+    ask: function (text) {
+      LKS.estudio.start(text);
+      $('bchat-form').requestSubmit();
+    },
     /* Estilo escolhido antes de criar */
     look: function (key) {
       if (key === undefined) return chat.look;

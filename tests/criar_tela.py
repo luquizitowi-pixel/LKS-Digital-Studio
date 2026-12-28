@@ -107,7 +107,7 @@ with sync_playwright() as pw:
     ai.click('.st-head [data-new-chat]'); check('se a chave sair do servidor, continua no modo guiado', 'Como o site vai se chamar' in say(ai, 'Quero um site para minha academia'))
 
     print('\nDúvidas e modo certo')
-    for ask, part in (('Quais serviços a LKS oferece?', 'landing pages'), ('Qual a diferença entre site e landing page?', 'uma página só'), ('Quanto custa colocar no ar?', 'Publicar no ar'), ('Como falo com o suporte?', 'Minha conta')):
+    for ask, part in (('Quais serviços a LKS oferece?', 'landing pages'), ('Qual a diferença entre site e landing page?', 'uma página só'), ('Quanto custa colocar no ar?', 'Publicar no ar'), ('Como falo com o suporte?', 'Minha conta'), ('Meu site foi suspenso. O que isso significa?', 'não consigo reativar'), ('Por que o plano com domínio próprio não está ligado?', 'não consigo ligar'), ('Como troco os servidores DNS do meu domínio?', 'Alterar servidores DNS'), ('E se eu perder o celular com o código?', 'não consigo tirar'), ('Como peço devolução?', 'Pedir devolução'), ('Consigo usar um domínio?', 'suaempresa.com.br')):
         pg.click('.st-head [data-new-chat]'); check(f'responde: {ask}', part in say(pg, ask))
     pg.click('.st-head [data-new-chat]'); check('pedido de site em forma de pergunta não vira dúvida', 'vai se chamar' in say(pg, 'Vocês podem criar um site para minha padaria?'))
     off = open_page(b, True); off.route('**/api/publicacao?acao=config', lambda r: r.abort()); off.reload(); off.wait_for_timeout(300); check('se a consulta falhar, o site segue como estava', off.evaluate('LKS.vitrine()') is False)

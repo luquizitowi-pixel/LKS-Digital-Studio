@@ -58,7 +58,36 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 | Venda de teste com o Mercado Pago de teste | Grátis | | Eu, com autorização |
 | Ligar a cópia de segurança | Grátis | | Juntos |
 
-**Workers pago:** saiu do plano. A publicação e a fila foram refeitas para caber no grátis. O tempo de processamento (10 milésimos de segundo por pedido) ainda não foi medido na Cloudflare real. Se não couber, eu mudo o código ou explico o limite, sem contratar nada.
+**Workers pago:** saiu do plano. O resultado da medição está abaixo.
+
+## Processamento na Cloudflare real, medido em 26/12/2026
+
+Limite do plano grátis: **10 ms de processamento por pedido**, também para o relógio da fila ([documentação](https://developers.cloudflare.com/workers/platform/limits/)). Esperar o banco ou a rede não conta. A Cloudflare tolera estouros raros e encerra o pedido quando eles são constantes. A chave de acesso usada aqui não consegue ler a assinatura, então o plano grátis precisa ser confirmado no painel.
+
+| Medição real, de 23 a 26/12 | `lks-app-teste` | `lks-sites-teste` |
+|---|---|---|
+| Pedidos | 22.687 | 497 |
+| Erros | 0 | 0 |
+| Encerrados por excesso (`exceededCpu`) | 0 | 0 |
+| Metade dos pedidos gasta até | 1,7 ms | 2,2 ms |
+| 99 de cada 100 gastam até | 4,7 ms | 6,5 ms |
+| Maior valor | **10,4 ms** | 8,5 ms |
+
+O maior valor passou um pouco de 10 ms e o pedido terminou bem. Veio da fila (`/api/processar`), que responde por quase todos os pedidos. Os outros mais pesados foram `/api/conta` e `/api/publicacao`, com até 9 ms, em poucas chamadas.
+
+**A publicação de um site não foi medida na Cloudflare real:** nenhuma aconteceu no teste, porque exige pagamento, e o pagamento de teste ainda não está ligado.
+
+**Estimativa neste computador, que não é medição da Cloudflare:** montar o site gasta de 2 a 4 ms com o programa já aquecido e cerca de 15 ms na primeira vez. O mais pesado da primeira vez é desenhar a página (3 a 4 ms), conferir o projeto (cerca de 3 ms) e carregar o programa que desenha (cerca de 2 ms). Estilos e impressões digitais dos arquivos somam cerca de 1,5 ms.
+
+**Conclusão:** o uso atual cabe no plano grátis. Para a publicação ainda não há prova. A primeira depois de uma pausa pode encostar no limite ou passar dele. Se for interrompida, a fila tenta de novo depois de 2 minutos.
+
+**Otimizações grátis, se a medição real passar do limite:**
+
+1. Dividir a publicação em etapas (montar, enviar, conferir), cada uma em um pedido com os seus próprios 10 ms. É a que mais ajuda.
+2. Carregar o programa que desenha e preparar os estilos quando o Worker liga, fora do tempo do pedido.
+3. Aproveitar o site montado no ensaio antes da cobrança, em vez de montar de novo.
+
+**Como medir:** depois da compra de teste, no painel da Cloudflare, em Workers & Pages > `lks-app-teste` > Observability, filtre `/api/processar?parte=publicar` e `/api/pagamentos` e leia **CPU time**. Em **Metrics**, confira se apareceu "Exceeded CPU limit". Não use **Wall time**: é o tempo total, com espera.
 
 ## O que vai depender só da API
 

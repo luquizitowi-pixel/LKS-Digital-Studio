@@ -117,6 +117,23 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
       }
       assert.equal((await check()).ready, true);
     });
+    await t('cada orientação fala do painel certo: Vercel ou Cloudflare', async () => {
+      const names = ['LKS_PUBLIC_URL', 'LKS_CRON_SECRET', 'MP_ACCESS_TOKEN', 'ANTHROPIC_API_KEY', 'PEXELS_API_KEY', 'LKS_CF_API_TOKEN', 'RESEND_API_KEY'], kept = Object.fromEntries([...names, 'LKS_PROXY'].map((n) => [n, process.env[n]]));
+      const { diagnose } = require('../../api/_lib/diagnostico');
+      try {
+        for (const n of names) delete process.env[n];
+        for (const [proxy, right, wrong] of [['vercel', /na Vercel, em Settings > Environment Variables/i, /Worker da LKS/], ['cloudflare', /na Cloudflare, no Worker da LKS, em Settings > Variables and Secrets/i, /Vercel/]]) {
+          process.env.LKS_PROXY = proxy; const { items } = await diagnose(dona.id);
+          for (const key of ['site', 'fila', 'pagamento', 'ia', 'fotos', 'dominios', 'email']) { const i = items.find((x) => x.key === key); assert.equal(i.state, 'falta', key); assert.match(i.fix, right, `${proxy} ${key}`); assert.doesNotMatch(i.fix, wrong, `${proxy} ${key}`); }
+        }
+      } finally { for (const [n, v] of Object.entries(kept)) if (v === undefined) delete process.env[n]; else process.env[n] = v; }
+    });
+    await t('nenhuma mensagem promete atendimento humano', () => {
+      const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../..'), bad = /fal(?:e|ar) com a (?:LKS|equipe)|avise a LKS|responda este e-mail|pelo formulário de contato|equipe (?:responde|pode registrar)|Ela fala com você/i;
+      const files = ['api', 'js'].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).filter((f) => f.endsWith('.js') && !f.includes('vendor')).map((f) => path.join(d, f))); assert(files.length > 40);
+      for (const f of ['index.html', ...files]) { const hit = bad.exec(fs.readFileSync(path.join(root, f), 'utf8')); assert(!hit, `${f}: ${hit && hit[0]}`); }
+      const { compose } = require('../../api/_lib/avisos'); for (const kind of ['suspenso', 'devolucao_recusada']) assert.match(compose({ kind, audience: 'cliente', title: 'x', slug: 'x', project_id: id, detail: { resposta: 'não' } }).text, /pergunte à IA da LKS/, kind);
+    });
     await t('nada sigiloso nos registros', async () => { const text = logs.join('\n') + db.sql('select row_to_json(n) from public.lks_notices n') + db.sql('select detail from public.lks_audit'); for (const s of ['ana@teste.dev', mail.TOKEN, mp.TOKEN, db.service, 'chave-ia', ana.token]) assert(!text.includes(s), s); });
   } finally { after(); await L.stop(); }
   end();

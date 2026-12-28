@@ -94,8 +94,11 @@
     [/signup_disabled|not allowed/i, 'A criação de contas está fechada no momento.'],
     [/fetch|network/i, 'Sem conexão. Verifique sua internet.'],
   ];
-  function explain(error) {
+  /* O link de confirmação só vale uma vez: quem abre de novo quase sempre já está com a conta confirmada */
+  const CONFIRMED = 'Este link já foi usado ou venceu. Sua conta pode já estar confirmada: tente entrar normalmente com seu e-mail e sua senha.';
+  function explain(error, from) {
     const text = `${(error && error.code) || ''} ${(error && error.message) || ''}`;
+    if (from === 'confirmada' && /otp_expired|expired|access_denied/i.test(text)) return CONFIRMED;
     const found = MESSAGES.find((m) => m[0].test(text));
     return found ? found[1] : 'Não foi possível concluir agora. Tente de novo.';
   }

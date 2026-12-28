@@ -182,7 +182,7 @@
       /* com a conta e a hospedagem ligadas, publica por aqui; sem elas, mostra os preços e avisa que ainda não abriu */
       var now = await platform();
       /* sem resposta do servidor não se oferece outro jeito de pagar: o cliente pagaria sem o site ir ao ar */
-      if (now.failed) { msg.textContent = 'Não conseguimos falar com a LKS agora. Nada foi cobrado. Confira sua internet e toque de novo em "Publicar no ar".'; return; }
+      if (now.failed) { msg.textContent = 'Não conseguimos conectar à LKS agora. Nada foi cobrado. Confira sua internet e toque de novo em "Publicar no ar".'; return; }
       if (now.enabled) {
         msg.textContent = 'Preparando a publicação...';
         try { await LKS.publicar.start(); msg.textContent = ''; } catch (e) { msg.textContent = e.message; }
