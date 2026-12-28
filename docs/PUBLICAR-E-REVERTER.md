@@ -32,7 +32,7 @@ O banco não muda nessa publicação, então não há nada a desfazer nele.
 
 GitHub > Settings > Rules > Rulesets > New branch ruleset: nome `Proteger principal`, Enforcement **Active**, alvo **Include default branch**, e marcar **Restrict deletions**, **Block force pushes** e **Require a pull request before merging** com 0 aprovações. Sem exceções em "Bypass list". Conferir: `gh api repos/{dono}/{repo}/rules/branches/main` lista `deletion`, `non_fast_forward` e `pull_request`.
 
-## Cloudflare: ajustes preparados, não aplicados
+## Cloudflare: regras do ambiente de teste, aplicadas em 28/12/2026
 
 Só para o ambiente de teste. As chaves gerais "Minimum TLS Version" e "Always Use HTTPS" **não** servem aqui: valem para o domínio inteiro. Por endereço, o TLS mínimo exige um complemento pago. Por isso, duas regras do plano grátis:
 
@@ -43,4 +43,4 @@ Só para o ambiente de teste. As chaves gerais "Minimum TLS Version" e "Always U
 
 Os outros três endereços de teste já levam http para https (conferido em 28/12/2026). A regra de desvio que existe hoje não muda.
 
-A regra de TLS recusa o pedido depois que a conexão antiga abre; não impede a abertura, como a chave geral faria. A documentação só mostra `TLSv1.2` como exemplo de valor: conferir depois de aplicar que TLS 1.0 e 1.1 dão 403 e que 1.2 e 1.3 abrem. Desfazer: apagar as duas regras.
+A regra de TLS recusa o pedido depois que a conexão antiga abre; não impede a abertura, como a chave geral faria. Conferido nos quatro endereços: TLS 1.0 e 1.1 dão 403, 1.2 e 1.3 abrem, http dá 301. Levou alguns minutos para valer em todos os servidores. Desfazer: apagar as duas regras.
