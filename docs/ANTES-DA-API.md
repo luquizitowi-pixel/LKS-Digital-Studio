@@ -41,8 +41,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 41 de 41 em 26/12/2026 | Todos passaram |
-| Cloudflare simulada | 42 de 42 em 25/12/2026, antes da conversa única | Depois dela, só `api` foi repetida |
+| Atual (Node) | 41 de 41 em 28/12/2026 | 1.291 passaram, 0 falharam |
+| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026 | 1.290 passaram, 0 falharam |
 
 O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, e "Criar meu site" no modo guiado, por regras.
 
