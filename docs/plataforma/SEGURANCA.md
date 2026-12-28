@@ -58,6 +58,8 @@ Saia e entre de novo no painel: ele pede para cadastrar um celular novo. Quem ab
 
 Conferido em 28/12/2026: repositório público, um único dono, sem cópias de terceiros, aviso de chaves vazadas ligado. O histórico inteiro foi procurado e não tem chave real.
 
+**Proteger a `main` (falta fazer):** o acesso do Claude não pode mudar isso, só o dono. No GitHub: Settings, Branches, Add classic branch protection rule. Em "Branch name pattern", escreva `main`, marque **Require a pull request before merging**, desmarque "Require approvals" e deixe desligados "Allow force pushes" e "Allow deletions". Depois, Create.
+
 **Antes de tornar o repositório privado**, saiba o que muda:
 
 - **A Vercel grátis pode parar de publicar.** Em repositório privado, ela só aceita mudanças assinadas pelo dono da conta ([regra](https://vercel.com/docs/git)), e as feitas pelo Claude têm outra assinatura. O site que já está no ar continua.
