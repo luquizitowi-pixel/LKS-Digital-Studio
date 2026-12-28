@@ -15,8 +15,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 | Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Sim, no endereço de teste, em 26/12/2026: cadastro, entrada, sessão, projeto salvo e aberto em outro aparelho, e troca de senha pelo e-mail |
 | Minha conta (perfil, conexões, duas etapas, avisos, dados) | Sim | Sim, com login e banco de verdade; GitHub e e-mail simulados | Migração 011 aplicada no Supabase real. Nenhuma conta foi criada lá |
 | Edição e salvamento | Sim | Sim | Não |
-| Pagamento | Sim | Sim, Mercado Pago simulado | Não |
-| Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
+| Pagamento só por Pix, com QR Code e copia e cola na LKS | Sim | Sim, Mercado Pago simulado | Não |
+| Renovação por Pix, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
 | Preços novos (R$ 59,90, R$ 14,90 por mês e R$ 149,90 por ano), com hospedagem e domínio separados | Sim | Sim | Em parte: os preços aparecem no site principal e no de teste, e os dois bancos já separam hospedagem e domínio (28/12/2026). Nenhuma cobrança foi feita |
 | Avisos de vencimento, suspensão após 7 dias e reativação sozinha | Sim | Sim, com Mercado Pago e Resend simulados | Não |
 | Preços pelo painel | Sim | Sim | Banco pronto no Supabase real. A tela ainda não está no ar |
@@ -42,8 +42,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 41 de 41 em 28/12/2026 | 1.441 passaram, 0 falharam (85 são conferências de acessibilidade) |
-| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026 | 1.353 passaram, 0 falharam (sem as de acessibilidade; um teste só existe no motor Node) |
+| Atual (Node) | 41 de 41 em 28/12/2026 | 1.454 passaram, 0 falharam (85 são conferências de acessibilidade) |
+| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026 | 1.365 passaram, 0 falharam, contando uma repetição (sem as de acessibilidade; um teste só existe no motor Node) |
 
 O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, e "Criar meu site" no modo guiado, por regras.
 

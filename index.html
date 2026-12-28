@@ -43,7 +43,7 @@
 <link rel="stylesheet" href="css/cenas.css?v=4">
 <link rel="stylesheet" href="css/equipe.css?v=4">
 <link rel="stylesheet" href="css/site.css?v=12">
-  <link rel="stylesheet" href="css/plataforma.css?v=11">
+  <link rel="stylesheet" href="css/plataforma.css?v=12">
   <link rel="stylesheet" href="css/tema.css?v=3">
   <link rel="stylesheet" href="css/conta.css?v=2">
   <script type="application/ld+json">
@@ -552,7 +552,7 @@
         <li><strong>Conta:</strong> se você criar uma, seu e-mail, o nome que informar e a senha, guardada de forma embaralhada pelo serviço de login. A LKS não consegue ler a senha. Se quiser, também foto, nome completo, telefone, empresa, cidade e preferências, que você vê, muda e apaga em Minha conta. Se conectar Google, GitHub ou Microsoft, recebemos só nome, e-mail e foto.</li>
         <li><strong>Avisos e acessos:</strong> os avisos da sua conta, por 90 dias, e os aparelhos em que ela está aberta, com navegador, data e hora, para você reconhecer um acesso estranho.</li>
         <li><strong>Projetos salvos na conta:</strong> textos, cores, contatos e fotos do site, com as versões anteriores. Um projeto excluído pode ser recuperado por 30 dias e depois é apagado.</li>
-        <li><strong>Pagamentos:</strong> valor, data, situação, meio usado e o número do pagamento. O número do cartão é digitado na página do Mercado Pago e nunca chega à LKS. Esses registros são mantidos mesmo que o projeto seja excluído.</li>
+        <li><strong>Pagamentos:</strong> valor, data, situação, meio usado e o número do pagamento. A LKS só recebe por Pix e não pede dados de cartão nem de banco. Esses registros são mantidos mesmo que o projeto seja excluído.</li>
         <li><strong>Registro de domínio:</strong> se você pedir para a LKS registrar um domínio, guardamos nome, CPF ou CNPJ, telefone e endereço de quem vai ser o dono. O serviço de registro exige esses dados. Só o proprietário da LKS os vê, cada consulta fica registrada, e eles são apagados do sistema quando o registro termina, ou se o pedido é cancelado ou vence em 30 dias. Cópias de segurança podem guardá-los por mais algum tempo.</li>
         <li><strong>Pedidos em lojas:</strong> quando alguém compra em uma loja criada aqui, guardamos nome, celular, endereço de entrega, recado e os produtos do pedido. Esses dados pertencem à relação entre o comprador e a loja: só o dono da loja os vê, e a LKS os guarda em nome dele para o pedido acontecer.</li>
         <li><strong>Sites publicados:</strong> contamos quantos acessos e quantos dados cada site usou por dia, sem guardar quem visitou. Ações importantes, como publicar ou suspender, ficam em um registro de segurança.</li>
@@ -571,7 +571,7 @@
         <li><strong>Mensagens de voz:</strong> só quando você toca no microfone. O próprio navegador transforma a fala em texto, e pode usar o serviço de voz do fabricante dele (Google, Apple ou Microsoft) para isso. A LKS recebe apenas o texto, nunca o áudio.</li>
         <li><strong>Câmera:</strong> só quando você toca em “Tirar foto”. A imagem fica neste aparelho até você enviar a mensagem.</li>
         <li><strong>Conta e projetos:</strong> ficam no Supabase, serviço de login e banco de dados.</li>
-        <li><strong>Pagamento:</strong> feito no Mercado Pago, que recebe seus dados conforme a política dele. A LKS envia o valor, o código do pedido e o nome do projeto. Se você ligar a renovação automática, envia também o e-mail que você informar, e não o guarda.</li>
+        <li><strong>Pagamento:</strong> só por Pix, recebido pelo Mercado Pago, que trata os dados conforme a política dele. Para criar a cobrança, a LKS envia o valor, a descrição, o código do pedido e o e-mail da sua conta.</li>
         <li><strong>Registro de domínio:</strong> os dados do dono são enviados ao serviço de registro, como o Registro.br, que segue as regras dele.</li>
         <li><strong>E-mails de aviso:</strong> são enviados pela Resend, que recebe o seu e-mail e o texto do aviso.</li>
         <li><strong>Sites dos clientes:</strong> ficam na Cloudflare. Tudo o que você publica no seu site fica visível para qualquer pessoa.</li>
@@ -600,8 +600,7 @@
         <li>Depois do pagamento confirmado e com os dados necessários preenchidos, o site vai ao ar em até 48 horas. Aparecer nos buscadores depende deles, e a LKS não garante posição nem data.</li>
         <li>O preço do domínio próprio cobre 12 meses, com registro, configuração e ligação ao site, para as terminações .com.br, .com, .net e .org. Outras terminações podem custar mais. O domínio só está garantido depois que o registro é concluído.</li>
         <li>O domínio vence em uma data própria, separada da hospedagem. Se não for renovado em até 7 dias, ele é desligado do site, que continua no endereço da LKS enquanto a hospedagem estiver em dia.</li>
-        <li>O pagamento é feito no Mercado Pago e o site só é publicado depois da confirmação. A cobrança só se repete sozinha se você ligar a renovação automática.</li>
-        <li>A renovação automática usa o cartão que você cadastra no Mercado Pago. O valor e a data da primeira cobrança aparecem antes de confirmar, e um e-mail avisa antes de cada cobrança. Você desliga quando quiser, pela sua conta.</li>
+        <li>O pagamento é só por Pix, recebido pelo Mercado Pago. O site começa a ser publicado sozinho depois da confirmação. A LKS não aceita cartão nem boleto, e nada é cobrado sozinho: a cada vencimento você recebe um aviso e decide se renova.</li>
         <li>Você pode cancelar a hospedagem a qualquer momento pela sua conta. O site fica no ar até o fim do período já pago e depois sai, sem nova cobrança.</li>
         <li>Para receber o dinheiro de volta, use “Pedir devolução” na tela Publicação. Em compras pela internet, a lei dá 7 dias para desistir e receber tudo de volta. O valor devolvido leva junto o período que ele pagava.</li>
         <li>Se você não cancelou, o site continua no ar por 7 dias depois do vencimento. Sem renovação, ele é suspenso. Nada é apagado, e pagar de novo coloca o site de volta.</li>
@@ -654,7 +653,7 @@
         <li><strong>Banco de dados do navegador (IndexedDB):</strong> guarda neste aparelho as conversas, fotos e sites de “Criar meu site”. Cada conversa pode ser apagada no menu de conversas.</li>
       </ul>
       <h2>Serviços de terceiros</h2>
-      <p>O Mercado Pago pode gravar cookies na página dele quando você vai pagar. Os sites publicados pela LKS não gravam cookies. As lojas guardam no aparelho do comprador a sacola, o link do último pedido e os dados que ele digitou, para não precisar escrever de novo.</p>
+      <p>O Pix é pago no aplicativo do seu banco, sem sair da LKS e sem cookies de pagamento. Os sites publicados pela LKS não gravam cookies. As lojas guardam no aparelho do comprador a sacola, o link do último pedido e os dados que ele digitou, para não precisar escrever de novo.</p>
       <h2>Como controlar</h2>
       <p>Você pode apagar os dados do site a qualquer momento nas configurações do navegador. Se o site passar a usar cookies de análise ou publicidade, esta política será atualizada e pediremos o seu consentimento antes.</p>
     </div>
@@ -727,10 +726,10 @@
 <script src="js/extras/movimento.js?v=6" defer></script>
 <script src="js/extras/cenas.js?v=4" defer></script>
 <script src="js/estudio/codigo.js?v=1" defer></script>
-<script src="js/extras/oferta.js?v=2" defer></script>
+<script src="js/extras/oferta.js?v=3" defer></script>
 <script src="js/extras/previa.js?v=15" defer></script>
 <script src="js/plataforma/nuvem.js?v=6" defer></script>
-<script src="js/plataforma/publicar.js?v=15" defer></script>
+<script src="js/plataforma/publicar.js?v=16" defer></script>
 <script src="js/plataforma/loja.js?v=1" defer></script>
 <script src="js/plataforma/projetos.js?v=5" defer></script>
 <script src="js/plataforma/conta.js?v=7" defer></script>

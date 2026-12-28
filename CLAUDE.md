@@ -30,6 +30,7 @@ Diferencie sempre: funcionalidade implementada, teste automatizado, teste com se
 - Nunca exponha chaves, tokens, números ou endereços pessoais em código, registros, relatórios ou commits.
 - Não remova funcionalidades nem enfraqueça proteções ou testes para conseguir aprovação. Não crie funcionalidades que não foram pedidas.
 - Preços aprovados em 28/12/2026. Não mude sem autorização: **R$ 59,90** para publicar (uma vez por site), **R$ 14,90 por mês** de hospedagem (sempre) e **R$ 149,90 por ano** de domínio próprio (opcional, **somado** à hospedagem). Primeiro pagamento: R$ 74,80, ou R$ 224,70 com domínio. Os modelos de site não são cobrados à parte.
+- Pagamento **só por Pix**, com QR Code e copia e cola na própria LKS (decidido em 28/12/2026). Não ofereça cartão, boleto nem outro meio. Pix confirmado no provedor inicia a publicação sozinho; prazo máximo de 48 horas.
 - Hospedagem e domínio vencem em datas separadas. O valor sai sempre do servidor (`api/_lib/planos.js` e tabela `lks_prices`). Domínio nunca aparece como mensal. O domínio é registrado no nome do cliente (decidido em 28/12/2026).
 - Vencimento: avisos 3 dias antes, no dia e durante o atraso; suspensão depois de 7 dias, sem apagar nada; pagar reativa sozinho. Ninguém é suspenso com o provedor de pagamento fora do ar.
 - Atendimento só por IA: não ofereça contato humano. A exceção é o e-mail de privacidade, exigido pela lei.

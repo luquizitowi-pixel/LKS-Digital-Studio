@@ -136,6 +136,11 @@ async function rehearse(projectId) {
  */
 async function insist() {
   let again = 0;
+  /* Pago, mas a publicação automática não chegou a entrar na fila. Quem já teve alguma publicação, até cancelada, decide sozinho. */
+  for (const { project_id: id } of await D.select(`lks_sites?status=eq.pago&live_release=is.null&slug=not.is.null&paid_until=gt.${new Date().toISOString()}&select=project_id&order=updated_at&limit=100`)) {
+    if ((await D.select(`lks_deployments?project_id=eq.${id}&select=id&limit=1`)).length) continue;
+    await D.rpc('lks_enqueue', { p_project: id, p_actor: null, p_kind: 'sistema', p_version: null }).then(() => { again += 1; }, (e) => console.error('insistir', e.code));
+  }
   for (const { project_id: id } of await D.select(`lks_sites?status=eq.falha&paid_until=gt.${new Date().toISOString()}&select=project_id&order=updated_at&limit=100`)) {
     const past = await D.select(`lks_deployments?project_id=eq.${id}&created_at=gt.${new Date(Date.now() - 864e5).toISOString()}&select=status,version_number,error_code,finished_at&order=created_at.desc&limit=20`);
     const last = past[0] || (await D.select(`lks_deployments?project_id=eq.${id}&select=status,version_number,error_code,finished_at&order=created_at.desc&limit=1`))[0];

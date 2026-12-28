@@ -65,7 +65,7 @@
     return '<h3 tabindex="-1">Resumo da sua escolha: ' + (own ? 'domínio próprio' : 'endereço da LKS') + '</h3><div class="of-when"><div><h4>Primeiro pagamento</h4>' +
       rows([['Publicação <small>pagamento único</small>', price(P.publicacao)], ['Hospedagem <small>primeira mensalidade</small>', price(P.hospedagemMes)]].concat(own ? [['Domínio próprio <small>cobrança anual, 12 meses</small>', price(P.dominioAno)]] : [], [['Total', price(s[kind].agora), 'is-total']])) +
       '</div><div class="of-later"><h4>Próximas cobranças</h4>' + rows([['Hospedagem <small>a partir do 2º mês</small>', price(P.hospedagemMes) + ' por mês']].concat(own ? [['Domínio próprio <small>daqui a 12 meses, se quiser continuar com ele</small>', price(P.dominioAno) + ' por ano']] : [])) +
-      '<p>' + (own ? '' : 'Nenhuma cobrança de domínio. ') + 'Nada se repete sozinho no cartão, a não ser que você ligue a renovação automática.</p></div></div>' +
+      '<p>' + (own ? '' : 'Nenhuma cobrança de domínio. ') + 'O pagamento é só por Pix. Nada é cobrado sozinho: perto de cada vencimento você recebe um aviso.</p></div></div>' +
       '<p class="of-open" role="status">Escolher aqui não cobra nada.</p>' +
       '<div class="actions"><a class="btn btn-primary" href="#builder">Criar meu site</a><button type="button" class="btn btn-ghost" data-plano="' + (own ? 'mensal' : 'dominio') + '">Trocar para ' + (own ? 'endereço da LKS' : 'domínio próprio') + '</button></div>';
   }

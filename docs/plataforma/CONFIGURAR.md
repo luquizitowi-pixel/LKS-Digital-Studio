@@ -46,12 +46,12 @@ Sem isto, o plano com domínio próprio não é oferecido.
 
 ## 4. Pagamento (Mercado Pago)
 
-1. Em **Suas integrações**, crie uma aplicação do tipo Checkout Pro.
-2. Comece com uma **conta de teste do tipo vendedor** e o token dela.
-3. Em **Webhooks**, cadastre `https://SEU-DOMINIO/api/pagamentos?origem=mercadopago`, eventos **Pagamentos** e **Planos e assinaturas**, e copie a assinatura secreta.
-4. Pague com os cartões de teste do Mercado Pago (nome `APRO` aprova, `OTHE` recusa, `CONT` fica pendente) e confira cada caso no painel.
-5. Teste também: ligar a renovação automática com uma conta compradora de teste, desligar, e devolver um pagamento pelo painel.
-6. Só depois troque pelo token de produção.
+1. A conta é do responsável adulto autorizado, com uma **chave Pix cadastrada** no aplicativo.
+2. Em **Suas integrações**, crie uma aplicação para pagamentos on-line com **Checkout Transparente (API de Pagamentos)**.
+3. No endereço de teste, use só o token de uma **conta de teste do tipo vendedor**. O servidor recusa qualquer outro.
+4. Em **Webhooks**, cadastre `https://SEU-DOMINIO/api/pagamentos?origem=mercadopago`, evento **Pagamentos**, e copie a assinatura secreta.
+5. Gere um Pix na tela Publicação e confira: valor, QR Code, código e validade. A documentação que lemos não explica como aprovar um Pix de teste; se não houver como, a aprovação só se comprova com um Pix real de valor aprovado por você.
+6. Só depois troque pelo token de produção, no site principal.
 
 ## 5. Avisos por e-mail (Resend)
 
@@ -102,7 +102,7 @@ Isso só vale enquanto não existe um proprietário. As outras pessoas entram pe
 
 Abra **Pronto para vender** no painel. Ele testa cada serviço na hora e diz o que falta. Com tudo certo, faça uma venda de teste:
 
-1. Crie uma conta de teste, um site, escolha o endereço e pague com cartão de teste.
+1. Crie uma conta de teste, um site, escolha o endereço e gere o Pix de teste.
 2. O site precisa abrir sozinho em até 2 minutos, com a janela aberta ou fechada.
 3. Mude um texto, atualize, volte para a versão anterior e tire do ar.
 4. No painel, suspenda e reative.

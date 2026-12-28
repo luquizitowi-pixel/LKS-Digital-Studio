@@ -102,7 +102,7 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
         ['fila', 'erro', () => { db.sql("update public.lks_rate set started_at=now()-interval '20 minutes' where key='fila-viva'"); return () => L.queue(); }],
         ['pagamento', 'erro', () => { const v = process.env.MP_ACCESS_TOKEN; process.env.MP_ACCESS_TOKEN = 'errado'; return () => { process.env.MP_ACCESS_TOKEN = v; }; }],
         ['pagamento', 'falta', () => { const v = process.env.MP_WEBHOOK_SECRET; delete process.env.MP_WEBHOOK_SECRET; return () => { process.env.MP_WEBHOOK_SECRET = v; }; }],
-        ['pagamento', 'aviso', () => { mp.state.pix = false; return () => { mp.state.pix = true; }; }],
+        ['pagamento', 'erro', () => { mp.state.pix = false; return () => { mp.state.pix = true; }; }],
         ['ia', 'falta', () => { const v = process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_API_KEY; return () => { process.env.ANTHROPIC_API_KEY = v; }; }],
         ['site', 'erro', () => { const v = process.env.LKS_PUBLIC_URL; process.env.LKS_PUBLIC_URL = 'http://localhost:1'; return () => { process.env.LKS_PUBLIC_URL = v; }; }],
         ['dominios', 'erro', () => { L.cf.state.down = true; return () => { L.cf.state.down = false; }; }],

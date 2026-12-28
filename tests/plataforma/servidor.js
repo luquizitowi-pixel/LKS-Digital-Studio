@@ -27,11 +27,10 @@ const mock = require('../mock-upstream');
           registrar: () => L.point(L.db.one('select root from public.lks_domains').root, false), dns: () => L.point(L.db.one('select root from public.lks_domains').root), fault: () => { L.fault.on = arg ? (q) => (q.method === 'PUT' && q.url.includes(arg) ? 503 : null) : null; }, 
           /* Conclui a renovação automática no provedor simulado e devolve o endereço de volta */
           authorizeLast: () => { const sub = [...L.mp.state.subs.values()].at(-1); L.mp.authorize(sub.id); L.db.sql('update public.lks_subscriptions set checked_at = null'); return sub.body.back_url; },
-          /* Paga o último pedido no provedor simulado; com notify, envia o aviso assinado. Devolve o endereço de volta. */
+          /* Paga o último pedido no provedor simulado; com notify, envia o aviso assinado. */
           payLast: async ({ status = 'approved', notify = true } = {}) => {
-            const body = L.mp.state.preferences.at(-1).body, pay = L.mp.pay(body.external_reference, body.items[0].unit_price, status);
+            const body = L.mp.state.made.at(-1).body, pay = L.mp.pay(body.external_reference, body.transaction_amount, status);
             if (notify) await L.notify(pay);
-            return body.back_urls.success;
           } }[cmd])(arg);
         res.end(JSON.stringify(out === undefined ? null : out));
       } catch (e) { res.statusCode = 500; res.end(JSON.stringify({ error: String(e.message) })); }
