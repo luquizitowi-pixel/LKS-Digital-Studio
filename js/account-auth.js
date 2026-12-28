@@ -217,7 +217,7 @@
       if (!from) return;
       clean();
       if (from === 'conectada') { await window.LKS.conta.open('conexoes'); return window.LKS.tela.toast(problem ? auth.explain({ code: problem }) : auth.getState().error ? 'Não deu certo conectar. Tente de novo.' : 'Conta conectada.'); }
-      if (from === 'email') { await window.LKS.conta.open('perfil'); return message(problem ? auth.explain({ code: problem }) : 'Link aberto. Se você recebeu outro link no e-mail antigo, abra-o também: a troca só vale depois dos dois.', Boolean(problem)); }
+      if (from === 'email') { await window.LKS.conta.open('perfil'); return message(problem ? auth.explain({ code: problem }, from) : 'Link aberto. Se você recebeu outro link no e-mail antigo, abra-o também: a troca só vale depois dos dois.', Boolean(problem)); }
       if (from === 'google') return problem || !session ? message('Não deu certo entrar com o Google. Tente de novo.', true) : message('Você entrou com o Google.');
       if (problem || !session) return message(auth.explain({ code: problem || 'otp_expired' }, from), true);
       if (from === 'senha') { $('lks-auth-new-password').focus(); message('Escolha a senha nova.'); }

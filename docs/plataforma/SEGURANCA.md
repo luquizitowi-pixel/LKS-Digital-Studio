@@ -53,3 +53,27 @@ Saia e entre de novo no painel: ele pede para cadastrar um celular novo. Quem ab
 1. Troque a credencial no serviço de origem e na Vercel.
 2. `LKS_HOSTING_TOKEN` e `LKS_CRON_SECRET` precisam mudar também no Worker.
 3. Olhe **Eventos** no painel.
+
+## GitHub
+
+Conferido em 28/12/2026: repositório público, um único dono, sem cópias de terceiros, aviso de chaves vazadas ligado. O histórico inteiro foi procurado e não tem chave real.
+
+**Antes de tornar o repositório privado**, saiba o que muda:
+
+- **A Vercel grátis pode parar de publicar.** Em repositório privado, ela só aceita mudanças assinadas pelo dono da conta ([regra](https://vercel.com/docs/git)), e as feitas pelo Claude têm outra assinatura. O site que já está no ar continua.
+- A proteção da `main` pode deixar de valer no plano grátis do GitHub. Confira em Settings, Branches.
+- A cópia de segurança passa a gastar os minutos mensais grátis do GitHub.
+
+O caminho sem surpresa é passar o site principal para a Cloudflare e só depois fechar o repositório. Para fechar: Settings, General, Danger Zone, Change visibility.
+
+## Endereços e serviços (conferido em 28/12/2026)
+
+| Endereço | Onde está | Observação |
+|---|---|---|
+| `www.lksdigital.com.br` | Vercel, projeto `luquizitowi-pixel-lks-digital-studio` | **Oficial** |
+| `lksdigital.com.br` | Mesmo projeto | Desvio permanente para o www, em `vercel.json` |
+| `luquizitowi-pixel-lks-digital-studi.vercel.app` | Mesmo projeto | Abre sem desvio, para não esconder sites que alguém criou nele sem conta (ficam no navegador, por endereço). Indica o www ao Google |
+| `lks-digital-studio.vercel.app` | Projeto `lks-digital-studio` | **Repetido:** publica o mesmo código. Pode ser apagado pelo dono |
+| `teste.lksdigital.com.br` | Cloudflare, `lks-app-teste` | Fora do Google |
+
+O DNS foi ligado à Vercel pelo proprietário em 27/12/2026. O conector (`conectar-dominio.js no-ar`) não troca registros que não criou: antes de levar o principal para a Cloudflare, os três registros da Vercel precisam sair.

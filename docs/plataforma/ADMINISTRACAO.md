@@ -34,7 +34,7 @@ Fica em `/admin`. O primeiro acesso está em [CONFIGURAR.md](CONFIGURAR.md), pas
 
 ## Ações em um projeto
 
-- **Suspender** e **Tirar do ar:** pedem o motivo.
+- **Suspender** e **Tirar do ar:** pedem o motivo. O motivo da suspensão aparece para o cliente na tela Publicação: diga o que ele precisa corrigir e não escreva dados de outras pessoas.
 - **Reativar**
 - **Tentar publicar de novo:** publica a versão atual do cliente.
 - **Conferir pagamento:** consulta o Mercado Pago na hora.

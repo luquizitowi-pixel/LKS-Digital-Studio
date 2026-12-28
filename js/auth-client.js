@@ -90,15 +90,20 @@
     [/manual_linking_disabled|provider is not enabled|validation_failed/i, 'Esta conexão ainda não foi ligada pela LKS.'],
     [/same_password|different from the old/i, 'A senha nova precisa ser diferente da atual.'],
     [/rate_limit|security purposes|too many/i, 'Muitas tentativas. Espere alguns minutos e tente de novo.'],
-    [/otp_expired|expired|session_not_found|session missing/i, 'Este link expirou. Peça um novo em "Esqueci a senha".'],
+    [/session_not_found|session_expired|session missing|refresh_token/i, 'Seu acesso venceu. Entre na conta de novo.'],
+    [/otp_expired|expired/i, 'Este link já foi usado ou venceu. Peça um novo.'],
     [/signup_disabled|not allowed/i, 'A criação de contas está fechada no momento.'],
     [/fetch|network/i, 'Sem conexão. Verifique sua internet.'],
   ];
-  /* O link de confirmação só vale uma vez: quem abre de novo quase sempre já está com a conta confirmada */
-  const CONFIRMED = 'Este link já foi usado ou venceu. Sua conta pode já estar confirmada: tente entrar normalmente com seu e-mail e sua senha.';
+  /* Cada link vence de um jeito e pede uma saída diferente. O de confirmação só vale uma vez: quem abre de novo quase sempre já está com a conta confirmada. */
+  const LINK = {
+    confirmada: 'Este link já foi usado ou venceu. Sua conta pode já estar confirmada: tente entrar normalmente com seu e-mail e sua senha.',
+    senha: 'Este link já foi usado ou venceu. Digite seu e-mail e toque em "Esqueci a senha" para receber outro.',
+    email: 'Este link já foi usado ou venceu. Entre na conta e veja em Perfil qual e-mail está valendo. Se ainda for o antigo, peça a troca de novo.'
+  };
   function explain(error, from) {
     const text = `${(error && error.code) || ''} ${(error && error.message) || ''}`;
-    if (from === 'confirmada' && /otp_expired|expired|access_denied/i.test(text)) return CONFIRMED;
+    if (LINK[from] && /otp_expired|expired|access_denied/i.test(text)) return LINK[from];
     const found = MESSAGES.find((m) => m[0].test(text));
     return found ? found[1] : 'Não foi possível concluir agora. Tente de novo.';
   }

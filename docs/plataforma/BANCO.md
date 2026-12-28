@@ -1,6 +1,18 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 014. Elas só acrescentam, e podem ser repetidas. **Da 002 à 012 estão aplicadas no banco real** desde 23/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013, conferida no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
+Migrações em `supabase/migrations/`, de 002 a 015. Elas só acrescentam, e podem ser repetidas. **Da 002 à 012 estão aplicadas no banco real** desde 23/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013 e da 014, conferidas no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
+
+## O que está em cada banco (conferido em 28/12/2026)
+
+| Mudança | Banco real | Banco de teste |
+|---|---|---|
+| 002 a 012 | Sim. 121 funções, colunas e permissões iguais às do código | Sim |
+| Regras de acesso mais rápidas, feitas pelo proprietário em 27/12/2026 (`optimize_rls_initplan`) | Sim, 14:54 UTC | Sim, 14:50 UTC |
+| Preços 5990, 1490 e 14990 em `lks_prices`, postos pelo proprietário em 27/12/2026 | Sim | Sim |
+| 013, hospedagem e domínio separados | **Não** | Sim, em 28/12/2026 |
+| 014, titular do domínio | **Não** | Sim, em 28/12/2026 |
+
+A mudança de 27/12 está guardada como `015_regras_de_acesso.sql`. As 31 regras dos dois bancos reais são idênticas entre si e às que o código cria. Ela não altera quem vê o quê, e não precisa ser aplicada de novo. Os preços novos no banco real, sem a 013, não cobram ninguém: o servidor recusa a cobrança até a 013 existir.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|

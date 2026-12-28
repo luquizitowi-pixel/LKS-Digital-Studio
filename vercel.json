@@ -5,6 +5,19 @@
     }
   },
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "lksdigital.com.br"
+        }
+      ],
+      "destination": "https://www.lksdigital.com.br/:path*",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

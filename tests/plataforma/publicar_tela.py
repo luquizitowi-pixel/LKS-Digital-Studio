@@ -71,6 +71,7 @@ with Plataforma() as P, sync_playwright() as pw:
     # suspenso
     P.cmd('sql', "select public.lks_take_down(project_id, null, 'equipe', 'suspender', 'teste') from public.lks_sites"); pg.click('[data-a="publicar"]'); pg.wait_for_selector('.pb-warn')
     check('suspenso explica e trava', 'suspenso pela equipe' in pg.inner_text('.pb') and pg.locator('button:has-text("Atualizar o site no ar")').is_disabled())
+    check('o motivo e como regularizar aparecem', 'Motivo informado pela equipe: teste' in pg.inner_text('.pb') and 'Como regularizar' in pg.inner_text('.pb')); shot(pg, 'pub-suspenso')
     pg.click('.pb >> text=Perguntar à IA da LKS'); until(pg, "() => location.hash === '#builder' && document.getElementById('bchat-scroll').innerText.includes('Meu site foi suspenso. O que isso significa?')")
     check('a dúvida fecha a janela e abre a conversa com a pergunta enviada', pg.locator('dialog[open]').count() == 0 and pg.input_value('#builder-prompt') == '')
     wide = page(b, P, 1280, 800); login(wide, 'ana@teste.dev'); tab(wide); wide.click('.pl-actions >> text=Publicação'); wide.wait_for_selector('.pb-block'); shot(wide, 'pub-desktop')

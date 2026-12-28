@@ -88,8 +88,11 @@
     }
     top.append(info);
     body.append(top);
-    if (s.status === 'suspenso') body.append(el('p', 'pb-warn', s.suspended_reason === 'pagamento' ? 'O site está fora do ar porque a hospedagem venceu ou o pagamento foi devolvido. Nada foi apagado: pague abaixo e ele volta sozinho.' : 'O site foi suspenso pela equipe da LKS. Nada foi apagado, e o projeto continua na sua conta.'));
-    if (s.status === 'suspenso' && s.suspended_reason !== 'pagamento') body.append(doubt('Meu site foi suspenso. O que isso significa?'));
+    if (s.status === 'suspenso') body.append(el('p', 'pb-warn', s.suspended_reason === 'pagamento' ? 'O site está fora do ar porque a hospedagem venceu ou o pagamento foi devolvido. Nada foi apagado: pague abaixo e ele volta sozinho.' : 'O site foi suspenso pela equipe da LKS e está fora do ar. Nada foi apagado, e o projeto continua na sua conta.'));
+    if (s.status === 'suspenso' && s.suspended_reason !== 'pagamento') body.append(
+      el('p', 'pb-warn', s.suspended_reason && s.suspended_reason !== 'equipe' ? 'Motivo informado pela equipe: ' + s.suspended_reason : 'O motivo não foi informado.'),
+      el('p', '', 'Como regularizar: abra o projeto, corrija o que o motivo aponta e salve. A IA da LKS ajuda a entender e a corrigir. Só a equipe reativa o site.'),
+      doubt('Meu site foi suspenso. O que isso significa?'));
   }
   function drawSlug() {
     var s = data.site, box = block('1. Endereço do site');

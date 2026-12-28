@@ -24,6 +24,10 @@ O resultado aparece no painel, em **Pronto para vender**. Se falhar ou passar de
 
 R$ 0 no tamanho atual: o GitHub não cobra agendamentos em repositório público, e o balde das cópias cabe no plano grátis de um serviço compatível com S3. Se o repositório virar privado, o plano grátis do GitHub tem um limite mensal de uso.
 
+## Por que as execuções aparecem como "skipped"
+
+As execuções de 24 a 27/12/2026 foram puladas de propósito: a cópia só roda depois que a variável `LKS_BACKUP` vale `ligado`. Não é defeito. Se ela for ligada sem as chaves, a execução falha e avisa, em vez de fingir que copiou.
+
 ## Ligar pela primeira vez
 
 Faça depois que a migração `009_copias.sql` estiver aplicada e os arquivos estiverem na branch `main` (o GitHub só agenda o que está nela).
