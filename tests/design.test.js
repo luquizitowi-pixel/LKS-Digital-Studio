@@ -205,4 +205,26 @@ t('link de vídeo, perfis e aviso só entram no formato certo', () => {
   assert.deepEqual(P.cleanContact({ facebook: 'https://www.facebook.com/share/abc', tiktok: '<b>x</b>', youtube: 'https://youtube.com/channel/UCx' }), {});
   const p = P.clean(sample({ notice: 'a'.repeat(300), noticeLink: 'javascript:alert(1)' })); assert.equal(p.notice.length, 120); assert.equal(p.noticeLink, '');
 });
+t('gráfico: lê valores, escolhe um formato que serve e não troca o que a pessoa escreveu', () => {
+  assert.deepEqual(P.measure('R$ 1,2 mil'), { n: 1200, unit: P.measure('R$ 3 mil').unit }); assert.equal(P.measure('87%').n, 87); assert.equal(P.measure('muitos'), null);
+  const chart = (layout, values) => P.cleanSection({ type: 'chart', layout, points: values.map((v, i) => ({ label: 'L' + i, value: v })) }, 1);
+  const form = (layout, values) => { const r = P.chartForm(chart(layout, values)); return typeof r === 'string' ? r : r.form; };
+  assert.equal(form('ring', ['60%', '40%']), 'ring'); assert.notEqual(form('ring', ['60%', '70%']), 'ring', 'partes que passam do todo não viram pizza');
+  assert.equal(form('bars', ['12 anos', '87%']), 'numbers', 'unidades diferentes não dividem o mesmo eixo'); assert.notEqual(form('line', ['1', '2']), 'line');
+  assert.equal(chart('bars', Array(40).fill('1')).points.length, P.POINTS);
+});
+t('gráfico sem números não deixa publicar sem aviso', () => {
+  const p = P.clean(sample({ sections: [{ type: 'hero', heading: 'Oi' }, { type: 'chart', heading: 'Resultados' }] }));
+  assert(P.review(p).some((x) => x.must && /número/.test(x.text)));
+});
+t('fotos ilustrativas grandes existem e têm a largura informada', () => {
+  const M = require('../js/site-modelos'), fs = require('fs');
+  const names = fs.readdirSync('assets/modelos').filter((f) => /-[12]\.webp$/.test(f)).map((f) => f.replace('.webp', ''));
+  assert(names.length >= 124);
+  for (const n of names) for (const [file, w] of [[n, M.big(n)[0]], [n + 'g', M.big(n)[1]]]) {
+    const b = fs.readFileSync(`assets/modelos/${file}.webp`), kind = b.toString('latin1', 12, 16);
+    assert.equal(kind === 'VP8X' ? 1 + b.readUIntLE(24, 3) : kind === 'VP8L' ? 1 + (b.readUInt16LE(21) & 0x3fff) : b.readUInt16LE(26) & 0x3fff, w, file);
+  }
+  assert.equal(M.big(names[0].replace(/\d$/, '3')), null);
+});
 console.log(`\n${passed} passaram, 0 falharam`);

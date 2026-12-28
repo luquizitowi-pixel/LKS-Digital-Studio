@@ -34,6 +34,32 @@
     vendas: ['Página de vendas', 'tecnologia academia', 'Uma oferta clara, em uma página só', 'O que você recebe|Para quem é|Como funciona', 'features steps faq'],
     outro: ['Outro', '', 'Feito para quem procura o melhor', 'Primeiro serviço|Segundo serviço|Terceiro serviço']
   };
+  /* ramo: [seções na ordem que convence aquele público, frase da abertura, títulos com as palavras do ramo] */
+  var PLANS = {
+    restaurante: ['catalog about gallery', 'Veja o cardápio, conheça a casa e fale com a gente para reservar.', { catalog: 'Do nosso cardápio', about: 'A nossa casa', gallery: 'Um pouco do ambiente' }],
+    pizzaria: ['catalog steps gallery', 'Escolha o sabor e peça direto com a gente.', { catalog: 'Sabores da casa', steps: 'Como pedir', gallery: 'Saindo do forno' }],
+    padaria: ['about catalog gallery', 'Pães, doces e café para começar bem o dia.', { about: 'A nossa padaria', catalog: 'Saindo do forno', gallery: 'Um pouco da vitrine' }],
+    cafeteria: ['about catalog gallery', 'Um lugar para fazer uma pausa, conversar e tomar um bom café.', { about: 'O nosso café', catalog: 'Para acompanhar a pausa', gallery: 'O ambiente' }],
+    confeitaria: ['catalog gallery steps', 'Encomende bolos e doces para o seu momento.', { catalog: 'Nossos doces', gallery: 'Feitos por aqui', steps: 'Como encomendar' }],
+    roupas: ['catalog gallery about', 'Veja as peças e monte o seu visual.', { catalog: 'A coleção', gallery: 'Para se inspirar', about: 'A nossa marca' }],
+    beleza: ['features gallery about', 'Conheça os cuidados que oferecemos e marque o seu horário.', { features: 'Nossos cuidados', gallery: 'Trabalhos e espaço', about: 'Quem cuida de você' }],
+    barbearia: ['features gallery steps', 'Escolha o serviço e marque o seu horário.', { features: 'Serviços da casa', gallery: 'Cortes e ambiente', steps: 'Como marcar' }],
+    academia: ['features steps gallery', 'Conheça as modalidades e venha treinar com a gente.', { features: 'Modalidades', steps: 'Como começar', gallery: 'O espaço' }],
+    clinica: ['about features steps faq', 'Conheça os atendimentos e marque a sua consulta.', { about: 'Sobre a clínica', features: 'Atendimentos', steps: 'Como marcar', faq: 'Antes da consulta' }],
+    dentista: ['features about steps faq', 'Conheça os tratamentos e marque a sua avaliação.', { features: 'Tratamentos', about: 'O consultório', steps: 'Como é o atendimento' }],
+    pet: ['features gallery faq', 'Veja os serviços e marque um horário para o seu pet.', { features: 'Cuidados para o seu pet', gallery: 'Quem passa por aqui' }],
+    advocacia: ['about features faq', 'Conheça as áreas de atuação e fale sobre o seu caso.', { about: 'O escritório', features: 'Áreas de atuação' }],
+    contabilidade: ['features steps faq', 'Veja como cuidamos da parte contábil da sua empresa.', { features: 'O que fazemos por você', steps: 'Como começar' }],
+    imobiliaria: ['catalog steps about', 'Conte o que você procura e veja as opções.', { catalog: 'Tipos de imóvel', steps: 'Do primeiro contato às chaves', about: 'A imobiliária' }],
+    obras: ['gallery features steps', 'Veja o que fazemos e peça uma visita.', { gallery: 'Obras e detalhes', features: 'O que fazemos', steps: 'Como a obra acontece' }],
+    oficina: ['features steps faq', 'Veja os serviços e agende uma avaliação.', { features: 'Serviços da oficina', steps: 'Como atendemos' }],
+    turismo: ['gallery catalog faq', 'Escolha o destino e planeje a viagem com a gente.', { gallery: 'Lugares para sonhar', catalog: 'Destinos e roteiros', faq: 'Antes de viajar' }],
+    eventos: ['gallery features steps', 'Conte a sua ideia e planeje a festa com a gente.', { gallery: 'Festas e detalhes', features: 'O que preparamos', steps: 'Do convite à festa' }],
+    escola: ['about features steps faq', 'Conheça as turmas e venha fazer uma visita.', { about: 'A nossa escola', features: 'Turmas e aulas', steps: 'Como entrar' }],
+    tecnologia: ['features about steps faq', 'Conte o que precisa resolver e veja como podemos ajudar.', { features: 'O que fazemos', steps: 'Como trabalhamos' }],
+    empresa: ['about features steps', 'Conheça os serviços e fale com a gente.', { steps: 'Como trabalhamos' }],
+    portfolio: ['gallery about features', 'Veja os trabalhos e fale sobre o seu projeto.', { gallery: 'Trabalhos', about: 'Sobre mim', features: 'O que eu faço' }]
+  };
   var LIGHT = 'playfair cormorant dmserif', PLAIN = 'grotesk sora outfit archivo syne bebas', WARM = 'lora fraunces';
   function dark(m) { return P.luminance(P.asPalette(m.palette).background) < 0.18; }
   function font(m, names) { return names.split(' ').indexOf(m.design.type) >= 0; }
@@ -53,7 +79,7 @@
   var PARTS = { about: 'Sobre o negócio', features: 'Serviços', catalog: 'Catálogo com fotos', gallery: 'Galeria', steps: 'Como funciona', faq: 'Dúvidas frequentes', place: 'Endereço', form: 'Formulário' };
   var FIRST = ['about', 'features', 'catalog'];
 
-  function kind(s) { return s.type === 'outro' ? s.other || 'Outro' : TYPES[s.type][0]; }
+  function kind(s) { return s.type === 'outro' ? s.other || 'Outro' : s.type ? TYPES[s.type][0] : ''; }
   function ranking(s) {
     var wanted = s.type ? TYPES[s.type][1].split(' ') : [], seed = P.hash(s.name || 'lks');
     return P.MODELS.map(function (m) {
@@ -69,12 +95,14 @@
     if (k === 'catalog' || k === 'gallery') x.items = items;
     if (k === 'steps') x.items = ['Você entra em contato', 'Combinamos os detalhes', 'Fazemos acontecer'];
     if (k === 'faq') x.faq = ['Como faço um pedido?', 'Quais são as formas de pagamento?', 'Vocês atendem na minha região?'].map(function (q) { return { q: q, a: 'Escreva aqui a sua resposta.' }; });
+    var plan = PLANS[s.type];
+    if (plan && plan[2][k]) x.heading = plan[2][k];
     return x;
   }
   /* O projeto de verdade, o mesmo formato usado pela IA. s: { name, type, other, parts, items?, contact? } */
   function build(s, key) {
-    var t = TYPES[s.type || 'outro'], sections = [{ type: 'hero', heading: s.heading || t[2], body: 'Escreva aqui, em uma frase, o que você faz e para quem.' }];
-    Object.keys(PARTS).forEach(function (k) { if (s.parts.indexOf(k) >= 0) sections.push(example(k, s)); });
+    var t = TYPES[s.type || 'outro'], sections = [{ type: 'hero', heading: s.heading || t[2], body: PLANS[s.type] ? PLANS[s.type][1] : 'Escreva aqui, em uma frase, o que você faz e para quem.' }];
+    s.parts.filter(function (k) { return PARTS[k]; }).forEach(function (k) { sections.push(example(k, s)); });
     sections.push({ type: 'cta', heading: 'Vamos conversar?', body: s.contact && Object.keys(s.contact).length ? 'Entre em contato por um destes canais.' : 'Aqui entram os seus contatos.' });
     var model = P.MODELS.find(function (m) { return m.key === key; }), contact = Object.assign({}, s.contact);
     if (s.parts.indexOf('place') >= 0 && !contact.address) contact.address = 'Seu endereço aqui';
@@ -83,5 +111,15 @@
     return p;
   }
 
-  LKS.regras = { TYPES: TYPES, MOODS: MOODS, STYLES: STYLES, PARTS: PARTS, FIRST: FIRST, kind: kind, ranking: ranking, build: build, example: example };
+  /* Pedido de "mais" alguma coisa em um site pronto: muda só o acabamento. O modelo, as seções, os textos e as fotos ficam. */
+  var FINISH = {
+    elegante: { type: 'playfair', buttons: 'square', cards: 'line', corners: 'sharp', backdrop: 'plain', divider: 'straight', motion: 'soft', space: 'airy' },
+    moderno: { type: 'sora', buttons: 'soft', cards: 'elevated', corners: 'soft', backdrop: 'glow', divider: 'straight', motion: 'rise', space: 'regular' },
+    acolhedor: { type: 'fraunces', buttons: 'pill', cards: 'tint', corners: 'round', backdrop: 'plain', divider: 'curve', motion: 'soft', space: 'airy' },
+    marcante: { type: 'archivo', buttons: 'square', cards: 'ink', corners: 'sharp', backdrop: 'plain', divider: 'slant', motion: 'zoom', space: 'regular' }
+  };
+  /** Seções de início do ramo. */
+  function parts(type) { return (PLANS[type] ? PLANS[type][0] : TYPES[type][4] || FIRST.join(' ')).split(' '); }
+
+  LKS.regras = { FINISH: FINISH, startParts: parts, TYPES: TYPES, MOODS: MOODS, STYLES: STYLES, PARTS: PARTS, FIRST: FIRST, kind: kind, ranking: ranking, build: build, example: example };
 })();

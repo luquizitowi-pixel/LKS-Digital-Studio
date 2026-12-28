@@ -134,4 +134,29 @@ function suits(segment, option) {
   return !(segment && segment.avoid && new RegExp(`\\b(?:${segment.avoid})`).test(plain(option)));
 }
 
-module.exports = { SEGMENTS, detectSegment, fits, suits, plain };
+/* Estrutura e clima por ramo, para os sites não saírem todos iguais. A IA usa como ponto de partida. */
+const PLANS = {
+  padaria: 'abertura com foto de pão, história da casa, produtos do dia em catalog, galeria e como chegar. Clima caseiro e luminoso.',
+  confeitaria: 'doces em catalog showcase, galeria grande, como encomendar em steps e dúvidas. Clima delicado, foto em destaque.',
+  cafeteria: 'ambiente primeiro, cardápio em catalog, galeria e como chegar. Clima calmo, quase revista.',
+  hamburgueria: 'cardápio logo depois da abertura, preços se informados, como pedir em steps. Clima intenso, letras de impacto e fotos grandes.',
+  sorveteria: 'sabores em catalog carousel, galeria e como chegar. Clima alegre e colorido.',
+  restaurante: 'fotografia em primeiro lugar (hero full, overlap ou mosaic), pratos em catalog, história, galeria do ambiente e reserva em form.',
+  academia: 'abertura poster ou full com letras de impacto, modalidades em features numbered, como começar em steps, preços se informados, chamada forte. Clima de energia.',
+  moda: 'catálogo como vitrine (catalog showcase ou carousel), galeria de editorial e pouca conversa. Muito espaço em volta das peças.',
+  joalheria: 'poucas peças grandes, muito espaço, história e atendimento reservado. Letras finas, botões discretos.',
+  barbearia: 'serviços com preço se informado, galeria de cortes e como marcar. Clima marcante e masculino sem exagero.',
+  beleza: 'cuidados em features ou catalog, galeria, equipe se citada e como marcar. Clima leve e sofisticado.',
+  pet: 'serviços em features grid, galeria, dúvidas e contato rápido. Clima alegre e acolhedor.',
+  saude: 'quem cuida e como é o atendimento antes de tudo, especialidades em features, etapas da consulta em steps, dúvidas e como chegar. Clima limpo, confiável e acolhedor, sem promessa de resultado.',
+  juridico: 'escritório, áreas de atuação em features rows, como funciona o atendimento e dúvidas. Clima corporativo e sóbrio, sem promessa de resultado.',
+  imoveis: 'projetos ou tipos de imóvel em catalog showcase ou gallery, como trabalhamos em steps e contato em form. Fotos largas e linhas retas.',
+  automotivo: 'serviços em features grid, etapas do atendimento, dúvidas e como chegar. Clima técnico e forte.',
+  infantil: 'turmas em features, dia a dia em gallery, como entrar em steps e dúvidas dos pais. Clima alegre, cantos redondos.',
+  eventos: 'galeria grande logo no começo, o que preparamos, etapas do planejamento e form com a data. Clima de emoção e elegância.',
+  turismo: 'destinos ou quartos em catalog showcase, galeria larga, dúvidas e reserva em form. Fotografia ampla.',
+  agro: 'produtos ou serviços, etapas do trabalho e galeria do campo. Clima natural.',
+  tecnologia: 'o problema que resolve, recursos em features grid, como funciona em steps, números em chart se informados, dúvidas. Clima preciso e atual.',
+};
+
+module.exports = { PLANS, SEGMENTS, detectSegment, fits, suits, plain };

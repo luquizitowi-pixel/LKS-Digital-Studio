@@ -51,7 +51,7 @@ async function build(raw, { store = false } = {}) {
   const js = named(page.SCRIPT, 'js');
   const shop = store && project.sections.some((s) => !s.off && s.type === 'store') ? named(Buffer.concat([await served('js/vendor/qrcode.js'), Buffer.from('\n'), await served('js/site-loja.js')]), 'js') : null;
   const icon = project.icon ? null : named(page.iconSvg(project), 'svg');
-  const html = named(page.html(project, root.outerHTML.replace(/src="@foto:([a-z]+-\d)@"/g, (_, name) => `src="/a/${samples.get(name).name}"`), {
+  const html = named(page.html(project, root.outerHTML.replace(/@foto:([a-z]+-\dg?)@/g, (mark, name) => (samples.has(name) ? `/a/${samples.get(name).name}` : mark)), {
     icon: icon ? `/a/${icon.name}` : ready.icon,
     head: `<link rel="stylesheet" href="/a/${css.name}">`, end: `<script src="/a/${js.name}"></script>${shop ? `<script src="/a/${shop.name}"></script>` : ''}`,
   }), 'html');

@@ -49,8 +49,9 @@
     form: ['split', 'card'],
     contact: ['split', 'card', 'centered'],
     cta: ['band', 'card', 'split'],
+    chart: ['bars', 'columns', 'line', 'ring', 'numbers', 'compare'],
   };
-  const LAYOUT_NAMES = { split: 'Duas colunas', centered: 'Centralizado', statement: 'Frase grande', panel: 'Com foto ao lado', grid: 'Grade', numbered: 'Numerado', rows: 'Lista', timeline: 'Linha do tempo', showcase: 'Destaque no primeiro', carousel: 'Carrossel', mosaic: 'Mosaico', strip: 'Faixa', table: 'Tabela', cards: 'Cartões', large: 'Um por linha', card: 'Cartão', band: 'Faixa' };
+  const LAYOUT_NAMES = { split: 'Duas colunas', centered: 'Centralizado', statement: 'Frase grande', panel: 'Com foto ao lado', grid: 'Grade', numbered: 'Numerado', rows: 'Lista', timeline: 'Linha do tempo', showcase: 'Destaque no primeiro', carousel: 'Carrossel', mosaic: 'Mosaico', strip: 'Faixa', table: 'Tabela', bars: 'Barras', columns: 'Colunas', line: 'Linha', ring: 'Circular', numbers: 'Números em destaque', compare: 'Antes e depois', cards: 'Cartões', large: 'Um por linha', card: 'Cartão', band: 'Faixa' };
   /* tipo -> [nome, título inicial, texto inicial] das seções que o cliente pode incluir */
   const SECTIONS = {
     hero: ['Abertura'],
@@ -63,6 +64,7 @@
     prices: ['Tabela de preços', 'Preços', 'Confira os valores.'],
     testimonials: ['Depoimentos', 'O que dizem nossos clientes', 'Opiniões de quem já conhece.'],
     team: ['Equipe', 'Nossa equipe', 'Conheça quem vai atender você.'],
+    chart: ['Gráficos e números', 'Resultados', 'Números que mostram o nosso trabalho.'],
     video: ['Vídeo', 'Veja em vídeo', 'Assista e conheça melhor o nosso trabalho.'],
     place: ['Como chegar', 'Onde estamos', 'Venha nos visitar.'],
     faq: ['Perguntas frequentes', 'Dúvidas frequentes', 'Respostas para o que mais perguntam.'],
@@ -70,6 +72,7 @@
     contact: ['Contato', 'Contato', 'Fale com a gente por um destes canais.'],
     cta: ['Chamada final', 'Vamos conversar?', 'Entre em contato e tire suas dúvidas.'],
   };
+  const POINTS = 12;
   const FIELDS = ['Nome', 'Telefone', 'E-mail', 'Data desejada', 'Assunto', 'Mensagem'];
   const MAX = { sections: 16, items: 12, pages: 6, css: 20000 };
 
@@ -219,6 +222,8 @@
       accentText: readable(p.accent, [p.background], 4.5),
       surfaceAccent: readable(p.accent, [p.surface], 4.5),
       gradientEnd,
+      /* barras e linhas dos gráficos: visíveis nos dois fundos claros ou escuros do site */
+      chart: [p.primary, p.accent, p.secondary].find((c) => [p.background, p.surface].every((b) => contrast(c, b) >= 3)) || readable(p.primary, [p.background, p.surface], 3),
     };
   }
 
@@ -479,6 +484,34 @@
   }
   /** O endereço leva até a porta? Só a cidade não serve para "como chegar". */
   const exactPlace = (v) => /\d|(^|[\s,.])(r|rua|av|avenida|al|alameda|praça|pca|pça|travessa|tv|rod|rodovia|estrada|largo|viela|sítio|chácara|fazenda|quadra|km|s\/n|shopping|galeria|mercado|feira)(?=[\s,./]|$)/i.test(str(v, 200));
+  /* ---------- Gráficos ----------
+     Cada linha guarda o valor como a pessoa escreveu ("35%", "R$ 1,2 mil"); a medida sai dele. Sem número de verdade, nada é desenhado. */
+  const SCALE = [[/^(mil|k)$/i, 1e3], [/^(mi|milh(ão|ao|ões|oes))$/i, 1e6], [/^(bi|bilh(ão|ao|ões|oes))$/i, 1e9]];
+  /** "R$ 1.250,50 mil" -> { n: 1250500, unit: 'r$' }. Null sem número, ou se for negativo. */
+  function measure(v) {
+    const m = /^(\D*?)(\d[\d.]*(?:,\d+)?)\s*(.*)$/.exec(str(v, 40));
+    if (!m || /[-−]\s*$/.test(m[1])) return null;
+    const raw = m[2].replace(/\.$/, ''), n = Number((raw.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '').replace(',', '.') : raw));
+    if (!Number.isFinite(n)) return null;
+    const words = m[3].split(/\s+/), scale = SCALE.find((s) => s[0].test(words[0]));
+    if (scale) words.shift();
+    return { n: n * (scale ? scale[1] : 1), unit: `${m[1].replace(/[+\s]/g, '')} ${words.join(' ').replace(/^\+$/, '')}`.trim().toLowerCase().replace(/([a-zà-ú]{2})s\b/g, '$1') };
+  }
+  /** Linhas que dá para desenhar, com a posição de cada uma no projeto. */
+  const plotted = (s) => (s.points || []).map((p, at) => ({ ...p, at, m: measure(p.value), b: measure(p.before) })).filter((p) => p.m);
+  /** O formato que mostra estes números sem enganar: o escolhido, ou o mais próximo que serve para eles. */
+  function chartForm(s) {
+    const all = plotted(s), n = all.length, long = all.some((p) => p.label.length > 12);
+    let form = LAYOUTS.chart.includes(s.layout) ? s.layout : 'bars';
+    if (form === 'compare' && !(n && all.every((p) => p.b && p.b.unit === p.m.unit))) form = 'bars';
+    if (form === 'numbers' || n < 2 && form !== 'compare') return 'numbers';
+    if (all.some((p) => p.m.unit !== all[0].m.unit)) return 'numbers'; /* reais e porcentagem não cabem na mesma régua */
+    const sum = all.reduce((t, p) => t + p.m.n, 0);
+    if (form === 'ring' && (n > 6 || !sum || (all[0].m.unit === '%' && Math.abs(sum - 100) > 1.5))) form = 'bars'; /* círculo só para partes de um todo */
+    if (form === 'line' && (n < 3 || long)) form = 'columns';
+    if (form === 'columns' && (n > 8 || long)) form = 'bars';
+    return form;
+  }
   function cleanSection(raw, pages) {
     if (!isObject(raw) || !Object.prototype.hasOwnProperty.call(SECTIONS, raw.type)) return null;
     const type = raw.type, s = { type, heading: str(raw.heading, 160), body: str(raw.body, 1500) };
@@ -495,6 +528,11 @@
     if (type === 'prices' || type === 'store') s.offers = list(raw.offers, 20, (v) => ({ name: str(v && v.name, 100), price: str(v && v.price, 40), note: str(v && v.note, 200) })).filter((v) => v.name || v.price);
     if (type === 'testimonials') s.quotes = list(raw.quotes, MAX.items, (v) => ({ text: str(v && v.text, 500), name: str(v && v.name, 80) })).filter((v) => v.text);
     if (type === 'video') s.video = cleanVideo(raw.video);
+    if (type === 'chart') {
+      s.points = list(raw.points, POINTS, (v) => ({ label: str(v && v.label, 60), value: str(v && v.value, 40), before: str(v && v.before, 40) })).filter((v) => v.label || v.value);
+      s.series = [0, 1].map((i) => str((Array.isArray(raw.series) ? raw.series : [])[i], 40) || ['Antes', 'Depois'][i]);
+      s.source = str(raw.source, 160);
+    }
     if (type === 'form') {
       s.fields = list(raw.fields, 8, (v) => str(v, 60)).filter(Boolean);
       if (!s.fields.length) s.fields = ['Nome', 'Telefone', 'Mensagem'];
@@ -629,6 +667,7 @@
     project.sections.forEach((s) => {
       if (s.type === 'hero') return;
       s.tone = look.tones[n++ % look.tones.length];
+      if (s.type === 'chart') return; /* o formato do gráfico depende dos números, não do estilo */
       const fit = (look.pages && PAGE_LAYOUTS[look.pages][s.type]) || LAYOUTS[s.type];
       s.layout = fit[Math.floor(random() * fit.length)];
     });
@@ -700,7 +739,8 @@
         if (s.items.length) o.items = s.items;
         if (s.details.some(Boolean)) o.details = s.details;
         if (s.video) o.video = s.video;
-        ['faq', 'offers', 'fields'].forEach((k) => { if (s[k] && s[k].length) o[k] = s[k]; });
+        if (s.source) o.source = s.source;
+        ['faq', 'offers', 'fields', 'points', 'series'].forEach((k) => { if (s[k] && s[k].length) o[k] = s[k]; });
         return o;
       }),
     };
@@ -728,6 +768,7 @@
     if (has('form') && !p.contact.whatsapp && !p.contact.email) tip('O formulário precisa de um WhatsApp ou e-mail para enviar as mensagens.', 'contato', true);
     if (on.some((s) => s.type === 'form' && s.fields.some(sensitive))) tip('Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo para poder publicar.', 'secoes', true);
     if (has('store')) tip('Cadastre os produtos, o Pix e a entrega em Minha conta, Projetos, Loja. A seção só aparece no site com pelo menos um produto.', 'secoes', true);
+    if (on.some((s) => s.type === 'chart' && !plotted(s).length)) tip('Escreva os seus números na seção Gráficos. O gráfico de exemplo não vai para o site publicado.', 'secoes', true);
     if (on.some((s) => s.type === 'video' && !s.video)) tip('Cole o link do YouTube na seção Vídeo. Sem ele, a seção não aparece no site.', 'secoes', true);
     if (has('place') && !p.contact.address) tip('A seção Como chegar precisa do seu endereço. Sem ele, ela não aparece no site.', 'contato', true);
     else if (has('place') && !exactPlace(p.contact.address)) tip('Complete o endereço com rua e número. Só com a cidade, o mapa não leva o cliente até a sua porta.', 'contato');
@@ -788,8 +829,8 @@
   }
 
   return {
-    compare, GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, PALETTES, LOOKS, MODELS, TIERS, findLook, modelOf, PALETTE,
+    compare, GROUPS, OPTIONS, TONES, TONE_NAMES, LAYOUTS, LAYOUT_NAMES, SECTIONS, FIELDS, MAX, POINTS, PALETTES, LOOKS, MODELS, TIERS, findLook, modelOf, PALETTE,
     contrast, mix, luminance, buildColors, buildPalette, asPalette, seeded, hash,
-    clean, readCss, compileCss, isAsset, photos, mapPhotos, cleanContact, cleanSection, cleanVideo, exactPlace, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, applyChanges, outline, seoTitle, seoDescription, review, sensitive,
+    clean, readCss, compileCss, isAsset, photos, mapPhotos, cleanContact, cleanSection, cleanVideo, exactPlace, copy, get, set, applyPalette, applyLook, newSection, reorderItems, removePage, measure, plotted, chartForm, applyChanges, outline, seoTitle, seoDescription, review, sensitive,
   };
 });

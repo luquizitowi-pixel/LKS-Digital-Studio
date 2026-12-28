@@ -101,6 +101,7 @@ function start(port = 4010) {
             remove: [0]
           };
           res.setHeader('content-type', 'application/json');
+          if (state.mode === 'edit-chart') { delete changes.sections; delete changes.remove; changes.add = [{ after: 1, section: { type: 'chart', heading: 'Resultados', body: 'Em números.', layout: 'bars', source: 'Balanço de 2031', points: [{ label: 'Clientes', value: '320' }, { label: 'Aprovação', value: '99%', before: '12%' }] } }]; }
           const text = state.mode === 'edit-refuse' ? '{"reply":"Isso não dá para fazer por aqui."}' : state.mode === 'invalid-json' ? 'nada' : JSON.stringify(changes);
           return res.end(JSON.stringify({ stop_reason: 'end_turn', usage: { input_tokens: 2000, output_tokens: 500 }, content: [{ type: 'text', text }] }));
         }

@@ -9,9 +9,9 @@
   var SVG = 'http://www.w3.org/2000/svg';
   var P = window.LKS.projeto, M = window.LKS.modelos;
   var COLORS = ['primary', 'secondary', 'accent', 'background', 'surface', 'text', 'surfaceText', 'muted',
-    'surfaceMuted', 'onPrimary', 'onAccent', 'accentText', 'surfaceAccent', 'gradientEnd'];
+    'surfaceMuted', 'onPrimary', 'onAccent', 'accentText', 'surfaceAccent', 'gradientEnd', 'chart'];
   var CHOICES = ['style'].concat(Object.keys(P.OPTIONS));
-  var NAV = { about: 'Sobre', features: 'Serviços', steps: 'Como funciona', catalog: 'Catálogo', store: 'Loja', gallery: 'Galeria', prices: 'Preços', testimonials: 'Depoimentos', team: 'Equipe', video: 'Vídeo', place: 'Onde estamos', faq: 'Dúvidas', form: 'Fale conosco', contact: 'Contato' };
+  var NAV = { about: 'Sobre', features: 'Serviços', steps: 'Como funciona', catalog: 'Catálogo', store: 'Loja', gallery: 'Galeria', prices: 'Preços', testimonials: 'Depoimentos', chart: 'Resultados', team: 'Equipe', video: 'Vídeo', place: 'Onde estamos', faq: 'Dúvidas', form: 'Fale conosco', contact: 'Contato' };
 
   function el(tag, className, value) {
     var node = document.createElement(tag);
@@ -121,6 +121,39 @@
     return svg;
   }
 
+  /* ---------- Fotos em vários tamanhos ----------
+     O navegador escolhe o tamanho pela tela. O maior nunca passa do original: foto pequena não é esticada para parecer grande. */
+  function pexels(src) {
+    var m = /^(https:\/\/images\.pexels\.com\/[^?]+)\?(?:.*&)?w=(\d+)&h=(\d+)$/.exec(src);
+    if (!m) return null;
+    var most = Number(m[2]), ratio = m[3] / m[2];
+    function at(w) { return m[1] + '?auto=compress&cs=tinysrgb&fit=crop&w=' + w + '&h=' + Math.round(w * ratio); }
+    return { src: at(Math.min(1200, most)), set: [480, 800, 1200, 1800, 2400].filter(function (w) { return w < most; }).concat(most).map(function (w) { return at(w) + ' ' + w + 'w'; }).join(', ') };
+  }
+  var WIDE = '(min-width:720px) 60vw, 100vw', PART = '(min-width:1000px) 34vw, (min-width:720px) 50vw, 100vw';
+  function fill(img, src, sizes) {
+    var many = pexels(src);
+    if (many) { img.setAttribute('sizes', sizes); img.setAttribute('srcset', many.set); }
+    img.src = many ? many.src : src;
+  }
+
+  /* ---------- Gráficos ----------
+     Desenho simples com medidas em porcentagem: acompanha a largura e não usa estilo dentro da página. Todo valor está escrito no texto. */
+  function shape(tag, attributes, className) {
+    var node = document.createElementNS(SVG, tag);
+    Object.keys(attributes).forEach(function (k) { node.setAttribute(k, attributes[k]); });
+    if (className) node.setAttribute('class', className);
+    return node;
+  }
+  function drawing(className, attributes) { return shape('svg', Object.assign({ 'aria-hidden': 'true', focusable: 'false' }, attributes), className); }
+  var EXAMPLE = [['Exemplo 1', '35%'], ['Exemplo 2', '48%'], ['Exemplo 3', '72%'], ['Exemplo 4', '90%']].map(function (v) { return { label: v[0], value: v[1], before: '20%' }; });
+  function pct(v) { return Number(v.toFixed(2)) + '%'; }
+  function meter(share, className) {
+    var svg = drawing('site-meter ' + (className || ''), {});
+    svg.append(shape('rect', { width: '100%', height: '100%', rx: 5 }, 'is-track'), shape('rect', { width: pct(share), height: '100%', rx: 5 }, 'is-bar'));
+    return svg;
+  }
+
   function link(href, label, className) {
     var node = el('a', className, label);
     node.href = href;
@@ -184,7 +217,7 @@
         credits(site);
         resolve(true);
       };
-      img.src = photo.src;
+      fill(img, photo.src, slot.section.type === 'hero' ? WIDE : PART);
     });
   }
   function credits(site) {
@@ -241,6 +274,11 @@
     if (thumb) root.classList.add('is-thumb');
     /* Modelos: capa própria e fotos ilustrativas do ramo. opts.photo diz de onde vem cada foto; no servidor, do próprio site publicado. */
     var model = P.modelOf(project), covered = Boolean(model) && design.scene, about = model ? M.theme(project) : '', turn = covered ? 3 : 0;
+    /* no site publicado, só a foto da abertura vem primeiro; as outras chegam perto da hora */
+    function later(img, first) {
+      if (!(opts && opts.detached)) return;
+      if (first) img.setAttribute('fetchpriority', 'high'); else { img.setAttribute('loading', 'lazy'); img.setAttribute('decoding', 'async'); }
+    }
     function sample(n) {
       var img = el('img', 'site-art site-photo is-sample'), name = M.photo(about, n);
       img.alt = '';
@@ -248,7 +286,11 @@
       /* fora da tela (arquivo pronto) o endereço da foto só vale depois: não trocar por desenho */
       if (!(opts && opts.detached)) img.onerror = function () { img.replaceWith(art(design.motif, seeded(design.seed + n))); };
       if (thumb) img.decoding = 'async'; /* miniatura: a foto não segura a tela */
-      img.src = opts && opts.photo ? opts.photo(name) : 'assets/modelos/' + name + '.webp';
+      function file(which) { return opts && opts.photo ? opts.photo(which) : 'assets/modelos/' + which + '.webp'; }
+      var big = !thumb && !(opts && opts.single) && M.big(name);
+      if (big) { img.setAttribute('sizes', n ? PART : WIDE); img.setAttribute('srcset', file(name) + ' ' + big[0] + 'w, ' + file(name + 'g') + ' ' + big[1] + 'w'); }
+      later(img, n === 0 && covered);
+      img.src = file(name);
       return img;
     }
 
@@ -273,7 +315,8 @@
         node = el('img', 'site-art site-photo');
         node.alt = photo.alt || '';
         if (!(opts && opts.detached)) node.onerror = function () { var d = draw(); node.replaceWith(d); slot.node = d; slot.photo = null; credits(site); };
-        node.src = photo.src;
+        later(node, section.type === 'hero');
+        fill(node, photo.src, section.type === 'hero' ? WIDE : PART);
       } else node = draw();
       slot.node = node;
       site.slots.push(slot);
@@ -304,7 +347,7 @@
     }
     var visible = thumb ? project.sections.slice(0, 1) : project.sections.filter(function (s) {
       /* no site publicado, seção sem o dado que a faz funcionar não aparece */
-      return !s.off && !(opts && opts.detached && ((s.type === 'store' && !opts.store) || (s.type === 'form' && !reach()) || (s.type === 'video' && !s.video) || (s.type === 'place' && !contact.address)));
+      return !s.off && !(opts && opts.detached && ((s.type === 'store' && !opts.store) || (s.type === 'form' && !reach()) || (s.type === 'chart' && !P.plotted(s).length) || (s.type === 'video' && !s.video) || (s.type === 'place' && !contact.address)));
     });
     function reach() { return contact.whatsapp || contact.email || contact.phone; }
     function has(type) { return visible.some(function (s) { return s.type === type; }); }
@@ -403,7 +446,7 @@
       return bind(el('h3', 'preview-heading' + (section.heading.length > 34 ? ' is-long' : ''), section.heading), ['sections', index, 'heading']);
     }
     /* Item simples, ou nome com descrição quando houver detalhe */
-    function fill(node, section, index, i) {
+    function entry(node, section, index, i) {
       if (!section.details[i]) {
         node.append(bind(el('span', 'site-item', section.items[i]), ['sections', index, 'items', i]));
         return node;
@@ -415,7 +458,7 @@
     }
     function list(section, index, className, tag) {
       var ul = el(tag || 'ul', className);
-      section.items.forEach(function (item, i) { if (item) ul.appendChild(fill(el('li'), section, index, i)); });
+      section.items.forEach(function (item, i) { if (item) ul.appendChild(entry(el('li'), section, index, i)); });
       return ul;
     }
 
@@ -450,7 +493,8 @@
           if (!other) return sample(n);
           var img = el('img', 'site-art site-photo');
           img.alt = '';
-          img.src = other;
+          later(img, true);
+          fill(img, other, PART);
           return img;
         }));
       } else visual.appendChild(picture(section, index, null, 'Capa'));
@@ -462,7 +506,8 @@
           if (other) {
             tile = el('img', 'site-art site-photo');
             tile.alt = '';
-            tile.src = other;
+            later(tile, true);
+            fill(tile, other, PART);
           } else tile = model ? sample(n) : art(n % 2 ? design.motifAlt : design.motif, seeded(design.seed + n * 104729));
           visual.appendChild(tile);
         });
@@ -496,7 +541,7 @@
             tile.setAttribute('role', 'listitem');
             tile.appendChild(picture(section, index, i, item || 'Foto ' + (i + 1)));
             if (item) {
-              tile.appendChild(fill(text, section, index, i));
+              tile.appendChild(entry(text, section, index, i));
               if (type === 'catalog') text.append(askFor(item));
             }
             tiles.appendChild(tile);
@@ -511,11 +556,12 @@
           if (!item) return;
           var person = el('div', 'site-person'), who = el('div', 'site-person-text');
           person.setAttribute('role', 'listitem');
-          person.append(picture(section, index, i, item), fill(who, section, index, i));
+          person.append(picture(section, index, i, item), entry(who, section, index, i));
           team.append(person);
         });
         if (items.length) node.append(team);
       } else if (type === 'video') node.append(player(section, index));
+      else if (type === 'chart') node.append(chart(section, index));
       else if (type === 'place') node.append(directions());
       else if (type === 'steps') {
         if (items.length) node.appendChild(list(section, index, 'site-steps', 'ol'));
@@ -582,6 +628,74 @@
         box.append(tiles);
       }
       box.append(el('p', 'site-note', 'Prévia da loja. Os produtos, a sacola e os pedidos funcionam no site publicado. Cadastre tudo em Minha conta, Projetos, Loja.'));
+      return box;
+    }
+    /* Só números escritos pela pessoa. Sem nenhum, a prévia mostra um exemplo avisado, que não vai para o site publicado. */
+    function chart(section, index) {
+      var empty = !P.plotted(section).length, data = empty ? Object.assign({}, section, { points: EXAMPLE }) : section;
+      var points = P.plotted(data), form = P.chartForm(data), box = el('div', 'site-chart form-' + form + (empty ? ' is-example' : '')), ul = el('ul', 'site-points count-' + points.length + (points.length > 6 ? ' is-many' : ''));
+      var top = Math.max.apply(null, points.map(function (p) { return Math.max(p.m.n, form === 'compare' ? p.b.n : 0); })) || 1, sum = points.reduce(function (t, p) { return t + p.m.n; }, 0) || 1;
+      if (points[0].m.unit === '%' && top <= 100 && form !== 'line') top = 100; /* porcentagem se lê de 0 a 100 */
+      function words(p, tag, field, className) { var node = el(tag, className, p[field]); return empty ? node : bind(node, ['sections', index, 'points', p.at, field]); }
+      function row(p) { var li = el('li'); li.append(words(p, 'span', 'label', 'site-point'), words(p, 'b', 'value', 'site-value')); ul.append(li); return li; }
+      /* valor logo acima da marca, em degraus de 5% (classes at-0 a at-20): a página não usa estilo embutido */
+      function above(li, height) { li.childNodes[1].classList.add('at-' + Math.ceil(height / 5)); }
+      if (form === 'numbers') points.forEach(function (p) {
+        var li = row(p);
+        li.childNodes[1].classList.add('is-count');
+        if (p.m.unit === '%' && p.m.n <= 100) li.append(meter(p.m.n));
+      });
+      if (form === 'bars') points.forEach(function (p) { row(p).append(meter(p.m.n / top * 100)); });
+      if (form === 'columns') points.forEach(function (p) {
+        var svg = drawing('site-column', {}), h = p.m.n / top * 100;
+        svg.append(shape('rect', { y: pct(100 - h * 0.88), width: '100%', height: pct(h * 0.88), rx: 4 }, 'is-bar'));
+        var li = row(p);
+        above(li, h * 0.88);
+        li.append(svg);
+      });
+      if (form === 'compare') {
+        var key = el('p', 'site-key');
+        section.series.forEach(function (name, i) { var one = el('span', i ? 'is-now' : 'is-before'); one.append(bind(el('span', '', name), ['sections', index, 'series', i])); key.append(one); });
+        box.append(key);
+        points.forEach(function (p) {
+          var li = el('li'), was = el('div', 'is-before'), now = el('div', 'is-now');
+          was.append(meter(p.b.n / top * 100), words(p, 'b', 'before', 'site-value'));
+          now.append(meter(p.m.n / top * 100), words(p, 'b', 'value', 'site-value'));
+          li.append(words(p, 'span', 'label', 'site-point'), was, now);
+          ul.append(li);
+        });
+      }
+      if (form === 'ring') {
+        var ring = drawing('site-ring', { viewBox: '0 0 120 120' }), at = 0;
+        points.sort(function (a, b) { return b.m.n - a.m.n; });
+        points.forEach(function (p, i) {
+          var share = p.m.n / sum * 100, gap = share > 2 ? 0.7 : 0;
+          ring.append(shape('circle', { cx: 60, cy: 60, r: 48, pathLength: 100, 'stroke-dasharray': (share - gap).toFixed(2) + ' 100', 'stroke-dashoffset': (-at).toFixed(2), transform: 'rotate(-90 60 60)' }, 'p' + (i + 1)));
+          at += share;
+          var li = row(p), mark = el('i', 'p' + (i + 1));
+          li.insertBefore(mark, li.childNodes[0]);
+        });
+        box.append(ring);
+      }
+      if (form === 'line') {
+        var plot = drawing('site-line', {}), area = shape('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', width: '100%', height: '100%' }), n = points.length;
+        var spots = points.map(function (p, i) { return [(i + 0.5) / n * 100, 100 - p.m.n / top * 80]; }), high = points.reduce(function (best, p, i) { return p.m.n > points[best].m.n ? i : best; }, 0);
+        area.append(shape('path', { d: 'M' + spots[0][0].toFixed(2) + ' 100L' + spots.map(function (s) { return s[0].toFixed(2) + ' ' + s[1].toFixed(2); }).join('L') + 'L' + spots[n - 1][0].toFixed(2) + ' 100Z' }, 'is-area'));
+        plot.append(area);
+        spots.forEach(function (s, i) { if (i) plot.append(shape('line', { x1: pct(spots[i - 1][0]), y1: pct(spots[i - 1][1]), x2: pct(s[0]), y2: pct(s[1]) }, 'is-stroke')); });
+        box.append(plot);
+        points.forEach(function (p, i) {
+          var li = row(p), spot = drawing('site-spot', {});
+          spot.append(shape('circle', { cx: '50%', cy: pct(spots[i][1]), r: 5 }));
+          /* o valor fica logo acima do ponto; com muitos pontos, só as pontas e o maior ficam escritos */
+          above(li, 100 - spots[i][1]);
+          if (n > 6 && i && i !== n - 1 && i !== high) { li.classList.add('is-quiet'); li.tabIndex = 0; }
+          li.append(spot);
+        });
+      }
+      box.append(ul);
+      if (empty) box.append(el('p', 'site-note', 'Exemplo. Coloque os seus números em Personalizar, Seções. Este desenho não vai para o site publicado.'));
+      else if (section.source) box.append(bind(el('p', 'site-source', section.source), ['sections', index, 'source']));
       return box;
     }
     /* O vídeo abre no YouTube; no site publicado, toca na própria página (js/site-pagina.js). */
@@ -702,6 +816,7 @@
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
         entry.target.classList.remove('is-waiting');
+        if (window.LKS.pagina) entry.target.querySelectorAll('.is-count').forEach(window.LKS.pagina.countUp);
         observer.unobserve(entry.target);
       });
     }, { rootMargin: '0px 0px -8% 0px' });

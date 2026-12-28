@@ -10,6 +10,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 |---|---|---|---|
 | Construtor | Sim | Sim, IA simulada | Não |
 | Criar meu site sem IA (modo guiado) | Sim | Sim | Sim, no site principal, em 26/12/2026: seis tipos de site criados e alterados |
+| Gráficos, estrutura por ramo e fotos mais nítidas nos sites (28/12/2026) | Sim | Sim; com a IA, só respostas simuladas | Não. Falta publicar |
 | Equipe Web, Criativa e Construtora em uma chamada | Sim | Sim, IA simulada | Não |
 | Pesquisa na internet | Preparada e desligada. É paga: US$ 0,01 por pesquisa | Sim, simulada | Não |
 | Contas e projetos | Sim | Sim, com o mesmo programa de login e banco do Supabase | Sim, no endereço de teste, em 26/12/2026: cadastro, entrada, sessão, projeto salvo e aberto em outro aparelho, e troca de senha pelo e-mail |

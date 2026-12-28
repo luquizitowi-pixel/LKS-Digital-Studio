@@ -8,17 +8,25 @@
   /* ---------- Fotos escolhidas no aparelho ---------- */
   /* max: maior lado em pixels. png mantém o fundo transparente do logotipo. */
   async function photo(file, max, png) {
+    photo.side = 0;
     var bitmap;
     try { bitmap = await createImageBitmap(file); }
     catch (e) { throw new Error('Não foi possível abrir essa imagem. Use JPG, PNG ou WebP.'); }
-    var scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-    var canvas = document.createElement('canvas');
+    photo.side = Math.max(bitmap.width, bitmap.height); /* tamanho de verdade da foto: a tela avisa quando é pequena */
+    var canvas = document.createElement('canvas'), scale = Math.min(1, max / photo.side); /* nunca aumenta */
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     var ctx = canvas.getContext('2d');
     if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL(png ? 'image/png' : 'image/jpeg', 0.84);
+    if (png) return canvas.toDataURL('image/png');
+    /* WebP pesa menos com a mesma nitidez; o aparelho que não grava WebP devolve outro tipo, e aí vai em JPEG */
+    for (var q = 0.84, out = ''; q > 0.5; q -= 0.1) {
+      out = canvas.toDataURL('image/webp', q);
+      if (out.indexOf('data:image/webp') !== 0) out = canvas.toDataURL('image/jpeg', q);
+      if (out.length < 1300000) return out;
+    }
+    return out;
   }
 
   /* ---------- Cópia do projeto ---------- */
@@ -115,7 +123,7 @@
   /* photo: onde fica cada foto ilustrativa do modelo no arquivo pronto */
   async function parts(project, photo) {
     var root = document.createElement('main');
-    LKS.site.render(root, project, { detached: true, photo: photo });
+    LKS.site.render(root, project, { detached: true, single: true, photo: photo });
     root.classList.remove('builder-preview');
     var look = LKS.pagina.styles(project.design, await load('css/styles.css'), await load('css/site.css'));
     look.css += P.compileCss(project.css, '.site.site');

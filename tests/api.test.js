@@ -477,6 +477,14 @@ async function t(name, fn) {
     assert.deepEqual(changes.sections, [{ n: 1, items: ['Pães', 'Tortas'], details: ['Assados cedo.', ''] }], 'preço inventado e campo estranho caem');
     assert.deepEqual(changes.add.map((a) => a.section.type), ['steps'], 'depoimento e preço inventados não entram');
   });
+  await t('gráfico pedido à IA só leva números que o cliente escreveu', async () => {
+    up.state.mode = 'edit-chart';
+    const chart = async (said) => (await (await change({ request: said, said })).json()).changes.add[0].section;
+    let c = await chart('Coloque um gráfico: atendi 320 clientes');
+    assert.deepEqual(c.points.map((p) => [p.label, p.value]), [['Clientes', '320']], 'o 99% inventado cai'); assert.equal(c.source, '', 'ano inventado cai');
+    c = await chart('Coloque gráficos modernos'); up.state.mode = 'ok';
+    assert.equal(c.type, 'chart'); assert.deepEqual(c.points, [], 'sem números, entra vazio e a tela avisa que é exemplo');
+  });
   await t('contato e preço escritos pelo cliente entram', async () => {
     const { changes } = await (await change({ request: 'x', said: 'Mude o whats para (14) 98888-7777 e coloque pão a R$ 3' })).json();
     assert.deepEqual(changes.contact, { whatsapp: '14988887777' });

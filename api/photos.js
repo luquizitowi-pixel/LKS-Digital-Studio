@@ -25,7 +25,9 @@ function readPhoto(raw) {
   const src = raw && raw.src && onHost(raw.src.original, 'images.pexels.com');
   const link = raw && onHost(raw.url, 'www.pexels.com');
   if (!src || !link) return null;
-  src.search = '?auto=compress&cs=tinysrgb&fit=crop&w=1200&h=900';
+  /* Até 2400 px, sem passar do original: o site pede o tamanho certo para cada tela (js/site-renderer.js). */
+  const width = Math.floor(Math.min(2400, raw.width || 1200, ((raw.height || 900) * 4) / 3));
+  src.search = `?auto=compress&cs=tinysrgb&fit=crop&w=${width}&h=${Math.round(width * 0.75)}`;
   return {
     src: src.href, link: link.href,
     alt: S.clean(typeof raw.alt === 'string' ? raw.alt : '').slice(0, 160),

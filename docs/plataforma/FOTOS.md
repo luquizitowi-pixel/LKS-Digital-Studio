@@ -6,6 +6,10 @@ No site do cliente a foto dele sempre vem primeiro; depois a do Pexels; por últ
 
 O ramo é escolhido pelas palavras do próprio site (`js/site-modelos.js`).
 
+As fotos 1 e 2 de cada ramo têm também uma versão grande, com `g` no nome (`academia-1g.webp`), tirada do mesmo original e nunca ampliada: a maioria tem 1.800 px de largura. O navegador escolhe o tamanho pela tela. Não são 4K. As larguras fora do padrão ficam em `WIDTHS`, em `js/site-modelos.js`, e o teste `design` confere cada arquivo.
+
+Fotos do cliente vão até 2.560 px, em WebP quando o aparelho permite, sem ampliar. As do Pexels vão até 2.400 px, e o próprio Pexels entrega AVIF ao navegador que aceita.
+
 | Arquivo | Foto de origem |
 |---|---|
 | academia-1.webp | `https://images.unsplash.com/photo-1534438327276-14e5300c3a48` |

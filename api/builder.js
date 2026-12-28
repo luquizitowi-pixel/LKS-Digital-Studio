@@ -13,7 +13,7 @@ const D = require('./_lib/design');
 const P = require('../js/site-projeto');
 const { askAI, readJson, failure } = require('./_lib/ia');
 const control = require('./_lib/controle');
-const { detectSegment, suits, plain } = require('./_lib/segments');
+const { detectSegment, suits, plain, PLANS } = require('./_lib/segments');
 
 const MAX_PROMPT = 40000; // pedidos maiores chegam já resumidos por /api/conversa
 const TIMEOUT_MS = 55000; // abaixo do maxDuration (60 s), para responder antes do corte da Vercel
@@ -87,7 +87,7 @@ function sanitizeProject(project, seedText, answers, brief, segment, store) {
 }
 
 /** Seção escrita pela IA, sem o que ela não pode inventar. Null quando ficaria vazia. */
-function cleanAiSection(raw, said) {
+function cleanAiSection(raw, said, empty = false) {
   const s = P.cleanSection({ ...raw, img: null, imgs: null, stock: null, stocks: null, page: 0, off: false, fresh: false }, 1);
   if (!s) return null;
   // Termos de foto são opcionais: o que vier errado só deixa a ilustração no lugar.
@@ -110,7 +110,15 @@ function cleanAiSection(raw, said) {
   const invented = (t) => (t.match(/R\$\s?[\d.]+(?:,\d{1,2})?/g) || []).some((v) => !saidPrice(v, said));
   s.details = s.details.map((d) => (invented(d) ? '' : d));
   if (invented(s.body) || invented(s.heading)) return null;
+  const percent = (t) => (t.match(/\d[\d.,]*\s?%/g) || []).some((v) => !saidPrice(v, said));
   s.faq = s.faq && s.faq.filter((f) => !invented(f.a));
+  // Gráfico: só números que o cliente escreveu. Sem nenhum, a seção não entra no site novo; na edição, entra com o exemplo avisado.
+  if (s.type === 'chart') {
+    s.points = s.points.filter((p) => P.measure(p.value) && saidPrice(p.value, said)).map((p) => ({ ...p, before: saidPrice(p.before, said) ? p.before : '' }));
+    if ((s.source.match(/\d[\d.,]*\d|\d/g) || []).some((v) => !saidPrice(v, said))) s.source = '';
+    if (!s.points.length && !empty) return null;
+    if (percent(s.heading) || percent(s.body)) return null;
+  }
   return s;
 }
 /** O preço foi escrito pelo cliente? Compara só os números: 25, 25,00 e R$ 25 são iguais. */
@@ -141,7 +149,7 @@ function sanitizeChanges(data, project, said) {
   }
   // Preços que já estavam no site também valem como informação do cliente.
   const listed = project.sections.flatMap((x) => (x.offers || []).map((o) => o.price).concat(`${x.heading} ${x.body} ${x.details.join(' ')} ${(x.faq || []).map((f) => f.a).join(' ')}`.match(/R\$\s?[\d.]+(?:,\d{1,2})?/g) || []));
-  const kept = project.sections.flatMap((x) => (x.type === 'team' ? [...x.items, ...x.details] : x.video ? [x.video] : []));
+  const kept = project.sections.flatMap((x) => (x.type === 'team' ? [...x.items, ...x.details] : x.type === 'chart' ? [x.source, ...x.points.flatMap((p) => [p.value, p.before])] : x.video ? [x.video] : []));
   const known = [said, ...listed, ...kept].join('\n');
   const sections = [];
   for (const raw of Array.isArray(data.sections) ? data.sections.slice(0, total) : []) {
@@ -151,7 +159,7 @@ function sanitizeChanges(data, project, said) {
     const clean = cleanAiSection({ ...old, ...raw, type: old.type }, known);
     if (!clean) continue;
     const change = { n: raw.n };
-    for (const k of ['heading', 'body', 'items', 'details', 'photo', 'photos', 'faq', 'offers', 'fields', 'video', 'layout', 'tone']) {
+    for (const k of ['heading', 'body', 'items', 'details', 'photo', 'photos', 'faq', 'offers', 'fields', 'points', 'series', 'source', 'video', 'layout', 'tone']) {
       if (raw[k] !== undefined && clean[k] !== undefined && (clean[k] || k === 'body')) change[k] = clean[k];
     }
     if (change.items && !change.items.every(Boolean)) continue;
@@ -161,7 +169,7 @@ function sanitizeChanges(data, project, said) {
   const add = [];
   for (const raw of Array.isArray(data.add) ? data.add.slice(0, 4) : []) {
     if (!isObject(raw) || !isObject(raw.section) || !SECTION_TYPES.includes(raw.section.type) || raw.section.type === 'hero') continue;
-    const section = cleanAiSection(raw.section, known);
+    const section = cleanAiSection(raw.section, known, true);
     if (section && section.heading) add.push({ after: at(raw.after) ? raw.after : total - 1, section });
   }
   if (add.length && total + add.length <= P.MAX.sections) out.add = add;
@@ -291,6 +299,8 @@ const EDIT_SYSTEM = [
   `design: só as opções que mudam. Para cores, use palette com ${P.PALETTE.join(', ')} em #rrggbb, combinando entre si. ${Object.keys(P.OPTIONS).map((k) => `${k}: ${P.OPTIONS[k].join('|')}`).join('; ')}.`,
   `tone: ${P.TONES.join('|')}. layout: ${Object.keys(P.LAYOUTS).map((k) => `${k}: ${P.LAYOUTS[k].join('|')}`).join('; ')}.`,
   'items: até 8 nomes curtos; details: descrição de cada item, na mesma ordem. photo e photos: termos de busca em inglês. prices usa offers: [{"name","price","note"}]. faq usa faq: [{"q","a"}]. form usa fields: nomes dos campos.',
+  'chart (gráficos e números): points: [{"label","value","before"}], com value escrito como o cliente escreveu (35%, R$ 1,2 mil); before só no layout compare, com series: ["nome do antes","nome do depois"]; source: período ou fonte. line para evolução no tempo, ring para partes que somam o todo, columns ou bars para comparar, numbers para indicadores soltos. Só números que o cliente escreveu: se ele pedir gráfico sem dar números, inclua a seção com points vazio e diga em reply que ela mostra um exemplo até ele escrever os números dele.',
+  'Pedido de estilo (mais sofisticado, mais moderno, outra paleta) muda só design e tone. Não reescreva textos nem recrie seções por causa dele. Um pedido com várias partes pede todas elas na mesma resposta.',
   'notice: aviso curto na faixa do topo, até 120 letras, só quando o cliente pedir; "" tira o aviso. team: items são os nomes e details as funções, só de pessoas que o cliente citou. video: só com video igual ao link do YouTube que o cliente escreveu. place (mapa e como chegar): só com o endereço do cliente. Se faltar o nome, o link ou o endereço, peça em reply e não inclua a seção.',
   'contact aceita whatsapp, phone, email, instagram, facebook, tiktok, youtube, address e hours.',
   'Contatos e preços só podem ser os que o cliente escreveu. Não invente depoimentos, certificações, prazos, garantias nem resultados. Depoimentos o próprio cliente inclui em "Personalizar > Seções".',
@@ -399,10 +409,12 @@ module.exports = async function handler(req, res) {
     'Crie um projeto de site com base na descrição do visitante.',
     'Retorne SOMENTE JSON válido, sem Markdown e sem explicações.',
     'Use exatamente esta estrutura:',
-    '{"title":"...","tagline":"...","seo":{"title":"...","description":"..."},"design":{...},"sections":[{"type":"hero|about|features|steps|catalog|store|gallery|prices|team|video|place|faq|form|contact|cta","tone":"...","layout":"...","heading":"...","body":"...","items":["..."],"details":["..."],"photo":"...","photos":["..."],"faq":[{"q":"...","a":"..."}],"offers":[{"name":"...","price":"...","note":"..."}],"fields":["..."],"video":"..."}],"contact":{"whatsapp":"...","phone":"...","email":"...","instagram":"...","facebook":"...","tiktok":"...","youtube":"...","address":"...","hours":"..."}}',
+    '{"title":"...","tagline":"...","seo":{"title":"...","description":"..."},"design":{...},"sections":[{"type":"hero|about|features|steps|catalog|store|gallery|prices|chart|team|video|place|faq|form|contact|cta","tone":"...","layout":"...","heading":"...","body":"...","items":["..."],"details":["..."],"photo":"...","photos":["..."],"faq":[{"q":"...","a":"..."}],"offers":[{"name":"...","price":"...","note":"..."}],"fields":["..."],"points":[{"label":"...","value":"..."}],"video":"..."}],"contact":{"whatsapp":"...","phone":"...","email":"...","instagram":"...","facebook":"...","tiktok":"...","youtube":"...","address":"...","hours":"..."}}',
     'O projeto deve ter de 5 a 8 seções, escolhidas conforme o negócio, na ordem que melhor convence o público dele.',
     'Cada seção deve conter type, heading e body. items tem no máximo 6 nomes curtos; em catalog, até 12. Em features, steps e catalog, preencha details com uma descrição concreta por item, de 8 a 18 palavras, na mesma ordem de items.',
     'steps: como o cliente compra ou é atendido, em 3 ou 4 etapas. prices: só quando o cliente informou os preços, copiados em offers. form: formulário de contato ou pedido, com fields de 3 a 5 nomes de campos próprios do negócio (ex.: Nome, Telefone, Data da festa, Mensagem).',
+    segment && PLANS[segment.key] ? `Para ${segment.label}, este caminho costuma funcionar: ${PLANS[segment.key]} Adapte ao que o cliente contou; não é uma receita fixa.` : 'Escolha a estrutura pensando em como o cliente deste negócio decide: o que ele quer ver primeiro, que dúvida tem e o que o faz entrar em contato.',
+    'chart: gráfico ou números em destaque, só quando o cliente informou números do negócio (clientes atendidos, resultados, anos de casa). Copie cada um em points, com value igual ao que ele escreveu. layout: numbers para indicadores soltos, line para evolução no tempo, ring para partes de um todo, columns ou bars para comparar. Sem números dele, não use esta seção.',
     'team: só se o cliente citou os nomes; items com os nomes e details com as funções, sem photos. video: só se o cliente escreveu um link do YouTube, copiado em video. place: mapa e como chegar, bom para loja, restaurante, clínica e outros lugares que recebem gente, só se ele informou o endereço.',
     'Escreva como um bom redator: frases específicas do negócio, com benefício claro para quem lê. Evite clichês como "qualidade e excelência", "soluções inovadoras" e "atendimento diferenciado".',
     'seo: title de até 60 caracteres, com o nome, o que faz e a cidade se informada; description de até 155 caracteres que dê vontade de clicar no Google.',

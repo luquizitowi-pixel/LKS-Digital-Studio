@@ -296,6 +296,7 @@
   /* Conteúdo de uma seção. Só vale ao salvar, então dá para cancelar. */
   var LISTS = {
     faq: ['Perguntas', 'Incluir pergunta', [['q', 'Pergunta', 200], ['a', 'Resposta', 600, 'area']]],
+    points: ['Números', 'Incluir número', [['label', 'O que é, ou o período', 60], ['value', 'Valor, como 35%, 120 ou R$ 1,2 mil', 40], ['before', 'Valor anterior (só para Antes e depois)', 40]]],
     offers: ['Preços', 'Incluir preço', [['name', 'O que é', 100], ['price', 'Preço', 40], ['note', 'Detalhe (opcional)', 200]]],
     quotes: ['Depoimentos', 'Incluir depoimento', [['text', 'O que a pessoa disse', 500, 'area'], ['name', 'Nome de quem disse', 80]]]
   };
@@ -347,6 +348,7 @@
       if (!s[k] || s.type === 'store') return;
       var info = LISTS[k];
       if (k === 'quotes') g.append(el('p', 'st-small', 'Publique só depoimentos reais, com a autorização de quem escreveu.'));
+      if (k === 'points') g.append(el('p', 'st-small', 'Use só números verdadeiros do seu negócio. O formato (barras, linha, circular) fica nos botões da seção; se ele não servir para os números, o site usa o mais próximo que serve.'));
       var readList = rows(info[0], info[1], k === 'offers' ? 20 : P.MAX.items, s[k], function (li, data) {
         var inputs = info[2].map(function (f) { var node = field(f[1], data ? data[f[0]] : '', null, { max: f[2], type: f[3], rows: 3 }); li.append(node); return node.input; });
         return function () { var out = {}; info[2].forEach(function (f, n) { out[f[0]] = inputs[n].value.trim(); }); return out; };
@@ -361,6 +363,14 @@
         return function () { return f.input.value.trim(); };
       });
       readers.push(function (t) { t.fields = readFields().filter(Boolean); });
+    }
+    var source = null;
+    if (s.type === 'chart') {
+      source = field('De onde vêm os números (opcional)', s.source, null, { max: 160, hint: 'Atendimentos de 2025' });
+      var names = s.series.map(function (v, n) { return field(n ? 'Nome do valor atual' : 'Nome do valor anterior', v, null, { max: 40 }); });
+      form.append(source);
+      names.forEach(function (f) { form.append(f); });
+      readers.push(function (t) { t.source = source.input.value.trim(); t.series = names.map(function (f) { return f.input.value.trim(); }); });
     }
     var video = null;
     if (s.type === 'video') {
@@ -382,6 +392,8 @@
       if (heading.input.value.trim()) next.heading = heading.input.value.trim();
       next.body = text.input.value.trim();
       readers.forEach(function (r) { r(next); });
+      var wrong = s.type === 'chart' && next.points.find(function (r) { return (r.label || r.value) && !P.measure(r.value); });
+      if (wrong) return note('Escreva um número em “' + (wrong.label || 'Valor') + '”, como 35%, 120 ou R$ 1,2 mil.');
       next = P.cleanSection(next, Math.max(1, p.pages.length));
       editor = null;
       if (JSON.stringify(next) === JSON.stringify(s)) { draw(); return note('Nada mudou.'); }
@@ -394,6 +406,7 @@
   }
 
   /* ---------- Fotos ---------- */
+  function small() { var side = LKS.arquivo.photo.side; return side && side < 1000 ? ' Ela tem só ' + side + ' pixels: pode ficar sem nitidez em telas grandes. Se tiver, use a original.' : ''; }
   function drawFotos(p) {
     var g = group('', 'Use as suas fotos no lugar das ilustrativas. Elas vão para o site publicado do jeito que você vê aqui.'), ul = el('ul', 'sp-photos');
     var sent = LKS.fotosDaConversa().slice(-4);
@@ -407,7 +420,7 @@
       var li = el('li'), own = n === null ? slot.section.img : slot.section.imgs[n], tools = el('div', 'sp-chips');
       li.append(el('strong', '', slot.label));
       if (slot.photo) { var img = el('img'); img.src = slot.photo.src; img.alt = ''; li.prepend(img); }
-      tools.append(picker('Escolher foto', async function (files) { put(await LKS.arquivo.photo(files[0], 1600)); return 'Foto trocada: ' + slot.label + '.'; }, { name: 'Escolher foto para ' + slot.label }));
+      tools.append(picker('Escolher foto', async function (files) { put(await LKS.arquivo.photo(files[0], 2560)); return 'Foto trocada: ' + slot.label + '.' + small(); }, { name: 'Escolher foto para ' + slot.label }));
       if (own) tools.append(button('Tirar', function () { put(null); }));
       sent.forEach(function (photo) {
         var b = button('', function () { put(photo.src); }, 'sp-sent'), pic = el('img');
@@ -428,7 +441,7 @@
       var room = P.MAX.items - (gallery < 0 ? 0 : p.sections[gallery].items.length), list = [];
       if (room < 1) return 'A galeria já tem o máximo de ' + P.MAX.items + ' fotos.';
       if (gallery < 0 && p.sections.length >= P.MAX.sections) return 'O site já tem o máximo de seções. Exclua uma para criar a galeria.';
-      for (var i = 0; i < Math.min(files.length, room); i++) list.push(await LKS.arquivo.photo(files[i], 1600));
+      for (var i = 0; i < Math.min(files.length, room); i++) list.push(await LKS.arquivo.photo(files[i], 2560));
       change(function (q) {
         var s = q.sections[gallery];
         if (!s) { s = P.newSection('gallery'); q.sections.splice(Math.max(1, q.sections.length - 1), 0, s); }

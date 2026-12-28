@@ -114,6 +114,21 @@ with sync_playwright() as pw:
     held = []; off.unroute('**/api/publicacao?acao=config'); off.route('**/api/publicacao?acao=config', lambda r: held.append(r)); off.reload(); off.evaluate("LKS.catalogo.show('folio')"); until(off, "!!document.querySelector('.ct-show')"); off.wait_for_timeout(200)
     held[0].fulfill(json={'ia': False}); until(off, 'LKS.vitrine()'); off.click('text=Usar este modelo'); until(off, "document.getElementById('bchat-options').innerText.includes('Fólio')"); check('resposta atrasada não perde o modelo escolhido', True)
 
+    print('\nPedido completo em um site pronto: acabamento, cores e gráficos sem refazer o site')
+    off = open_page(b, False)
+    for t in ('Quero um site para minha academia', 'Aurora'): say(off, t)
+    if not off.evaluate('!!LKS.estudio.project()'): say(off, 'pode criar')
+    old = project(off); told = say(off, 'Deixe meu site mais sofisticado, adicione gráficos modernos na seção de resultados e utilize uma paleta azul-marinho com detalhes dourados.'); new = project(off)
+    rest = [x for x in new['sections'] if x['type'] != 'chart']
+    check('muda acabamento, cores e inclui gráfico no mesmo pedido', all(x in told for x in ('acabamento', 'azul-marinho com detalhes em dourado', 'gráficos')), told)
+    check('textos, fotos, seções e modelo continuam', rest == old['sections'] and new['title'] == old['title'] and new['design']['model'] == old['design']['model'], (rest, old['sections']))
+    check('o detalhe é dourado', new['design']['colors']['accent'] == '#c9a24b' and new['design']['colors'] != old['design']['colors'], new['design']['colors'])
+    check('sem números, o gráfico é um exemplo avisado', next(x for x in new['sections'] if x['type'] == 'chart')['points'] == [] and off.locator('.site-chart.is-example .site-note').count() == 1)
+    say(off, 'Coloque um gráfico: janeiro 120, fevereiro 180, março 150, abril 210 e maio 260'); graph = [x for x in project(off)['sections'] if x['type'] == 'chart']
+    check('os números escritos entram no gráfico, sem criar outro', len(graph) == 1 and [x['value'] for x in graph[0]['points']] == ['120', '180', '150', '210', '260'] and graph[0]['layout'] == 'line' and off.locator('.site-chart.is-example').count() == 0, graph)
+    say(off, 'Mude para gráfico de barras'); check('troca o formato do gráfico', off.locator('.site-chart.form-bars').count() == 1)
+    check('nenhuma chamada paga e nenhum erro', not off.calls and not off.problems, (off.calls, off.problems))
+
     print('\nTamanhos de tela')
     for width in (320, 390, 768, 1280):
         pg.set_viewport_size({'width': width, 'height': 800}); pg.wait_for_timeout(80)

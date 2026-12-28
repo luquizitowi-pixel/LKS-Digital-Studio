@@ -36,13 +36,49 @@
     ['amarelo', 'amarel', 'mostarda com azul-noite', 'amarelo-sol com preto'], ['dourado', 'dourad', 'champagne com dourado', 'preto com dourado'], ['marrom', 'marrom|marrons|terros', 'café com creme', 'cobre com carvão'], ['bege', 'bege|creme\\b|nude', 'areia com mar', 'cobre com carvão'], ['cinza', 'cinza|prata', 'branco com cinza metálico', 'prata com preto']
   ];
   var PIECES = [
-    ['store', 'loja virtual|sacola|carrinho'], ['testimonials', 'depoiment|avaliac'], ['prices', 'tabela de precos|precos\\b|planos\\b|valores\\b'], ['team', 'equipe|time\\b|profissionais\\b'], ['video', 'videos?\\b'], ['form', 'formulario'], ['place', 'mapa|endereco|localizacao|como chegar|onde estamos'],
+    ['chart', 'grafic|estatistic|indicador|infografic|comparativo'],     ['store', 'loja virtual|sacola|carrinho'], ['testimonials', 'depoiment|avaliac'], ['prices', 'tabela de precos|precos\\b|planos\\b|valores\\b'], ['team', 'equipe|time\\b|profissionais\\b'], ['video', 'videos?\\b'], ['form', 'formulario'], ['place', 'mapa|endereco|localizacao|como chegar|onde estamos'],
     ['faq', 'duvidas|perguntas frequentes|faq\\b'], ['steps', 'como funciona|passo a passo|etapas'], ['gallery', 'galeria|fotos dos? trabalhos?|fotos do espaco'], ['catalog', 'catalogo|produtos|cardapio|colecao'], ['features', 'servicos|especialidades|modalidades|areas de atuacao'], ['about', 'sobre\\b|nossa historia|quem somos'], ['contact', 'contatos?\\b']
   ];
   function color(t, dark) {
     for (var i = 0; i < COLORS.length; i++) if (has(t, COLORS[i][1])) return { label: COLORS[i][0], palette: P.PALETTES.find(function (p) { return p[0] === COLORS[i][dark ? 3 : 2]; }) };
     return null;
   }
+  /* "azul-marinho com detalhes dourados": a segunda cor fica só nos detalhes */
+  var TOUCH = { 'azul-marinho': '#1f3b73', 'azul-claro': '#5aa9e6', turquesa: '#1fb5ad', azul: '#2f6fed', 'verde-escuro': '#1f5d46', verde: '#2f9e6e', vinho: '#8c2440', vermelho: '#d7263d', rosa: '#d9527e', 'lilás': '#a78bfa', roxo: '#7d55b8', laranja: '#f07d1a', amarelo: '#f5b700', dourado: '#c9a24b', marrom: '#8f5b43', bege: '#d8c3a5', cinza: '#9aa5b1' };
+  function colors(t, dark) {
+    var cut = /\s(?:com|e)\s+(?:os |alguns )?(?:detalhes|toques|destaques|acentos?)\b/.exec(t), touch = cut && color(t.slice(cut.index), false), base = color(touch ? t.slice(0, cut.index) : t, dark);
+    if (!touch || !TOUCH[touch.label]) return base && Object.assign(base, { touch: '' });
+    if (!base) return /\bpret[oa]/.test(t.slice(0, cut.index)) ? { label: 'preto e branco', palette: color('preto e branco', true).palette, touch: touch.label, dark: true } : { label: '', touch: touch.label };
+    return Object.assign(base, { touch: touch.label });
+  }
+  function paint(p, g) {
+    var c = g.color && COLORS.find(function (x) { return x[0] === g.color; });
+    if (c) P.applyPalette(p, P.asPalette(P.PALETTES.find(function (x) { return x[0] === c[g.dark ? 3 : 2]; })));
+    else if (g.dark && P.luminance(p.design.colors.background) > 0.18) P.applyPalette(p, P.asPalette(P.PALETTES.find(function (x) { return x[0] === 'prata com preto'; })));
+    if (g.touch) { var now = {}; P.PALETTE.forEach(function (k) { now[k] = p.design.colors[k]; }); now.accent = TOUCH[g.touch]; P.applyPalette(p, now); }
+  }
+  function colorName(g) { return [g.color, g.touch && 'detalhes em ' + g.touch].filter(Boolean).join(' com '); }
+
+  /* Números escritos na conversa: "gráfico: janeiro 120, fevereiro 180". Nada é inventado: sem números, a seção entra com um exemplo avisado. */
+  var AMOUNT = '(?:R\\$\\s?)?\\d[\\d.]*(?:,\\d+)?\\s?(?:%|\\+|mil\\b|milh(?:ão|ões)\\b|anos?\\b|dias?\\b|horas?\\b)?';
+  function numbers(text) {
+    var m = /(?:gr[áa]fic|estat[íi]stic|indicador|infogr[áa]fic|n[úu]meros)[^:]*:\s*([^!?]+)/i.exec(text);
+    if (!m) return [];
+    return m[1].split(/\s*(?:[;\n]|,(?!\d)|\.(?!\d)|\s+e\s+)\s*/).map(function (x) {
+      var a = new RegExp('^(.*?[^\\s:=])\\s*[:=]?\\s+(' + AMOUNT + ')$', 'i').exec(x), b = new RegExp('^(' + AMOUNT + ')\\s+(?:d[eao]s?\\s+)?(\\D.*)$', 'i').exec(x), r = a ? [a[1], a[2]] : b ? [b[2], b[1]] : null;
+      return r && { label: r[0][0].toUpperCase() + r[0].slice(1, 60), value: r[1].trim() };
+    }).filter(Boolean).slice(0, P.POINTS);
+  }
+  var FORMS = [['compare', 'antes e depois'], ['ring', 'grafico (?:de |em )?(?:pizza|rosca|circul)|circular|rosca\\b|donut'], ['line', 'grafico\\w* (?:de |em |para )?linhas?|evolucao'], ['columns', 'colunas?\\b'], ['bars', 'barras?\\b'], ['numbers', 'indicador|estatistic|numeros em destaque']];
+  function chartLook(t, points) {
+    var asked = first(FORMS, t);
+    if (asked || points.length < 2) return asked || 'bars';
+    var time = points.every(function (p) { return /^(?:19|20)\d\d$|^(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/i.test(p.label); });
+    if (time) return points.length > 4 ? 'line' : 'columns';
+    var whole = points.every(function (p) { return /%$/.test(p.value); }) && Math.abs(points.reduce(function (n, p) { return n + P.measure(p.value).n; }, 0) - 100) < 1.5;
+    return whole ? 'ring' : 'bars';
+  }
+
   function pieces(t) { return PIECES.filter(function (x) { return has(t, x[1]); }).map(function (x) { return x[0]; }); }
   var QUOTED = /["“']([^"”']{2,60})["”']/;
   function name(text) {
@@ -70,8 +106,10 @@
   /* tudo o que o texto conta, sem mudar nada ainda */
   function read(text) {
     var called = name(text), t = plain(called ? text.replace(called, ' ') : text);
+    /* "gráficos modernos" fala do gráfico, não do site inteiro */
+    t = t.replace(/(graficos?|numeros|indicadores|infograficos?) (?:mais )?(?:modern|elegant|bonit|profission|premium|sofistic|colorid)\w*/g, '$1').replace(/(graficos?) (?:de |em )?pizza/g, '$1 circular');
     var style = first(STYLE_WORDS, t), mood = first(MOOD_WORDS, t), dark = has(t, 'fundo (?:preto|escuro)|escuro|dark\\b') || style === 'futurista';
-    return { t: t, name: called, type: first(TRADES, t), shape: first(SHAPES, t), style: style, mood: mood, dark: dark, color: color(t, dark), pieces: pieces(t), items: items(text), contact: contact(text) };
+    return { t: t, name: called, type: first(TRADES, t), shape: first(SHAPES, t), style: style, mood: mood, dark: dark, color: colors(t, dark), points: numbers(text), pieces: pieces(t), items: items(text), contact: contact(text) };
   }
 
   /* ---------- Conversa antes do site existir ---------- */
@@ -90,7 +128,8 @@
     if (g.waiting !== 'name' || x.pieces.length > 1) g.pieces = g.pieces.concat(x.pieces.filter(function (k) { return g.pieces.indexOf(k) < 0; }));
     ['shape', 'mood', 'style'].forEach(function (k) { if (x[k]) g[k] = x[k]; });
     if (x.dark) g.dark = true;
-    if (x.color) g.color = x.color.label;
+    if (x.color) { g.color = x.color.label; g.touch = x.color.touch; }
+    if (x.points.length) { g.points = x.points; g.form = chartLook(x.t, x.points); }
     if (x.items.length) g.items = x.items;
     Object.assign(g.contact, x.contact);
     return x;
@@ -143,9 +182,7 @@
   function dress(p, g, key) {
     P.applyLook(p, key, false);
     if (g.style) { var extra = Object.assign({}, R.STYLES[g.style][2]); Object.assign(p.design, extra); }
-    var c = g.color && COLORS.find(function (x) { return x[0] === g.color; });
-    if (c) P.applyPalette(p, P.asPalette(P.PALETTES.find(function (x) { return x[0] === c[g.dark ? 3 : 2]; })));
-    else if (g.dark && P.luminance(p.design.colors.background) > 0.18) P.applyPalette(p, P.asPalette(P.PALETTES.find(function (x) { return x[0] === 'prata com preto'; })));
+    paint(p, g);
     if (g.used.indexOf(key) < 0) g.used.push(key);
     if (g.used.length > 40) g.used.shift();
   }
@@ -159,7 +196,7 @@
   function label(type) { return R.PARTS[type] || (P.SECTIONS[type] || [type])[0]; }
   function look(g, key) {
     var m = P.MODELS.find(function (x) { return x.key === key; }) || {};
-    return 'modelo ' + m.name + (g.style ? ', visual ' + R.STYLES[g.style][0] : g.mood ? ', visual ' + R.MOODS[g.mood][0].toLowerCase() : '') + (g.color ? ', em ' + g.color : g.dark ? ', com fundo escuro' : '');
+    return 'modelo ' + m.name + (g.style ? ', visual ' + R.STYLES[g.style][0] : g.mood ? ', visual ' + R.MOODS[g.mood][0].toLowerCase() : '') + (g.color || g.touch ? ', em ' + colorName(g) : g.dark ? ', com fundo escuro' : '');
   }
   function team(c, key) {
     var g = state(c), p = c.project;
@@ -168,7 +205,7 @@
   function make(c) {
     var g = state(c), key = modelFor(g, c.look);
     g.waiting = '';
-    var base = g.shape && R.TYPES[g.shape][4] || R.TYPES[g.type][4], parts = base ? base.split(' ') : R.FIRST.slice(), extra = [];
+    var parts = R.startParts(g.shape || g.type), extra = [];
     g.pieces.forEach(function (k) { if (R.PARTS[k]) { if (parts.indexOf(k) < 0) parts.push(k); } else extra.push(k); });
     if (extra.indexOf('store') >= 0) parts = parts.filter(function (k) { return k !== 'catalog'; });
     if (!g.contact.address) parts = parts.filter(function (k) { return k !== 'place'; });
@@ -176,7 +213,7 @@
     var p = R.build({ name: g.name || 'Seu negócio', type: g.type, other: g.other, parts: parts, items: g.items, contact: g.contact }, key);
     /* sem endereço de verdade, nada de endereço de exemplo no site */
     p.contact = P.cleanContact(g.contact);
-    extra.forEach(function (k) { insert(p, k); });
+    extra.forEach(function (k) { var s = insert(p, k); if (k === 'chart' && g.points) { s.points = g.points; s.layout = g.form; } });
     dress(p, g, key);
     p = P.clean(p);
     g.key = key;
@@ -185,7 +222,7 @@
     var tool = has(plain(c.msgs.map(function (m) { return m.mine ? m.text : ''; }).join(' ')), 'sistemas? de|paine(?:l|is)|aplicativo|area de login') ? '\n\nSistemas e painéis com login próprio ainda não são montados aqui: este é o site que apresenta o seu serviço.' : '';
     return { team: sheet, project: p, say: 'O rascunho do seu site está pronto, aqui embaixo.\n\n**Web:** ' + sheet.web + '.\n**Criativa:** ' + sheet.criativa + '.\n**Construtora:** ' + sheet.construtora + '.\n\nOs textos e as fotos são exemplos: troque pelos seus em “Personalizar”, ou peça mudanças por aqui.' + tool, chips: EDITS() };
   }
-  function EDITS() { return chips(['Mudar completamente o visual', 'Deixar mais moderno', 'Trocar para azul', 'Adicionar página de produtos', 'Adicionar depoimentos']); }
+  function EDITS() { return chips(['Mudar completamente o visual', 'Deixar mais moderno', 'Trocar para azul', 'Azul-marinho com detalhes dourados', 'Adicionar gráficos', 'Adicionar página de produtos', 'Adicionar depoimentos']); }
 
   /* ---------- Mudanças no site pronto ---------- */
   var REMOVE = '(?:tir[ae]|remov|apag|exclu|delet|sem\\b|esconde)', ADD = '(?:adicion|coloc|colo[qc]u|inclu|acrescent|cri[ae]|ponh|bot[ae]\\b|quero|faltou|insir)';
@@ -198,23 +235,33 @@
     if (headline && hero) { hero.heading = headline[1]; done.push('mudei o título da abertura'); }
 
     /* visual: recomeçar, estilo, sensação ou cor */
-    var anew = has(t, 'completamente|do zero|outro (?:visual|modelo|layout|design|estilo)|nao gostei|refa[zc]') || /(?:mud|troc|renov)\w* (?:o |de |todo o )?(?:visual|layout|design|modelo|estilo)\b/.test(t);
-    if (x.style || x.mood || anew) {
+    var finish = null, anew = has(t, 'completamente|do zero|outro (?:visual|modelo|layout|design|estilo)|nao gostei|refa[zc]') || /(?:mud|troc|renov)\w* (?:o |de |todo o )?(?:visual|layout|design|modelo|estilo)\b/.test(t);
+    /* "mais elegante", "mais moderno": só o acabamento muda. Se ele já é esse, aí sim vem outro modelo. */
+    if (!anew && x.mood && !x.style && /\bmais\b/.test(t) && !(x.mood === 'marcante' && x.dark)) {
+      finish = R.FINISH[x.mood];
+      if (Object.keys(finish).every(function (k) { return next.design[k] === finish[k]; })) finish = null;
+    }
+    if (finish) {
+      Object.assign(next.design, finish);
+      g.mood = x.mood; g.style = '';
+      done.push('deixei o acabamento mais ' + R.MOODS[x.mood][0].toLowerCase() + ': letras, botões, cartões e espaços');
+    } else if (x.style || x.mood || anew) {
       if (x.style || x.mood) { g.style = x.style; g.mood = x.mood; }
-      else if (anew) { g.style = ''; if (!x.color) g.color = ''; g.dark = false; }
+      else if (anew) { g.style = ''; if (!x.color) { g.color = ''; g.touch = ''; } g.dark = false; }
       redress = true;
     }
     if (x.dark && !x.style) g.dark = true;
     if (has(t, 'fundo (?:claro|branco)|mais claro')) { g.dark = false; if (P.luminance(next.design.colors.background) < 0.18) redress = redress || !x.color; }
-    if (x.color) g.color = x.color.label;
+    if (x.color) { if (x.color.label) g.color = x.color.label; g.touch = x.color.touch; if (x.color.dark) g.dark = true; }
     if (redress) {
       var key = modelFor(g);
       dress(next, g, key); g.key = key;
       done.push('troquei o visual: ' + look(g, key));
     } else if (x.color || (x.dark && has(t, 'fundo|escur'))) {
-      var pal = x.color ? color(t, g.dark).palette : P.PALETTES.find(function (q) { return q[0] === 'prata com preto'; });
-      P.applyPalette(next, P.asPalette(pal));
-      done.push('mudei as cores para ' + (x.color ? x.color.label : 'fundo escuro'));
+      if (x.color && !x.color.label) { var only = { touch: g.touch }; paint(next, only); } /* só os detalhes mudam de cor */
+      else if (x.color) paint(next, g);
+      else P.applyPalette(next, P.asPalette(P.PALETTES.find(function (q) { return q[0] === 'prata com preto'; })));
+      done.push('mudei as cores para ' + (!x.color ? 'fundo escuro' : x.color.label ? colorName(g) : 'detalhes em ' + g.touch));
     }
     if (has(t, 'anima|movimento')) {
       var off = has(t, REMOVE + '|menos'), motions = ['zoom', 'slide', 'rise'];
@@ -233,9 +280,26 @@
       if (target) { P.reorderItems(target, x.items.map(function (n) { return target.items.indexOf(n); })); target.items = x.items.slice(0, P.MAX.items); target.details = x.items.map(function (n, i) { return target.details[i] || ''; }); g.items = x.items; done.push('atualizei a lista de “' + target.heading + '”'); }
     }
 
+    /* gráficos: os números que a pessoa escreveu, ou um exemplo avisado */
+    var graph = next.sections.find(function (s) { return s.type === 'chart'; }), form = first(FORMS, t), said = false;
+    if (x.pieces.indexOf('chart') >= 0 && !new RegExp(REMOVE + '[^.;,]*grafic').test(t)) {
+      var where = /secao (?:de |do |da |dos |das |sobre )?["“]?([a-z]+(?: [a-z]+)?)/.exec(t), near = where && where[1].split(' ')[0];
+      if (graph && x.points.length) { graph.points = x.points; graph.layout = chartLook(t, x.points); done.push('atualizei os números do gráfico'); said = true; }
+      else if (graph && form && graph.layout !== form) { graph.layout = form; done.push('mudei o gráfico para “' + P.LAYOUT_NAMES[form].toLowerCase() + '”'); said = true; }
+      else if (!graph && next.sections.length < P.MAX.sections && (has(t, ADD) || x.points.length)) {
+        var beside = near ? next.sections.findIndex(function (s) { return s.type !== 'hero' && plain(s.heading).indexOf(near) >= 0; }) : -1;
+        insert(next, 'chart');
+        graph = next.sections.find(function (s) { return s.type === 'chart'; });
+        if (beside >= 0) { next.sections.splice(next.sections.indexOf(graph), 1); next.sections.splice(beside + 1, 0, graph); graph.page = next.sections[beside].page; graph.heading = 'Em números'; }
+        graph.points = x.points; graph.layout = chartLook(t, x.points);
+        done.push(x.points.length ? 'coloquei os seus números em um gráfico' : 'incluí a seção de gráficos com um exemplo: escreva os seus números em “Personalizar”, porque o exemplo não vai para o site publicado');
+        said = true;
+      }
+    }
+
     /* seções e páginas, uma parte da frase de cada vez */
     t.split(/[.;,\n]|\se\s(?=(?:tir|remov|apag|exclu|adicion|coloc|inclu|cri|ponh)\w*)/).forEach(function (part) {
-      var kinds = pieces(part), page = /pagina/.test(part);
+      var kinds = pieces(part).filter(function (k) { return k !== 'chart' || !said; }), page = /pagina/.test(part);
       if (has(part, REMOVE)) {
         if (page && next.pages.length) { var n = next.pages.findIndex(function (q, i) { return i && part.indexOf(plain(q)) >= 0; }); if (n > 0) { done.push('tirei a página ' + next.pages[n]); P.removePage(next, n); return; } }
         kinds.forEach(function (k) {

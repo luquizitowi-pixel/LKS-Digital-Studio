@@ -62,6 +62,7 @@ with sync_playwright() as p:
 
     print('\nEstilo antes de criar')
     pg.click('.st-choose')
+    until(pg, "document.querySelectorAll('.st-dialog .sp-thumb .site').length > 1")  # as miniaturas são montadas aos poucos, para não travar
     check('todos os estilos aparecem com miniatura', pg.locator('.st-dialog .sp-look').count() == 26 and pg.locator('.st-dialog .sp-thumb .site').count() > 1)
     pg.click('.st-dialog button:text-is("Bistrô")')
     check('o estilo escolhido fica visível e pode ser tirado', 'Estilo: Bistrô' in pg.inner_text('#bchat-options'))
@@ -148,6 +149,13 @@ with sync_playwright() as p:
     check('link que não é do YouTube é recusado com explicação', 'não é de um vídeo do YouTube' in pg.inner_text('#st-panel-say') and [s['video'] for s in project(pg)['sections'] if s['type'] == 'video'] == [''] and 'Cole o link' in pg.inner_text('.preview-video'))
     fill(pg, 'Link do vídeo no YouTube', 'https://youtu.be/dQw4w9WgXcQ?si=abc'); pg.click('.sp-save button:has-text("Salvar")')
     check('vídeo entra no site', pg.get_attribute('.preview-video .site-play', 'href') == 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    before = project(pg)['sections']; tab(pg, 'secoes'); chip(pg, 'Incluir seção', 'Gráficos e números'); chart = lambda: next(x for x in project(pg)['sections'] if x['type'] == 'chart')
+    pg.click('.sp-save button:has-text("Salvar")'); check('gráfico vazio mostra exemplo avisado e a revisão cobra os números', pg.locator('.site-chart.is-example').count() == 1 and any(x.get('must') and 'número' in x['text'] for x in pg.evaluate('LKS.projeto.review(LKS.estudio.project())')))
+    tab(pg, 'secoes'); edit_section(pg, [x['type'] for x in project(pg)['sections']].index('chart'))
+    fill(pg, 'O que é, ou o período', 'Clientes'); fill(pg, 'Valor, como 35%, 120 ou R$ 1,2 mil', 'muitos'); pg.click('.sp-save button:has-text("Salvar")')
+    check('valor sem número é recusado com explicação', 'Escreva um número' in pg.inner_text('#st-panel-say') and chart()['points'] == [])
+    fill(pg, 'Valor, como 35%, 120 ou R$ 1,2 mil', '320'); pg.click('.sp-save button:has-text("Salvar")')
+    check('número salvo aparece no gráfico e o resto do site continua', chart()['points'][0]['value'] == '320' and '320' in pg.inner_text('.preview-chart') and pg.locator('.site-chart.is-example').count() == 0 and [x for x in project(pg)['sections'] if x['type'] != 'chart'] == before, chart())
     tab(pg, 'secoes'); chip(pg, 'Incluir seção', 'Como chegar'); pg.click('.sp-save button:has-text("Salvar")')
     check('só com a cidade, a revisão pede rua e número', any('rua e número' in x['text'] for x in pg.evaluate('LKS.projeto.review(LKS.estudio.project())')))
     tab(pg, 'contato'); fill(pg, 'Endereço', '')
@@ -201,7 +209,7 @@ with sync_playwright() as p:
     pg.set_input_files('.sp-pick:has-text("Incluir fotos na galeria") input', [{'name': f'{i}.png', 'mimeType': 'image/png', 'buffer': PNG} for i in range(3)])
     pg.wait_for_selector('#st-panel-say:has-text("3 fotos incluídas")')
     gallery = next(s for s in project(pg)['sections'] if s['type'] == 'gallery')
-    check('várias fotos entram na galeria de uma vez', len(gallery['imgs']) == 3 and all(x.startswith('data:image/jpeg') for x in gallery['imgs']))
+    check('várias fotos entram na galeria de uma vez', len(gallery['imgs']) == 3 and all(x.startswith(('data:image/webp', 'data:image/jpeg')) for x in gallery['imgs']))
     pg.click('#st-panel-close')
 
     print('\nVersões e tamanhos de tela')

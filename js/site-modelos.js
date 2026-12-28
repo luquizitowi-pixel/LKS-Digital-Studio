@@ -54,6 +54,10 @@
   /** Nome da foto número n (a contar do zero) do ramo: 0 a 2 são as da capa. As seções usam primeiro as que a capa não mostrou. */
   function photo(name, n) { return name + '-' + (n < 3 ? n + 1 : [4, 5, 2, 3, 1][(n - 3) % HOW_MANY]); }
 
+  /* As duas primeiras fotos de cada ramo têm uma versão maior (nome + "g"), tirada do original. Larguras em pixels das que não são 900 e 1800. */
+  var WIDTHS = { 'alfaiate-1': [600, 1200], 'audio-2': [595, 1191], 'carne-1': [719, 1439], 'cha-2': [600, 1200], 'doces-1': [720, 1440], 'flores-2': [600, 1200], 'luz-1': [600, 1200], 'luz-2': [675, 1350], 'sorvete-2': [600, 1200], 'vinho-2': [600, 1200] };
+  function big(name) { return /-[12]$/.test(name) ? WIDTHS[name] || [900, 1800] : null; }
+
   /** Monta a capa. pictures: função que devolve a foto de cada moldura. */
   function cover(document, model, title, pictures) {
     var kind = COVERS[model.cover], box = document.createElement('div'), i;
@@ -64,5 +68,5 @@
     piece('b', 'cv', title).setAttribute('aria-hidden', 'true');
     return box;
   }
-  return { cover: cover, theme: theme, photo: photo, themes: THEMES.map(function (t) { return t[0]; }).concat('negocio'), COUNT: HOW_MANY };
+  return { cover: cover, theme: theme, photo: photo, big: big, themes: THEMES.map(function (t) { return t[0]; }).concat('negocio'), COUNT: HOW_MANY };
 });
