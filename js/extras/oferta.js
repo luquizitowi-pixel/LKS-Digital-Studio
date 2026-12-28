@@ -87,7 +87,9 @@
   }
   LKS.oferta = draw;
   function all() { document.querySelectorAll('[data-oferta]').forEach(draw); }
-  document.addEventListener('lks:precos', all);
+  /* o servidor quase sempre confirma os mesmos preços: só redesenha se algum mudou, para não cortar a entrada */
+  var shown = JSON.stringify(LKS.precos);
+  document.addEventListener('lks:precos', function () { var now = JSON.stringify(LKS.precos); if (now !== shown) { shown = now; all(); } });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-plano]'), box = b && b.closest('[data-oferta]');
     if (!box) return;

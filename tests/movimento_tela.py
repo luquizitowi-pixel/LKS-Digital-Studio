@@ -56,11 +56,14 @@ with sync_playwright() as pw:
     pg.click('.mv-demo .btn-primary')
     pg.wait_for_selector('#builder-prompt', state='visible')
     check('o botão da demonstração abre o construtor', pg.evaluate('location.hash') == '#builder')
-    for name in ['inicio', 'servicos', 'solucoes', 'estudio', 'conta']:
+    for name in ['inicio', 'servicos', 'solucoes', 'planos', 'estudio', 'conta', 'termos', 'privacidade']:
         pg.evaluate("n => { location.hash = n }", name)
         pg.wait_for_timeout(150); walk(pg)
         until(pg, f"({HIDDEN})('{name}') === 0")
         check(f'{name}: nada fica escondido e nada sobra na lateral', pg.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+    check('rodapé: entra em cena e fica visível', pg.evaluate("[...document.querySelectorAll('.site-footer .mv')].length > 0 && [...document.querySelectorAll('.site-footer .mv')].every(n => getComputedStyle(n).opacity === '1')"))
+    pg.evaluate("location.hash = 'planos'"); pg.click('[data-plano="mensal"]'); pg.wait_for_timeout(700)
+    check('planos: escolher uma opção mostra tudo de novo, sem nada escondido', pg.is_visible('.of-resumo') and pg.evaluate("[...document.querySelectorAll('#view-planos .of-card, #view-planos .of-resumo>*')].every(n => getComputedStyle(n).opacity === '1')"))
     pg.evaluate("location.hash = 'servicos'"); until(pg, "document.querySelector('.view.is-active').id === 'view-servicos'", limit=5)
     check('cada serviço tem a sua cena, e só a que está na tela se move', pg.locator('.service .cn-art').count() == 5 and pg.evaluate("(() => { scrollTo({ top: 0, behavior: 'instant' }); return new Promise(ok => setTimeout(() => { const s = [...document.querySelectorAll('.service .cn-art')]; ok(s[0].classList.contains('cn-on') && !s[4].classList.contains('cn-on') && getComputedStyle(s[4].querySelector('.wait')).animationPlayState === 'paused'); }, 400)); })()"))
     pg.evaluate("location.hash = 'solucoes'"); pg.click('#tab-marca')
@@ -75,6 +78,9 @@ with sync_playwright() as pw:
     pg.focus('#builder-prompt')
     check('criar site: os exemplos param quando a pessoa toca no campo', pg.get_attribute('#builder-prompt', 'placeholder') == 'Conte sobre o site que você quer' and pg.input_value('#builder-prompt') == '')
     check('sem erros na página', not pg.problems)
+    straight = open_page(browser); straight.goto(B + '?direto=1#planos')
+    until(straight, "document.querySelectorAll('#view-planos .of-card.mv-done').length > 0", limit=5)
+    check('planos: quem chega direto pelo endereço também vê a entrada', straight.locator('#view-planos .of-card.mv').count() == 2)
 
     LIVE = "q => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().duration > 1000 && a.effect.target.matches(q)).length"
     calm = open_page(browser, reduced_motion='reduce')

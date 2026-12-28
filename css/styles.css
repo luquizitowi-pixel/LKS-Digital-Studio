@@ -468,3 +468,18 @@ body .site-footer{padding-bottom:90px}
 .acc-auth [hidden] {
   display: none !important;
 }
+
+/* Página não encontrada e recuperar projetos: a argola da LKS flutua ao fundo */
+.nf-ring{position:fixed;z-index:0;right:max(-40px,-4vw);bottom:6vh;width:min(84vw,560px);opacity:.6;pointer-events:none}
+.not-found{position:relative;z-index:1}
+@media (min-width:821px){.nf-ring{bottom:auto;top:12vh;right:4vw;opacity:.9}}
+.nf-ring img{width:100%;height:auto;mix-blend-mode:screen}
+@media (prefers-reduced-motion:no-preference){
+.nf-ring{animation:nf-in 1.2s cubic-bezier(.2,.7,.2,1) backwards}
+.nf-ring img{animation:nf-float 9s ease-in-out infinite alternate}
+.not-found>*{animation:nf-up .7s cubic-bezier(.2,.7,.2,1) backwards}
+.not-found>:nth-child(2){animation-delay:.1s}.not-found>:nth-child(n+3){animation-delay:.2s}
+}
+@keyframes nf-in{from{opacity:0;transform:translateX(60px) rotate(12deg)}}
+@keyframes nf-float{to{transform:translateY(18px) rotate(-5deg)}}
+@keyframes nf-up{from{opacity:0;transform:translateY(20px)}}

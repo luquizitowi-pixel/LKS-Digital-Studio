@@ -54,7 +54,7 @@
 
   /* Luz que acompanha o dedo ou o mouse nos cartões. */
   document.addEventListener('pointermove', function (e) {
-    var card = e.target.closest && e.target.closest('.cn-card,.assistant-card,.acc-stat,.acc-id');
+    var card = e.target.closest && e.target.closest('.cn-card,.assistant-card,.acc-stat,.acc-id,.of-card,.of-site');
     if (!card || still()) return;
     var b = card.getBoundingClientRect();
     card.style.setProperty('--x', e.clientX - b.left + 'px');
