@@ -13,7 +13,7 @@ Migrações em `supabase/migrations/`, de 002 a 018. Elas só acrescentam, e pod
 | 014, titular do domínio | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
 | 016, pedido de revisão de site suspenso | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
 | 017, sair da conta encerra também o acesso direto ao banco | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
-| 018, e-mail ao dono quando um site no ar deixa de abrir | **Não.** Espera autorização | **Não.** Espera autorização |
+| 018, e-mail ao dono quando um site no ar deixa de abrir | **Não.** Espera autorização | Sim, em 28/12/2026, com autorização |
 
 **Sobre as datas.** Os bancos e o GitHub registram o horário universal (UTC), 3 horas à frente de Brasília. A 013 e a 014 entraram no banco de teste às 00:54 de 28/12 em UTC, que é 21:54 de **27/12** em Brasília. Não há relógio errado nem migração de origem desconhecida.
 

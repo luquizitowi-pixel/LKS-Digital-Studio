@@ -6,6 +6,8 @@ Preços consultados em dezembro de 2026, por busca nas páginas oficiais. **Conf
 
 Tudo o que a LKS usa cabe em plano grátis. Nenhum pede cartão.
 
+Análise completa e pedido enviado à Cloudflare: [CLOUDFLARE-AUTORIZACAO.md](CLOUDFLARE-AUTORIZACAO.md).
+
 **Uso comercial, conferido nas páginas oficiais em 28/12/2026:**
 
 - **Vercel Hobby: não serve.** "You shall only use the Services under a Hobby plan for your personal or non-commercial use" ([termos](https://vercel.com/legal/terms), seção 4). O Pro custa US$ 20 por mês.
