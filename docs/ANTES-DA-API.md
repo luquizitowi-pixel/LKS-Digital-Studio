@@ -27,7 +27,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 | Loja virtual | Sim | Sim, compra completa sem dinheiro | Não. O banco real já está pronto (012 aplicada); falta publicar |
 | Domínio próprio, registrado no nome do cliente | Sim | Sim, Cloudflare simulada | Não |
 | E-mails | Sim | Sim, Resend simulada | Não |
-| Cópia de segurança | Preparada | Sim, com restauração | Migração 009 aplicada. A cópia não está ligada |
+| Suspensão e pedido de revisão | Sim | Sim | No endereço de teste, em 28/12/2026: site publicado, suspenso, fora do ar, corrigido, revisão pedida e versão corrigida no ar. A suspensão e a aceitação foram feitas pelo banco de teste, não pelo painel; a data paga foi posta à mão, sem pagamento |
+| Cópia de segurança (banco, fotos e código) | Preparada | Sim, com restauração | Migração 009 aplicada. A cópia não está ligada |
 | Testes sem API | Sim | Ver "Testes" | Não se aplica |
 
 ## Comprovado no Supabase real
@@ -41,8 +42,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 
 | Motor | Suítes | Testes |
 |---|---|---|
-| Atual (Node) | 41 de 41 em 28/12/2026 | 1.291 passaram, 0 falharam |
-| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026 | 1.290 passaram, 0 falharam |
+| Atual (Node) | 41 de 41 em 28/12/2026 | 1.321 passaram, 0 falharam |
+| Motor da Cloudflare, neste computador | 41 de 41 em 28/12/2026 | 1.320 passaram, 0 falharam (um teste só existe no motor Node) |
 
 O site principal pode ficar no ar como [vitrine](plataforma/VITRINE.md), sem a IA: modelos, e "Criar meu site" no modo guiado, por regras.
 

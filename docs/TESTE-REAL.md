@@ -27,7 +27,7 @@ Logo depois da publicação houve erros 522 por cerca de um minuto, enquanto a C
 
 ## Falta
 
-1. Chaves que só o proprietário coloca no `lks-app-teste`: `SUPABASE_SERVICE_ROLE_KEY` (do projeto **lks-teste**) e `LKS_OWNER_EMAIL`.
+1. Chaves que só o proprietário coloca no `lks-app-teste`: `SUPABASE_SERVICE_ROLE_KEY` (do projeto **lks-teste**) e `LKS_OWNER_EMAIL`. As duas já estão cadastradas (conferido em 28/12/2026, sem abrir os valores).
 2. No Supabase `lks-teste`, os endereços de retorno do login.
 3. Mercado Pago com credenciais de teste.
 4. Então: cadastro real, projeto, publicação em `site-teste-1`, loja, pagamento de teste e medição do processador ao publicar.
