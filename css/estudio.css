@@ -182,7 +182,7 @@
 .sp-look button:hover::before{border-color:#8a919b}
 .sp-look button[aria-pressed="true"]::before{border-color:#fff}
 .sp-look button:focus-visible{outline:none}.sp-look button:focus-visible::before{outline:2px solid #fff;outline-offset:2px}
-.sp-thumb{position:relative;overflow:hidden;height:132px;border-radius:12px;background:#1b1e22;pointer-events:none}
+.sp-thumb{position:relative;overflow:hidden;contain:strict;height:132px;border-radius:12px;background:#1b1e22;pointer-events:none}
 .sp-thumb>div{position:absolute;left:0;top:0;width:760px;transform-origin:0 0;border-radius:0;min-height:700px}
 .sp-thumb .site-hero{min-height:0}
 .sp-thumb :is(.hero-full,.hero-poster) .site-hero{min-height:470px}
@@ -307,8 +307,13 @@
 @media (max-width:560px){.ct-acts .btn{flex:1 1 100%}}
 @media (prefers-reduced-motion:no-preference){
   html:not(.reduce-motion) .ct-card .sp-thumb{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+}
+/* no toque, o dedo que só desliza não levanta o cartão */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
   html:not(.reduce-motion) .ct-card:hover .sp-thumb{transform:translateY(-4px);box-shadow:0 18px 34px rgba(0,0,0,.5)}
 }
+/* no catálogo inteiro, o aparelho só trabalha nas miniaturas perto da tela */
+.st-dialog .ct-card .sp-thumb{content-visibility:auto}
 
 /* Equipe do projeto, ida ao fim da conversa, botão de interromper e câmera */
 .st-team{width:calc(100% - 24px);max-width:780px;margin:0 auto 6px;border:1px solid var(--line-2);border-radius:16px;padding:0 16px;background:var(--k0b0c0e)}

@@ -247,6 +247,7 @@
       site.samples += 1;
       /* fora da tela (arquivo pronto) o endereço da foto só vale depois: não trocar por desenho */
       if (!(opts && opts.detached)) img.onerror = function () { img.replaceWith(art(design.motif, seeded(design.seed + n))); };
+      if (thumb) img.decoding = 'async'; /* miniatura: a foto não segura a tela */
       img.src = opts && opts.photo ? opts.photo(name) : 'assets/modelos/' + name + '.webp';
       return img;
     }

@@ -37,16 +37,15 @@
   });
 
   /* ---------- Argola: segue o mouse e sobe mais devagar que a página ---------- */
-  var ring = document.querySelector('.ring3d'), queued = false, px = 0, py = 0;
+  var ring = document.querySelector('.ring3d'), queued = false, px = 0, py = 0, top = 0, drawn = '';
   function turn() {
     queued = false;
-    if (calm()) { ring.style.transform = ''; return; }
-    var y = Math.min(scrollY, 900);
-    ring.style.transform = 'translate3d(0,' + (y * 0.22).toFixed(1) + 'px,0) rotate(' + (y * 0.018 + px * 3).toFixed(2) + 'deg) translate(' + (px * 16).toFixed(1) + 'px,' + (py * 12).toFixed(1) + 'px)';
+    var y = Math.min(top, 900), now = calm() ? '' : 'translate3d(0,' + (y * 0.22).toFixed(1) + 'px,0) rotate(' + (y * 0.018 + px * 3).toFixed(2) + 'deg) translate(' + (px * 16).toFixed(1) + 'px,' + (py * 12).toFixed(1) + 'px)';
+    if (now !== drawn) ring.style.transform = drawn = now; /* abaixo da abertura a argola não muda mais */
   }
   function ask() { if (!queued && document.body.classList.contains('view-inicio')) { queued = true; requestAnimationFrame(turn); } }
   if (ring) {
-    addEventListener('scroll', ask, { passive: true });
+    window.LKS.aoRolar(function (y) { top = y; if (document.body.classList.contains('view-inicio')) turn(); });
     new MutationObserver(ask).observe(root, { attributes: true, attributeFilter: ['class'] }); /* ligar "reduzir movimento" endireita a argola na hora */
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) addEventListener('pointermove', function (e) { px = e.clientX / innerWidth - 0.5; py = e.clientY / innerHeight - 0.5; ask(); }, { passive: true });
   }
@@ -126,6 +125,7 @@
     function tick() {
       timer = null;
       if (!running()) return;
+      if (stage.classList.contains('cn-rest')) { timer = setTimeout(tick, 200); return; } /* a página está rolando: a digitação espera */
       var wait;
       if ((step < 0 || step === READY) && letters < text().length) { letters++; wait = letters === text().length ? 500 : 32; }
       else if (step < LAST) { step++; if (step === READY) letters = 0; wait = STEPS[step][1]; }

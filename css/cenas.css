@@ -111,7 +111,7 @@ html:not(.reduce-motion)[data-way="next"] .view.is-active:not(#view-builder,#vie
 html:not(.reduce-motion)[data-way="back"] .view.is-active:not(#view-builder,#view-inicio)>.page{animation:cn-back .55s cubic-bezier(.2,.75,.2,1)}
 }
 /* parado fora da tela */
-html:not(.reduce-motion) :is(.cn-art:not(.cn-on),.cn-rest) *{animation-play-state:paused!important}
+html:not(.reduce-motion) :is(:is(.cn-art,.ring3d,.facts):not(.cn-on),.cn-rest) :is(*,::before,::after){animation-play-state:paused!important}
 html:not(.reduce-motion) .cn-site .roll{animation:cn-roll 8s cubic-bezier(.5,0,.2,1) infinite}
 html:not(.reduce-motion) .cn-site .cursor{animation:cn-cursor 8s cubic-bezier(.4,0,.2,1) infinite}
 html:not(.reduce-motion) .cn-page .flow{animation:cn-dash 1.6s linear infinite}

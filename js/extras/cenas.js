@@ -42,14 +42,14 @@
   /* Animações contínuas só rodam enquanto estão na tela: poupam a bateria. */
   if ('IntersectionObserver' in window) {
     var watch = new IntersectionObserver(function (list) { list.forEach(function (x) { x.target.classList.toggle('cn-on', x.isIntersecting); }); }, { threshold: 0.25 });
-    all('.cn-art,.sp-art,.st-hello,.acc-id').forEach(function (n) { watch.observe(n); });
+    all('.cn-art,.sp-art,.st-hello,.acc-id,.ring3d,.facts').forEach(function (n) { watch.observe(n); });
   }
   /* Enquanto a pessoa rola a página, os desenhos esperam: a rolagem tem prioridade. */
   var resting = null, wakeUp = null;
   function resume() { resting.forEach(function (n) { n.classList.remove('cn-rest'); }); resting = null; }
   addEventListener('scroll', function () {
     if (!resting) { resting = all('.view.is-active :is(.cn-on,.mv-stage)'); resting.forEach(function (n) { n.classList.add('cn-rest'); }); }
-    clearTimeout(wakeUp); wakeUp = setTimeout(resume, 160);
+    clearTimeout(wakeUp); wakeUp = setTimeout(resume, 300);
   }, { passive: true });
 
   /* Luz que acompanha o dedo ou o mouse nos cartões. */

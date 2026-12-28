@@ -8,6 +8,14 @@
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 
+  /* ---------- Rolagem: uma leitura da posição por quadro, a mesma para todos ----------
+     Cada parte lia e escrevia por conta própria, e o navegador refazia as contas da tela várias vezes por quadro.
+     Quem precisa medir a tela mede antes de escrever nela. */
+  var rolling = [], asked = false;
+  function rolled() { asked = false; var y = window.scrollY; rolling.forEach(function (f) { f(y); }); }
+  LKS.aoRolar = function (f) { rolling.push(f); f(window.scrollY); };
+  window.addEventListener('scroll', function () { if (!asked) { asked = true; requestAnimationFrame(rolled); } }, { passive: true });
+
   /* ---------- Ideias prontas: abrem "Criar meu site" com o pedido começado ---------- */
   document.addEventListener('click', function (e) {
     var link = e.target.closest && e.target.closest('a[data-ideia]');

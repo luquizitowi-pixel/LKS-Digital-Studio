@@ -76,22 +76,43 @@
   function fileName(title) {
     return title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'meu-site';
   }
-  /* Miniatura real de um site. build devolve o projeto; só é desenhada quando aparece na tela. */
+  /* Miniatura real de um site. build devolve o projeto. Cada uma é montada pouco antes de aparecer, uma por vez e nas folgas do aparelho:
+     montar várias no instante em que surgiam é o que prendia o dedo ao deslizar os modelos. */
+  var idle = window.requestIdleCallback ? function (f) { requestIdleCallback(f, { timeout: 300 }); } : function (f) { setTimeout(f, 16); };
+  var waiting = [], busy = false;
+  function work() {
+    var job = waiting.shift();
+    if (job && job.frame.isConnected && !job.done) job.paint();
+    busy = waiting.length > 0;
+    if (busy) idle(work);
+  }
+  function soon(job, now) { waiting[now ? 'unshift' : 'push'](job); if (!busy) { busy = true; idle(work); } }
+  /* em uma lista que rola por dentro o aviso chega só quando o cartão já está na tela: por isso cada um chama os quatro seguintes */
+  var near = 'IntersectionObserver' in window && new IntersectionObserver(function (list) {
+    list.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      near.unobserve(e.target);
+      soon(e.target.lksJob, e.boundingClientRect.top < innerHeight && e.boundingClientRect.bottom > 0 && e.boundingClientRect.left < innerWidth);
+      for (var li = e.target.closest('li'), n = 0; li && n < 4; n++) {
+        li = li.nextElementSibling;
+        var one = li && li.querySelector('.sp-thumb');
+        if (one && one.lksJob) soon(one.lksJob);
+      }
+    });
+  }, { rootMargin: '700px', scrollMargin: '700px' });
   function thumb(build) {
-    var frame = el('div', 'sp-thumb'), page = el('div'), done = false;
+    var frame = el('div', 'sp-thumb'), page = el('div');
     frame.inert = true;
     frame.setAttribute('aria-hidden', 'true');
     frame.append(page);
-    function paint() {
-      if (done || !frame.clientWidth) return;
-      done = true;
+    frame.lksJob = { frame: frame, done: false, paint: function () {
+      var width = frame.clientWidth; /* medida antes de montar, para não refazer as contas da página */
+      if (!width) { if (near) near.observe(frame); return; }
+      frame.lksJob.done = true;
+      page.style.transform = 'scale(' + width / 760 + ')';
       window.LKS.site.render(page, build(), { thumb: true, calm: true });
-      page.style.transform = 'scale(' + frame.clientWidth / 760 + ')';
-    }
-    if (!('IntersectionObserver' in window)) { requestAnimationFrame(paint); return frame; }
-    new IntersectionObserver(function (list, observer) {
-      if (list.some(function (e) { return e.isIntersecting; })) { observer.disconnect(); paint(); }
-    }, { rootMargin: '200px' }).observe(frame);
+    } };
+    if (near) near.observe(frame); else soon(frame.lksJob);
     return frame;
   }
   window.LKS.tela = { script: script, el: el, icon: icon, button: button, iconButton: iconButton, ask: ask, toast: toast, download: download, fileName: fileName, thumb: thumb };
