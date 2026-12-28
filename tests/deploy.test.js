@@ -38,11 +38,12 @@ const functions = Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'vercel
 for (const f of [...functions, 'api/auth.js', 'api/_lib/security.js', 'api/_lib/assistants.js']) assert(has.has(f), f);
 console.log('  ok   as funções de /api continuam no deploy');
 
-/* Um endereço oficial só: canonical, mapa do site, robots e desvio permanente apontam para o mesmo lugar */
+/* "/(.*)" e não "/:path*": na Vercel, o segundo deixa a página inicial de fora.
+   Um endereço oficial só: canonical, mapa do site, robots e desvio permanente apontam para o mesmo lugar */
 const OFFICIAL = `https://www.${JSON.parse(fs.readFileSync(path.join(root, 'nuvem/ligar.json'), 'utf8')).dominio}`, read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 assert.deepEqual([...read('index.html').matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]), [`${OFFICIAL}/`]);
 assert.match(read('index.html'), new RegExp(`property="og:url" content="${OFFICIAL}/"`));
 assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]+)</g)].map((m) => m[1]), [`${OFFICIAL}/`]);
 assert.match(read('robots.txt'), new RegExp(`^Sitemap: ${OFFICIAL}/sitemap\\.xml$`, 'm'));
-assert.deepEqual(JSON.parse(read('vercel.json')).redirects, [{ source: '/:path*', has: [{ type: 'host', value: OFFICIAL.replace('https://www.', '') }], destination: `${OFFICIAL}/:path*`, permanent: true }]);
+assert.deepEqual(JSON.parse(read('vercel.json')).redirects, [{ source: '/(.*)', has: [{ type: 'host', value: OFFICIAL.replace('https://www.', '') }], destination: `${OFFICIAL}/$1`, permanent: true }]);
 console.log('  ok   um endereço oficial só: canonical, mapa do site, robots e desvio');

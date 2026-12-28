@@ -7,14 +7,14 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "lksdigital.com.br"
         }
       ],
-      "destination": "https://www.lksdigital.com.br/:path*",
+      "destination": "https://www.lksdigital.com.br/$1",
       "permanent": true
     }
   ],
