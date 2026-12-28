@@ -12,9 +12,17 @@
   /* a altura da página é lida quando muda, não a cada quadro da rolagem */
   var max = 0;
   function measure() { max = document.documentElement.scrollHeight - innerHeight; update(); }
+  /* some enquanto passa por cima dos valores dos planos; volta logo depois */
+  function onPrices() {
+    var style = getComputedStyle(btn), size = 48, right = innerWidth - parseFloat(style.right), bottom = innerHeight - parseFloat(style.bottom);
+    return [].some.call(document.querySelectorAll('.of-card, .of-resumo, .of-table'), function (el) {
+      var r = el.getBoundingClientRect();
+      return r.width && r.right > right - size && r.left < right && r.bottom > bottom - size && r.top < bottom;
+    });
+  }
   function update() {
     bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
-    btn.hidden = scrollY < 400;
+    btn.hidden = scrollY < 400 || onPrices();
   }
   btn.addEventListener('click', function () {
     var calm = document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;

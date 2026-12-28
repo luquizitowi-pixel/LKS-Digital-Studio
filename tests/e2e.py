@@ -131,6 +131,13 @@ with sync_playwright() as p:
         check(f'{w}px: o econômico não traz cobrança de domínio', 'Total R$ 74,80' in full and '149,90' not in full and '224,70' not in full, full)
         wait_js(pg, "document.querySelector('.of-open').textContent.includes('nada é cobrado')")
         check(f'{w}px: sem rolagem lateral, valores inteiros e botões fáceis de tocar', pg.evaluate("document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#view-planos .price,#view-planos .of-price b')].every(n => n.getClientRects().length === 1) && [...document.querySelectorAll('#view-planos .of .btn')].every(n => n.getBoundingClientRect().height >= 44)"))
+        seen = pg.evaluate("""async () => { const b = document.querySelector('.lks-top'), frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), hit = []; let shown = 0;
+            for (let y = 0; y <= document.documentElement.scrollHeight; y += 40) { scrollTo({ top: y, behavior: 'instant' }); await frame(); if (b.hidden) continue; shown++; const t = b.getBoundingClientRect();
+              for (const p of document.querySelectorAll('#view-planos .price, #view-planos .of-price b, #view-planos .of-table td, #view-planos .of-rows dd')) { const r = p.getBoundingClientRect(); if (r.width && r.right > t.left && r.left < t.right && r.bottom > t.top && r.top < t.bottom) hit.push(y + ' ' + p.textContent); } }
+            return { shown, hit }; }""")
+        check(f'{w}px: a seta de voltar ao topo aparece, mas nunca em cima de um valor', seen['shown'] > 0 and not seen['hit'], str(seen))
+        pg.evaluate("scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })"); wait_js(pg, "!document.querySelector('.lks-top').hidden"); pg.click('.lks-top'); wait_js(pg, "scrollY === 0")
+        check(f'{w}px: a seta leva ao topo', True)
         ctx.close()
 
     print('\nPedidos levam a Criar meu site')
