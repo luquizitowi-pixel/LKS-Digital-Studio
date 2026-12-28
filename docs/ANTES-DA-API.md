@@ -17,7 +17,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 | Edição e salvamento | Sim | Sim | Não |
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
 | Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
-| Preços novos (R$ 59,90, R$ 14,90 por mês e R$ 149,90 por ano), com hospedagem e domínio separados | Sim | Sim | Não. A migração 013 ainda não foi aplicada em nenhum Supabase |
+| Preços novos (R$ 59,90, R$ 14,90 por mês e R$ 149,90 por ano), com hospedagem e domínio separados | Sim | Sim | Em parte: em 28/12/2026 as migrações 013 e 014 foram aplicadas no Supabase de teste e os preços aparecem em `teste.lksdigital.com.br`. O principal ainda mostra os antigos. Nenhuma cobrança foi feita |
 | Avisos de vencimento, suspensão após 7 dias e reativação sozinha | Sim | Sim, com Mercado Pago e Resend simulados | Não |
 | Preços pelo painel | Sim | Sim | Banco pronto no Supabase real. A tela ainda não está no ar |
 | Confirmação segura do pagamento | Sim | Sim, avisos falsos, repetidos e recusados | Não |
@@ -25,7 +25,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 | Hospedagem | Preparada | Sim, no motor da Cloudflare | Não |
 | Limites da IA e segurança | Sim | Sim | Migrações 007 e 008 aplicadas no Supabase real |
 | Loja virtual | Sim | Sim, compra completa sem dinheiro | Não. O banco real já está pronto (012 aplicada); falta publicar |
-| Domínio próprio | Sim | Sim, Cloudflare simulada | Não |
+| Domínio próprio, registrado no nome do cliente | Sim | Sim, Cloudflare simulada | Não |
 | E-mails | Sim | Sim, Resend simulada | Não |
 | Cópia de segurança | Preparada | Sim, com restauração | Migração 009 aplicada. A cópia não está ligada |
 | Testes sem API | Sim | Ver "Testes" | Não se aplica |
@@ -53,7 +53,7 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
-| Aplicar a migração 013 no banco de teste e publicar a versão nova no endereço de teste | Grátis | | Eu, com autorização |
+| Aplicar as migrações 013 e 014 no banco real e atualizar o site principal, que ainda mostra os preços antigos | Grátis | | Eu, com autorização |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |
 | Chave do Pexels, para fotos | Grátis | | Você cria |
 | Conta na Resend, para os e-mails de confirmação | Grátis até 100 por dia. Precisa do domínio | | Juntos |
