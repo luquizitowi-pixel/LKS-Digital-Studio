@@ -58,3 +58,6 @@
 .ad-checks .pl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
 .ad-checks .btn{margin-top:12px}
 .ad-roles{margin:0 0 18px;padding-left:18px;color:var(--ink-2);line-height:1.6}
+.ad-quote{white-space:pre-wrap;overflow-wrap:anywhere}
+.ad-read{margin:0 0 18px;padding-left:18px;color:var(--ink-2);line-height:1.6;overflow-wrap:anywhere}
+.ad-read img{display:block;max-width:min(320px,100%);height:auto;margin:6px 0}

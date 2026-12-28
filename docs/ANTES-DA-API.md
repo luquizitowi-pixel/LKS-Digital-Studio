@@ -53,7 +53,7 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
-| Aplicar as migrações 013 e 014 no banco real, antes de ligar contas e vendas | Grátis | | Eu, com autorização |
+| Aplicar as migrações 013, 014, 016 e 017 no banco real, antes de ligar contas e vendas | Grátis | | Eu, com autorização |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |
 | Chave do Pexels, para fotos | Grátis | | Você cria |
 | Conta na Resend, para os e-mails de confirmação | Grátis até 100 por dia. Precisa do domínio | | Juntos |

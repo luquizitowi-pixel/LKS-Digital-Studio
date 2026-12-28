@@ -345,10 +345,21 @@
       closeSide();
     },
     /* Abre projetos e conversas de um arquivo */
+    /* Importar só acrescenta: nunca troca o que já existe, e o que já está igual neste aparelho não entra de novo. */
     open: function (list) {
-      list.forEach(function (c) { save(Object.assign(blank(), c, { id: blank().id })); });
-      show(chats[0]);
+      /* cópia de um projeto só: basta o site ser igual. Conversa de backup: site e mensagens iguais. */
+      var mark = function (c, whole) { return JSON.stringify([c.project ? P.clean(c.project) : null, whole && c.msgs.map(function (m) { return [m.mine === true, m.text]; })]); };
+      var last = null, added = 0;
+      list.forEach(function (c) {
+        var twin = chats.find(function (x) { return mark(x, !c.opened) === mark(c, !c.opened); });
+        if (twin) { last = last || twin; return; }
+        var made = Object.assign(blank(), c, { id: blank().id });
+        delete made.opened;
+        save(made); last = made; added += 1;
+      });
+      show(last);
       closeSide();
+      return added;
     },
     /* Chega de Serviços, Soluções e orçamento com o pedido começado: conversa nova, pronta para enviar */
     start: function (text) {
@@ -854,8 +865,8 @@
   function openText(text) {
     var found = LKS.arquivo.read(text);
     drawFacts();
-    LKS.estudio.open(found);
-    T.toast(found.length === 1 ? 'Projeto aberto.' : found.length + ' conversas recuperadas.');
+    var added = LKS.estudio.open(found), again = found.length - added;
+    T.toast(!added ? (found.length === 1 ? 'Este projeto já estava neste aparelho.' : 'Tudo o que está no arquivo já estava neste aparelho.') : found.length === 1 ? 'Projeto aberto.' : added + (added === 1 ? ' conversa recuperada.' : ' conversas recuperadas.') + (again ? ' ' + again + ' já estava' + (again === 1 ? '' : 'm') + ' aqui.' : ''));
   }
   $('st-open').addEventListener('change', async function (e) {
     var file = e.target.files[0];

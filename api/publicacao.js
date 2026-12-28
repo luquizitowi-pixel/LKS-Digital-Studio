@@ -9,6 +9,8 @@ const Shop = require('./_lib/loja');
 
 const MESSAGES = {
   ...Shop.MESSAGES,
+  review_not_needed: [409, 'Este site não está esperando revisão. Atualize a tela.'], review_open: [409, 'O seu pedido já foi enviado e está esperando a conferência.'],
+  review_message: [400, 'Conte em poucas palavras o que você corrigiu.'], review_limit: [429, 'Você já fez 3 pedidos em 24 horas. Confira a última resposta e tente amanhã.'],
   suspended: [409, 'Este site está suspenso. Para entender o que isso significa, pergunte à IA da LKS em Criar meu site.'],
   payment_required: [402, 'O plano deste site ainda não está pago ou venceu.'],
   files_need_plan: [402, 'Os arquivos do site são liberados junto com o plano. Publique e baixe quando quiser.'],
@@ -46,9 +48,11 @@ async function situation(id, user) {
   const { lks_sites: site, ...project } = rows[0];
   const paid = Boolean(site.paid_until && Date.parse(site.paid_until) > Date.now());
   const live = site.live_version !== null, last = deployments[0];
+  const review = site.status === 'suspenso' && site.suspended_reason !== 'pagamento' ? (await D.select(`lks_reviews?project_id=eq.${id}&select=message,status,answer,created_at,closed_at&order=id.desc&limit=1`, user))[0] || null : null;
   return {
     project, site: { ...site, live, paid, domain_paid: Boolean(site.domain_until && Date.parse(site.domain_until) > Date.now()), url: site.slug ? M.publicUrl(M.slugHost(site.slug)) : null,
       retrying: site.status === 'falha' && paid && Boolean(last) && !M.isFinal(last.error_code) }, /* a fila tenta de novo sozinha */
+    review,
     changed: live && project.current_version !== site.live_version,
     deployments, versions,
     /* proof: só quando outra conta pediu o mesmo domínio antes. No caso comum o cliente só troca os dois servidores. */
@@ -132,6 +136,12 @@ module.exports = D.route({
     remover_dominio: async ({ id, dominio }, user) => {
       await D.rpc('lks_remove_domain', { p_domain: D.needId(dominio), p_project: D.needId(id), p_actor: user.id, p_kind: 'cliente', p_reason: 'pedido do cliente' });
       await M.cleanup();
+      return situation(id, user);
+    },
+    /* Só avisa a equipe: o site continua suspenso até alguém conferir. */
+    pedir_revisao: async ({ id, mensagem }, user) => {
+      await D.limit(`revisao:${user.id}`, 10, 3600);
+      await D.rpc('lks_review_ask', { p_owner: user.id, p_project: D.needId(id), p_message: String(mensagem || '').trim().slice(0, 500) });
       return situation(id, user);
     },
     despublicar: async ({ id }, user) => {

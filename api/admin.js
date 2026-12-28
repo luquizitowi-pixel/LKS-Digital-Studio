@@ -11,12 +11,17 @@ const Plans = require('./_lib/planos');
 
 /* O que cada função pode. O proprietário pode tudo; a tela só mostra o que a pessoa pode, mas quem decide é esta lista. */
 const SUPPORT = ['eu', 'codigo_novo', 'codigo', 'acessos', 'acesso_encerrar', 'projetos', 'clientes', 'projeto', 'publicacoes', 'dominios', 'tentar_de_novo', 'conferir_pagamento'];
-const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar', 'ia', 'ia_liberar', 'assinaturas', 'devolucoes', 'parar_renovacao'];
+const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar', 'revisoes', 'revisao', 'revisao_foto', 'revisao_aceitar', 'revisao_recusar', 'ia', 'ia_liberar', 'assinaturas', 'devolucoes', 'parar_renovacao'];
 const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar', 'equipe_celular', 'ia_mudar', 'precos', 'precos_mudar', 'devolver', 'devolucao_recusar', 'titular'];
 const CAN = { proprietario: OWNER, equipe: TEAM, suporte: SUPPORT };
 
 const AI_RULES = ['enabled', 'month_usd', 'day_usd', 'visitor_percent', 'user_month_usd', 'project_month_usd', 'visitor_day_usd'];
 const text = (v, max) => String(v || '').trim().slice(0, max);
+const review = async (pedido) => {
+  const row = /^\d{1,15}$/.test(String(pedido || '')) ? (await D.select(`lks_reviews?id=eq.${pedido}&select=id,project_id,suspended_reason,message,status,created_at,lks_projects(title,current_version,lks_sites(storage_key,live_version))`))[0] : null;
+  if (!row) throw new D.AppError('not_found');
+  return row;
+};
 const page = (v) => (/^\d{1,4}$/.test(v) ? Number(v) * 25 : 0);
 const PER = 25;
 const ORDER = 'id,subscription_id,project_id,project_title,kind,amount_cents,status,payment_id,payment_method,refunded_cents,period_to,paid_at,created_at';
@@ -70,6 +75,22 @@ module.exports = D.route({
     precos: async () => Plans.load(true),
     assinaturas: async ({ situacao, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_subscriptions', { p_filter: text(situacao, 20), p_offset: page(pagina) })) }),
     devolucoes: async ({ situacao, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_requests', { p_filter: text(situacao, 20), p_offset: page(pagina) })) }),
+    revisoes: async ({ situacao, pagina }) => ({ por_pagina: PER, ...(await D.rpc('lks_admin_reviews', { p_filter: text(situacao, 20), p_offset: page(pagina) })) }),
+    /* O que a pessoa corrigiu, para conferir sem o site voltar ao ar: textos, links e fotos da versão atual. Cada leitura fica na auditoria. */
+    revisao: async ({ pedido }, user) => {
+      const r = await review(pedido), number = r.lks_projects.current_version;
+      const [version, products] = await Promise.all([D.select(`lks_project_versions?project_id=eq.${r.project_id}&version_number=eq.${number}&select=project_data`), D.select(`lks_products?project_id=eq.${r.project_id}&active=eq.true&select=name,description,price_cents,photo&order=position&limit=300`)]);
+      let seen = { textos: [], links: [], fotos: [] }, problem = null;
+      try { seen = await require('./_lib/revisao').read(version[0] && version[0].project_data); } catch (e) { if (!M.isFinal(e.code)) throw e; problem = e.code; }
+      await D.rpc('lks_log', { p_actor: user.id, p_kind: 'equipe', p_project: r.project_id, p_action: 'revisao_vista', p_result: 'ok', p_detail: { revisao: r.id, versao: number } });
+      return { id: r.id, project_id: r.project_id, titulo: r.lks_projects.title, motivo: r.suspended_reason, mensagem: r.message, status: r.status, criado_em: r.created_at, versao: number, versao_antiga: r.lks_projects.lks_sites.live_version, problema: problem, ...seen,
+        fotos: [...new Set([...seen.fotos, ...products.map((p) => p.photo).filter(Boolean)])], produtos: products.map(({ photo, ...p }) => p) };
+    },
+    revisao_foto: async ({ pedido, nome }) => {
+      const r = await review(pedido), found = /^[0-9a-f]{64}\.(jpg|png|webp)$/.test(nome || '') ? (await D.select(`lks_assets?project_id=eq.${r.project_id}&name=eq.${nome}&select=mime`))[0] : null;
+      if (!found) throw new D.AppError('not_found');
+      return { foto: `data:${found.mime};base64,${(await require('./_lib/hospedagem').getAsset(r.lks_projects.lks_sites.storage_key, nome)).toString('base64')}` };
+    },
     projeto: async ({ id }) => details(id),
     pagamentos: async ({ situacao, pagina }) => ({ por_pagina: PER, pedidos: await D.select(`lks_orders?select=${ORDER}${/^[a-z]{4,12}$/.test(situacao || '') ? `&status=eq.${situacao}` : ''}&order=created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
     publicacoes: async ({ situacao, pagina }) => ({ por_pagina: PER, publicacoes: await D.select(`lks_deployments?select=id,project_id,version_number,kind,status,attempts,error_code,files,bytes,url,created_at,finished_at,lks_projects(title)${/^[a-z_]{4,12}$/.test(situacao || '') ? `&status=eq.${situacao}` : ''}&order=created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
@@ -139,6 +160,19 @@ module.exports = D.route({
       if (MP.configured()) await require('./pagamentos').settle(id); /* site suspenso pela equipe não continua sendo cobrado */
     }),
     reativar: act('reativar', async (_, user, id) => { await D.rpc('lks_reactivate', { p_project: id, p_actor: user.id, p_kind: 'equipe' }); await M.syncSite(id); }),
+    /* Publica a versão conferida, e só ela: o número vem da tela em que a equipe leu. */
+    revisao_aceitar: async ({ pedido, versao }, user) => {
+      if (!Number.isInteger(versao)) throw new D.AppError('invalid_request');
+      const { project_id: id } = await review(pedido), result = await D.rpc('lks_review_accept', { p_actor: user.id, p_review: Number(pedido), p_version: versao });
+      if (result === 'publicando') await M.next(id);
+      await M.syncSite(id);
+      return { resultado: result, ...(await details(id)) };
+    },
+    revisao_recusar: async ({ pedido, resposta }, user) => {
+      const r = await review(pedido);
+      await D.rpc('lks_review_refuse', { p_actor: user.id, p_review: r.id, p_answer: text(resposta, 500) });
+      return { por_pagina: PER, ...(await D.rpc('lks_admin_reviews', { p_filter: '', p_offset: 0 })) };
+    },
     despublicar: act('despublicar', async ({ motivo }, user, id) => {
       if (text(motivo, 200).length < 3) throw new D.AppError('reason_required');
       await D.rpc('lks_take_down', { p_project: id, p_actor: user.id, p_kind: 'equipe', p_action: 'despublicar', p_reason: text(motivo, 200) });
@@ -175,6 +209,7 @@ module.exports = D.route({
   },
   messages: {
     ...Panel.MESSAGES,
+    version_not_found: [409, 'Essa versão não existe mais. Abra o pedido de novo e confira a atual.'],
     role_denied: [403, 'A sua função no painel não permite isto. Peça ao proprietário.'],
     person_not_found: [404, 'Não há conta confirmada com este e-mail. A pessoa precisa criar a conta no site da LKS e confirmar o e-mail primeiro.'],
     last_owner: [409, 'A LKS precisa de pelo menos um proprietário. Escolha outro antes.'],

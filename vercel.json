@@ -7,7 +7,7 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/(.*)",
+      "source": "/((?!recuperar$|js/recuperar\\.js$|css/styles\\.css$|assets/).*)",
       "has": [
         {
           "type": "host",

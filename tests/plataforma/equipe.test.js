@@ -128,6 +128,47 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
         }
       } finally { for (const [n, v] of Object.entries(kept)) if (v === undefined) delete process.env[n]; else process.env[n] = v; }
     });
+    await t('revisão de suspensão: o pedido não reativa; só a versão conferida volta ao ar', async () => {
+      const id = await novo('revisao'), pub = (who, acao, more) => api(who, 'POST', 'publicacao', { acao, id, ...more }), ask = (who, mensagem = 'Tirei o texto errado') => pub(who, 'pedir_revisao', { mensagem }), state = async () => (await api(ana, 'GET', 'publicacao', { acao: 'situacao', id })).json;
+      const png = require('./plataforma').png, photo = `data:image/png;base64,${png(1, 2, 3).toString('base64')}`, save = async (p) => { const now = (await state()).project.current_version; const r = await api(ana, 'POST', 'projetos', { acao: 'salvar', id, base: now, project: p }); assert.equal(r.status, 200, r.body.toString()); };
+      L.pay(id); await pub(ana, 'publicar'); await L.queue(); assert.equal(L.site(id).status, 'publicado'); const oldRelease = L.site(id).live_release, host = L.host('revisao');
+      assert.equal((await ask(ana)).code, 'review_not_needed');
+      assert.equal((await act(dona, 'suspender', { id, motivo: 'texto ofensivo' })).status, 200);
+      assert.equal((await ask(beto)).status, 404); assert.equal((await ask(null)).status, 401); assert.equal((await ask(ana, ' ')).code, 'review_message');
+      const ref = (await api(ana, 'POST', 'projetos', { acao: 'foto', id, data: photo })).json, fixed = project('Texto corrigido <3'); fixed.logo = ref.ref || ref.foto || ref.name || Object.values(ref).find((v) => /^lks:/.test(v)); assert.match(fixed.logo, /^lks:/, JSON.stringify(ref)); await save(fixed);
+      let r = await ask(ana); assert.equal(r.status, 200, r.body.toString()); assert.equal(r.json.review.status, 'aberto'); assert.equal(L.site(id).status, 'suspenso', 'pedir não reativa'); assert.equal((await L.visit(host)).status, 503);
+      assert.equal((await ask(ana)).code, 'review_open'); assert.equal((await pub(ana, 'publicar')).status, 409);
+      for (const [who, acao] of [[ana, 'revisoes'], [ana, 'revisao']]) assert.equal((await see(who, acao, { pedido: 1 })).status, 403);
+      await L.queue(); assert.match(last('dona@teste.dev').text, /avisou que corrigiu/);
+      const row = (await see(dona, 'revisoes')).json.revisoes[0]; assert.deepEqual([row.message, row.suspended_reason, row.project_id], ['Tirei o texto errado', 'texto ofensivo', id]);
+      const v = (await see(dona, 'revisao', { pedido: row.id })).json; assert(v.textos.includes('Texto corrigido <3') || v.textos.some((x) => x.includes('Texto corrigido <3')), JSON.stringify(v.textos)); assert.equal(v.fotos.length, 1); assert(v.links.some((x) => /wa\.me|whatsapp/.test(x)), JSON.stringify(v.links)); assert(v.versao > v.versao_antiga); assert.doesNotMatch(JSON.stringify(v), /storage_key|project_data/);
+      assert.equal((await see(dona, 'revisao_foto', { pedido: row.id, nome: v.fotos[0] })).json.foto, photo); assert.equal((await see(dona, 'revisao_foto', { pedido: row.id, nome: `${'a'.repeat(64)}.png` })).status, 404); assert.equal((await see(dona, 'revisao', { pedido: '1 or 1=1' })).status, 404);
+      assert.equal((await act(dona, 'revisao_recusar', { pedido: row.id, resposta: ' ' })).code, 'reason_required'); assert.equal((await act(dona, 'revisao_recusar', { pedido: row.id, resposta: 'Falta a foto' })).status, 200); assert.equal(L.site(id).status, 'suspenso');
+      assert.deepEqual([(await state()).review.status, (await state()).review.answer], ['recusado', 'Falta a foto']); await L.queue(); assert.match(last('ana@teste.dev').text, /Falta a foto/);
+      await ask(ana, 'Agora foi'); const second = (await see(dona, 'revisoes')).json.revisoes[0].id, seen = (await see(dona, 'revisao', { pedido: second })).json.versao;
+      await save(project('Trocado depois da conferência')); assert.equal((await act(dona, 'revisao_aceitar', { pedido: second, versao: 9999 })).code, 'version_not_found'); assert.equal(L.site(id).status, 'suspenso', 'recusa não muda nada');
+      L.fault.on = (q) => (q.url.includes('/release') || q.method === 'PUT' ? 500 : null);
+      r = await act(dona, 'revisao_aceitar', { pedido: second, versao: seen }); L.fault.on = null; assert.equal(r.status, 200, r.body.toString()); assert.notEqual((await L.visit(host)).headers['x-lks-release'], oldRelease); assert.equal(L.site(id).live_release, null, 'hospedagem fora: a versão antiga não reaparece');
+      db.sql(`update public.lks_deployments set next_attempt_at=now() where project_id='${id}'`); await L.queue(); await L.queue(); assert.equal(L.site(id).status, 'publicado'); assert.equal(L.site(id).live_version, seen, 'publica a versão conferida, não a mudada depois'); const page = await L.visit(host); assert.equal(page.status, 200); assert.match(page.text, /Texto corrigido/); assert.doesNotMatch(page.text, /Trocado depois/);
+      assert.equal((await act(dona, 'revisao_aceitar', { pedido: second, versao: seen })).code, 'already_done');
+      assert(inbox('ana@teste.dev').some((m) => /Correção aceita/.test(m.subject)));
+    });
+    await t('revisão: reativar por fora encerra o pedido; pagamento não passa por revisão; 3 por dia', async () => {
+      const id = await novo('revisao-dois'), ask = () => api(ana, 'POST', 'publicacao', { acao: 'pedir_revisao', id, mensagem: 'corrigi' }), status = () => db.sql(`select string_agg(status, ' ' order by id) from public.lks_reviews where project_id='${id}'`);
+      L.pay(id); db.sql("delete from public.lks_rate where key like 'revisao:%'"); await api(ana, 'POST', 'publicacao', { acao: 'publicar', id }); await L.queue();
+      const stop = (why) => db.sql(`select public.lks_take_down('${id}', null, 'equipe', 'suspender', '${why}')`), back = () => db.sql(`select public.lks_reactivate('${id}', null, 'equipe')`);
+      stop('pagamento'); assert.equal((await ask()).code, 'review_not_needed'); back();
+      for (let i = 0; i < 3; i++) { stop('motivo'); assert.equal((await ask()).status, 200); back(); } assert.equal(status(), 'encerrado encerrado encerrado'); stop('motivo'); assert.equal((await ask()).code, 'review_limit');
+      db.sql(`update public.lks_reviews set created_at=now()-interval '2 days' where project_id='${id}'`); db.sql(`update public.lks_sites set paid_until=now()-interval '1 day' where project_id='${id}'`); assert.equal((await ask()).status, 200);
+      const pedido = (await see(dona, 'revisoes')).json.revisoes[0].id, now = (await api(ana, 'POST', 'projetos', { acao: 'salvar', id, base: 1, project: project('Corrigido e vencido') })); assert.equal(now.status, 200, now.body.toString());
+      const r = await act(dona, 'revisao_aceitar', { pedido, versao: 2 }); assert.equal(r.json.resultado, 'liberado', r.body.toString()); assert.equal(L.site(id).status, 'nao_publicado', 'sem plano em dia não publica'); assert.equal(L.site(id).live_release, null);
+      const copy = (await api(ana, 'GET', 'conta', { acao: 'exportar' })).json; assert(copy.revisoes_de_suspensao.length >= 4); assert.doesNotMatch(JSON.stringify(copy.revisoes_de_suspensao), /closed_by/);
+    });
+    await t('desfazer a 016 para com pedido aberto e depois limpa tudo; repetir a 016 funciona', () => {
+      const fs = require('fs'), path = require('path'), file = (d) => fs.readFileSync(path.join(__dirname, '../../supabase', d, '016_revisao_de_suspensao.sql'), 'utf8');
+      db.sql("update public.lks_sites set status='suspenso', suspended_reason='x' where status='publicado'"); const s = db.one("select project_id, owner_id from public.lks_sites where status='suspenso' limit 1"); db.sql(`update public.lks_reviews set created_at=now()-interval '3 days'; select public.lks_review_ask('${s.owner_id}', '${s.project_id}', 'aberto')`);
+      assert.throws(() => db.sql(file('desfazer')), /pedidos de revisão abertos/); db.sql(`select public.lks_reactivate('${s.project_id}', null, 'equipe')`); db.sql(file('desfazer')); assert.equal(db.sql("select to_regclass('public.lks_reviews') is null and not exists (select 1 from pg_proc where proname like 'lks\\_review%' or proname = 'lks_admin_reviews')"), 't'); db.sql(file('migrations')); db.sql(file('migrations'));
+    });
     await t('nenhuma mensagem promete atendimento humano', () => {
       const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../..'), bad = /fal(?:e|ar) com a (?:LKS|equipe)|avise a LKS|responda este e-mail|pelo formulário de contato|equipe (?:responde|pode registrar)|Ela fala com você/i;
       const files = ['api', 'js'].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).filter((f) => f.endsWith('.js') && !f.includes('vendor')).map((f) => path.join(d, f))); assert(files.length > 40);

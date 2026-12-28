@@ -14,14 +14,14 @@ const git = (...args) => execFileSync('git', ['ls-files', '-z', ...args], { cwd:
 const ignored = new Set(git('-ci', '--exclude-from=.vercelignore'));
 const deployed = git().filter((f) => !ignored.has(f));
 
-const allowed = /^(index\.html|404\.html|admin\.html|robots\.txt|sitemap\.xml|site\.webmanifest|vercel\.json|package(-lock)?\.json|(api|assets|css|js)\/.+)$/;
+const allowed = /^(index\.html|404\.html|admin\.html|recuperar\.html|robots\.txt|sitemap\.xml|site\.webmanifest|vercel\.json|package(-lock)?\.json|(api|assets|css|js)\/.+)$/;
 assert.deepEqual(deployed.filter((f) => !allowed.test(f)), [], 'arquivo interno iria para o deploy');
 assert.deepEqual(deployed.filter((f) => /\.(sql|md|sh|map)$|\.bak|(^|\/)\.env/.test(f)), [], 'extensão proibida no deploy');
 console.log(`  ok   só arquivos públicos vão para o deploy (${deployed.length} de ${git().length})`);
 
 const has = new Set(deployed);
 const refs = [];
-for (const page of ['index.html', '404.html', 'admin.html']) {
+for (const page of ['index.html', '404.html', 'admin.html', 'recuperar.html']) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   for (const m of html.matchAll(/(?:src|href)="\/?((?:assets|css|js)\/[^"?#]+|site\.webmanifest)(?:\?[^"]*)?"/g)) refs.push(m[1]);
 }
@@ -38,6 +38,10 @@ const functions = Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'vercel
 for (const f of [...functions, 'api/auth.js', 'api/_lib/security.js', 'api/_lib/assistants.js']) assert(has.has(f), f);
 console.log('  ok   as funções de /api continuam no deploy');
 
+/* A página de resgate abre no endereço sem www, onde estão os projetos antigos; todo o resto desvia. */
+const SKIP = '/((?!recuperar$|js/recuperar\\.js$|css/styles\\.css$|assets/).*)', moved = (p) => new RegExp(`^${SKIP}$`).test(p);
+for (const p of ['/', '/admin', '/recuperar/x', '/recuperar2', '/js/app.js', '/css/site.css', '/api/publicacao']) assert(moved(p), p);
+for (const p of ['/recuperar', '/js/recuperar.js', '/css/styles.css', '/assets/favicon-48.png']) assert(!moved(p), p);
 /* "/(.*)" e não "/:path*": na Vercel, o segundo deixa a página inicial de fora.
    Um endereço oficial só: canonical, mapa do site, robots e desvio permanente apontam para o mesmo lugar */
 const OFFICIAL = `https://www.${JSON.parse(fs.readFileSync(path.join(root, 'nuvem/ligar.json'), 'utf8')).dominio}`, read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -45,5 +49,5 @@ assert.deepEqual([...read('index.html').matchAll(/<link rel="canonical" href="([
 assert.match(read('index.html'), new RegExp(`property="og:url" content="${OFFICIAL}/"`));
 assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]+)</g)].map((m) => m[1]), [`${OFFICIAL}/`]);
 assert.match(read('robots.txt'), new RegExp(`^Sitemap: ${OFFICIAL}/sitemap\\.xml$`, 'm'));
-assert.deepEqual(JSON.parse(read('vercel.json')).redirects, [{ source: '/(.*)', has: [{ type: 'host', value: OFFICIAL.replace('https://www.', '') }], destination: `${OFFICIAL}/$1`, permanent: true }]);
+assert.deepEqual(JSON.parse(read('vercel.json')).redirects, [{ source: SKIP, has: [{ type: 'host', value: OFFICIAL.replace('https://www.', '') }], destination: `${OFFICIAL}/$1`, permanent: true }]);
 console.log('  ok   um endereço oficial só: canonical, mapa do site, robots e desvio');

@@ -14,7 +14,7 @@ Tudo o que a LKS usa cabe em plano grátis que aceita uso comercial. Nenhum pede
 | Supabase Free | 500 MB de banco, 5 GB de saída por mês | Só leitura, ou pausa. Sem cobrança |
 | Resend Free | 100 e-mails por dia, 3 mil por mês, 1 domínio | O resto espera a vez |
 | Pexels | 200 buscas por hora | Site sai com ilustração |
-| Vercel Hobby | **Não serve para vender:** é [não comercial](https://vercel.com/docs/limits/fair-use-guidelines) | Por isso o destino é a Cloudflare |
+| Vercel Hobby | **Não serve para vender:** é [só para uso pessoal ou não comercial](https://vercel.com/legal/terms), seção 4 dos termos (conferido em 28/12/2026) | Por isso o destino é a Cloudflare |
 
 Pagos: o domínio (R$ 40 por ano, comprado) e a IA (crédito pré-pago, ainda não comprado).
 

@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0 # o código entra na cópia com o histórico inteiro
       - name: Instalar o PostgreSQL 17 e o age
         run: |
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
@@ -26,6 +27,7 @@ jobs:
       - name: Copiar, restaurar para conferir e guardar
         run: node scripts/backup/copiar.js
         env:
+          LKS_BACKUP_CODIGO: ${{ github.workspace }}
           LKS_PG_BIN: /usr/lib/postgresql/17/bin
           LKS_BACKUP_CHAVE_PUBLICA: ${{ vars.LKS_BACKUP_CHAVE_PUBLICA }}
           LKS_BACKUP_DIAS: ${{ vars.LKS_BACKUP_DIAS }}

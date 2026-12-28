@@ -96,7 +96,7 @@
       if (Array.isArray(data.facts)) LKS.memoria.learn(data.facts.filter(function (f) { return typeof f === 'string'; }).map(function (f) { return f.slice(0, 200); }));
     } else {
       var project = data && P.clean(data.project || data);
-      if (project) list = [{ title: project.title, project: project, siteAt: 1, version: 1, versions: [], msgs: [{ mine: false, text: 'Abri o projeto "' + project.title + '". Pode personalizar ou pedir mudanças aqui.' }] }];
+      if (project) list = [{ opened: true, title: project.title, project: project, siteAt: 1, version: 1, versions: [], msgs: [{ mine: false, text: 'Abri o projeto "' + project.title + '". Pode personalizar ou pedir mudanças aqui.' }] }];
     }
     if (!list.length) throw new Error('Esse conteúdo não é um projeto do LKS Estúdio.');
     return list;

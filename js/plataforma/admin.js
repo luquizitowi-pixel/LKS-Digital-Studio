@@ -8,12 +8,12 @@
     publicacao: 'Publicação', atualizacao: 'Atualização', recuperacao: 'Recuperação', dominio: 'Domínio', endereco: 'Endereço', versao: 'Versão', credit_card: 'Cartão', debit_card: 'Cartão de débito', account_money: 'Saldo Mercado Pago', reembolso_parcial: 'Reembolso parcial', sem_projeto: 'Projeto apagado', duplicado: 'Pago em duplicidade',
     publicacao_pedida: 'Publicação pedida', publicacao_automatica: 'Publicação automática', projeto_excluido: 'Projeto excluído', dominio_pedido: 'Domínio pedido', titular_visto: 'Dados do titular vistos', dominio_verificado: 'Domínio verificado', dominio_ativo: 'Domínio ativo', dominio_vencido: 'Domínio próprio vencido e desligado', dominio_removido: 'Domínio removido', mensalidade: 'Mensalidade vencida', aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo',
     proprietario: 'Proprietário', equipe: 'Equipe', suporte: 'Suporte', retirada: 'Retirada', equipe_mudou: 'Equipe alterada', celular_cadastrado: 'Celular cadastrado', celular_zerado: 'Celular zerado', painel_aberto: 'Painel aberto', painel_codigo: 'Código do painel', acesso_encerrado: 'Acesso encerrado', bloqueado: 'Bloqueado', ia_orcamento: 'Orçamento da IA', ia_desbloqueio: 'IA liberada',
-    concluida: 'Concluída', recusada: 'Recusada', reservada: 'Em andamento', sem_resposta: 'Sem resposta', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
+    concluida: 'Concluída', recusada: 'Recusada', reservada: 'Em andamento', aberto: 'Esperando', aceito: 'Aceito', encerrado: 'Encerrado', revisao_pedida: 'Revisão pedida', revisao_vista: 'Revisão aberta', revisao_aceita: 'Revisão aceita', revisao_recusada: 'Revisão recusada', sem_resposta: 'Sem resposta', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
   var ROLES = { proprietario: 'Proprietário: faz tudo, inclusive mudar a equipe', equipe: 'Equipe: cuida dos sites e vê os pagamentos', suporte: 'Suporte: atende clientes, sem ver valores totais nem tirar sites do ar' };
-  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', assinaturas: 'Assinaturas', devolucoes: 'Devoluções', precos: 'Preços', publicacoes: 'Publicações', dominios: 'Domínios', ia: 'IA', eventos: 'Eventos', equipe: 'Equipe', acessos: 'Acessos' };
+  var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', assinaturas: 'Assinaturas', devolucoes: 'Devoluções', revisoes: 'Revisões', precos: 'Preços', publicacoes: 'Publicações', dominios: 'Domínios', ia: 'IA', eventos: 'Eventos', equipe: 'Equipe', acessos: 'Acessos' };
   var FILTERS = { projetos: { '': 'Todos', no_ar: 'No ar', fora: 'Fora do ar', pagamento: 'Aguardando pagamento', vencendo: 'Vencem em 3 dias', vencidos: 'Inadimplentes', dominio_vencendo: 'Domínio vencendo ou vencido', cancelados: 'Cancelados pelo cliente', falha: 'Com falha', suspensos: 'Suspensos', registrar: 'Domínio para registrar', excluidos: 'Excluídos' },
     pagamentos: { '': 'Todos', aprovado: 'Aprovados', pendente: 'Pendentes', recusado: 'Recusados', estornado: 'Estornados', contestado: 'Contestados' }, publicacoes: { '': 'Todas', falhou: 'Falharam', na_fila: 'Na fila', publicada: 'Publicadas' },
-    assinaturas: { '': 'Ligadas', recusadas: 'Com cartão recusado', pausadas: 'Pausadas', pendentes: 'Não concluídas pelo cliente', canceladas: 'Canceladas' }, devolucoes: { '': 'Esperando resposta', devolvido: 'Devolvidas', recusado: 'Recusadas' } };
+    assinaturas: { '': 'Ligadas', recusadas: 'Com cartão recusado', pausadas: 'Pausadas', pendentes: 'Não concluídas pelo cliente', canceladas: 'Canceladas' }, devolucoes: { '': 'Esperando resposta', devolvido: 'Devolvidas', recusado: 'Recusadas' }, revisoes: { '': 'Esperando conferência', aceito: 'Aceitas', recusado: 'Recusadas', encerrado: 'Encerradas por outro caminho' } };
 
   var can = function (what) { return Boolean(me && me.pode.indexOf(what) >= 0); };
   var name = function (v) { return STATUS[v] || String(v || '').replace(/_/g, ' ').replace(/^[a-z]/, function (c) { return c.toUpperCase(); }); };
@@ -290,6 +290,8 @@
   var LISTS = {
     assinaturas: ['assinaturas', [['Projeto', projectOf], ['Cliente', function (r) { return r.email || 'Conta apagada'; }]].concat(RENEWAL)],
     devolucoes: ['devolucoes', [['Projeto', projectOf], ['Cliente', function (r) { return r.email || 'Conta apagada'; }], ['Valor', function (r) { return money(r.amount_cents); }], ['Pago em', function (r) { return day(r.paid_at); }], ['Pedido em', function (r) { return day(r.created_at) + (r.em_7_dias ? ' (até 7 dias depois de pagar)' : ''); }], ['Motivo', function (r) { return r.reason; }], ['Resposta', answer]]],
+    revisoes: ['revisoes', [['Projeto', projectOf], ['Cliente', function (r) { return r.email || 'Conta apagada'; }], ['Motivo da suspensão', function (r) { return r.suspended_reason; }], ['O cliente disse', function (r) { return r.message; }], ['Pedido em', function (r) { return when(r.created_at); }],
+      ['Conferir', function (r) { if (r.status !== 'aberto') return r.answer || badge(r.status); var a = el('a', 'lks-link', 'Conferir a correção'); a.href = '#revisao/' + r.id; return a; }]]],
     projetos: ['projetos', [['Projeto', function (p) { return open(p.id, p.title); }], ['Cliente', function (p) { return p.email; }], ['Situação', function (p) { return badge(p.status); }], ['Endereço', function (p) { return [p.slug, p.domains].filter(Boolean).join(', '); }], ['Hospedagem até', function (p) { return day(p.paid_until); }], ['Domínio até', function (p) { return day(p.domain_until); }], ['Alterado', function (p) { return when(p.updated_at); }]]],
     clientes: ['clientes', [['E-mail', function (c) { return c.email; }], ['Projetos', function (c) { var a = el('a', 'lks-link', String(c.projetos)); a.href = '#projetos?busca=' + encodeURIComponent(c.email); return a; }], ['No ar', function (c) { return String(c.no_ar); }], ['Pago', function (c) { return c.pago_centavos === undefined ? '' : money(c.pago_centavos); }], ['Cadastro', function (c) { return day(c.created_at); }], ['Último acesso', function (c) { return when(c.last_sign_in_at); }]]],
     pagamentos: ['pedidos', [['Projeto', projectOf]].concat(ORDER)],
@@ -324,13 +326,41 @@
     }
     return box;
   }
+  /* Conferência da correção: tudo o que o site diz e mostra, sem ele voltar ao ar. */
+  function review(d) {
+    var box = [el('h2', '', 'Revisão: ' + d.titulo), open(d.project_id, 'Abrir projeto'), figures([['Motivo da suspensão', d.motivo || 'Não informado'], ['Pedido em', when(d.criado_em)], ['Versão corrigida', String(d.versao)], ['Versão que estava no ar', d.versao_antiga ? String(d.versao_antiga) : 'Nenhuma']]), el('h3', '', 'O cliente disse'), el('p', 'ad-quote', d.mensagem)];
+    var items = function (title, list, empty, make) { var ul = el('ul', 'ad-read'); list.forEach(function (x) { ul.append(make ? make(x) : el('li', '', x)); }); box.push(el('h3', '', title), list.length ? ul : el('p', 'pl-none', empty)); };
+    if (d.versao === d.versao_antiga) box.push(el('p', 'ad-warn', 'O cliente não salvou nenhuma versão nova depois da que estava no ar.'));
+    if (d.problema) box.push(el('p', 'ad-warn', 'A versão atual não pode ser publicada: ' + name(d.problema) + '. Recuse e explique o que falta.'));
+    items('Textos do site', d.textos, 'Nenhum texto.');
+    items('Links', d.links, 'Nenhum link para fora.');
+    if (d.produtos.length) items('Produtos da loja', d.produtos.map(function (p) { return p.name + ' (' + money(p.price_cents) + ')' + (p.description ? ': ' + p.description : ''); }), '');
+    items('Fotos enviadas pelo cliente', d.fotos, 'Nenhuma foto enviada.', function (photo) {
+      var li = el('li'), b = T.button('Ver foto', async function () {
+        b.disabled = true;
+        try { var img = el('img'); img.alt = 'Foto enviada pelo cliente'; img.src = (await api('GET', { acao: 'revisao_foto', pedido: d.id, nome: photo })).foto; li.replaceChildren(img); } catch (e) { b.disabled = false; tell(e.message, true); }
+      }, 'lks-link');
+      li.append(b); return li;
+    });
+    if (d.status !== 'aberto') { box.push(el('p', 'ad-note', 'Este pedido já foi respondido.')); return box; }
+    var actions = el('div', 'ad-actions');
+    async function send(data, done) {
+      actions.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+      tell('Aguarde...');
+      try { await api('POST', Object.assign({ pedido: d.id }, data)); history.replaceState(null, '', '#revisoes'); await go(); tell(done); } catch (e) { tell(e.message, true); actions.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); }
+    }
+    if (!d.problema) actions.append(T.button('Aceitar e publicar esta versão', async function () { if (await T.ask('Retirar a suspensão e publicar a versão ' + d.versao + '? Só ela vai ao ar. Sem hospedagem em dia, o site fica liberado e espera o pagamento.', 'Aceitar')) send({ acao: 'revisao_aceitar', versao: d.versao }, 'Correção aceita.'); }, 'btn btn-primary'));
+    actions.append(T.button('Ainda falta corrigir', async function () { var why = await reason('O site continua suspenso. O cliente lê este texto: diga o que ainda falta.', 'Enviar resposta'); if (why) send({ acao: 'revisao_recusar', resposta: why }, 'Resposta enviada.'); }, 'btn btn-ghost'));
+    box.push(actions);
+    return box;
+  }
   function project(d) {
     var p = d.projeto, s = d.site, id = p.id, box = [], head = el('div', 'pl-head'), actions = el('div', 'ad-actions');
     head.append(el('h2', '', p.title), badge(s.status));
     box.push(head);
     if (p.deleted_at) box.push(el('p', 'ad-warn', 'O cliente excluiu este projeto em ' + when(p.deleted_at) + '.'));
     if (s.cancel_asked_at) box.push(el('p', 'ad-warn', 'O cliente cancelou o plano em ' + when(s.cancel_asked_at) + '. O site sai do ar no fim do período pago.'));
-    if (s.suspended_reason) box.push(el('p', 'ad-warn', 'Motivo da suspensão: ' + name(s.suspended_reason) + '.'));
+    if (s.suspended_reason) box.push(el('p', 'ad-warn', 'Motivo da suspensão: ' + name(s.suspended_reason) + '.' + (s.status === 'suspenso' && s.suspended_reason !== 'pagamento' && s.live_version ? ' Atenção: Reativar devolve a versão ' + s.live_version + ', a que estava no ar. Se o cliente corrigiu o site, aceite o pedido dele em Revisões.' : '')));
     box.push(figures([['Cliente', d.email || 'Conta apagada'], ['Hospedagem paga até', day(s.paid_until) || 'Sem pagamento'], ['Domínio pago até', day(s.domain_until) || 'Não contratado'], ['Versão atual', String(p.current_version)], ['Versão no ar', s.live_version ? String(s.live_version) : 'Nenhuma'],
       ['Acessos em 30 dias', number(d.consumo.acessos)], ['Transferência em 30 dias', size(d.consumo.bytes)], ['Fotos guardadas', size(d.fotos_bytes)]]));
     if (d.url) { var where = el('p'); where.append('Endereço: ', link(d.url)); box.push(where); }
@@ -392,12 +422,12 @@
   async function go() {
     var mine = ++turn, raw = location.hash.slice(1) || 'resumo', kind = raw.split(/[/?]/)[0], query = new URLSearchParams(raw.split('?')[1] || '');
     if (!can(kind)) kind = can('resumo') ? 'resumo' : 'projetos';
-    nav.querySelectorAll('a').forEach(function (a) { if (a.hash === '#' + (kind === 'projeto' ? 'projetos' : kind)) { a.setAttribute('aria-current', 'page'); nav.scrollLeft = a.offsetLeft - nav.offsetLeft - 20; } else a.removeAttribute('aria-current'); });
+    nav.querySelectorAll('a').forEach(function (a) { if (a.hash === '#' + (kind === 'projeto' ? 'projetos' : kind === 'revisao' ? 'revisoes' : kind)) { a.setAttribute('aria-current', 'page'); nav.scrollLeft = a.offsetLeft - nav.offsetLeft - 20; } else a.removeAttribute('aria-current'); });
     tell(kind === 'pronto' ? 'Testando cada serviço de verdade. Leva alguns segundos...' : 'Carregando...');
     try {
-      var data = await api('GET', kind === 'projeto' ? { acao: 'projeto', id: raw.split('/')[1] || '' } : Object.assign({ acao: kind }, Object.fromEntries(query)));
+      var data = await api('GET', kind === 'projeto' ? { acao: 'projeto', id: raw.split('/')[1] || '' } : kind === 'revisao' ? { acao: kind, pedido: raw.split('/')[1] || '' } : Object.assign({ acao: kind }, Object.fromEntries(query)));
       if (mine !== turn) return;
-      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'ia' ? ai(data) : kind === 'precos' ? prices(data) : kind === 'acessos' ? access(data) : kind === 'projeto' ? project(data) : list(kind, data, query));
+      render(kind === 'resumo' ? summary(data) : kind === 'pronto' ? ready(data) : kind === 'equipe' ? team(data) : kind === 'ia' ? ai(data) : kind === 'precos' ? prices(data) : kind === 'acessos' ? access(data) : kind === 'projeto' ? project(data) : kind === 'revisao' ? review(data) : list(kind, data, query));
       tell('');
     } catch (e) { if (mine === turn) { render([]); tell(e.message, true); } }
   }

@@ -7,6 +7,7 @@
 1. copia o banco inteiro num único instante: tabelas, dados, contas, senhas embaralhadas, celulares cadastrados, regras de acesso (RLS), índices, funções, gatilhos e permissões;
 2. **restaura essa cópia em um banco descartável e compara tudo**. Se uma linha ou uma permissão ficar diferente, a cópia é recusada;
 3. copia os arquivos dos sites (fotos, páginas, endereços). Só os novos são enviados;
+   Copia também o código do projeto, com todo o histórico, e prova que ele abre sozinho. Só envia de novo quando o código muda;
 4. fecha tudo com uma chave que só você tem;
 5. guarda em um balde separado, lê de volta e confere;
 6. apaga só as cópias vencidas. Ficam sempre as 3 últimas, mais uma por dia (7 dias), por semana (4) e por mês (6).
@@ -111,6 +112,13 @@ Depois: troque `SUPABASE_URL` e as chaves no servidor e em `js/auth-config.js`; 
 
 ```
 node scripts/backup/restaurar.js arquivos 2026-12-22T061700Z
+```
+
+**Código do projeto.** Se o GitHub se perder:
+
+```
+node scripts/backup/restaurar.js codigo
+git clone lks-codigo-NOME-DA-COPIA.bundle lks
 ```
 
 Faça um **conferir** com a sua chave a cada três meses. É ele que prova que a chave guardada ainda funciona.

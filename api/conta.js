@@ -43,9 +43,9 @@ module.exports = D.route({
     /* Cópia de tudo o que a conta guarda, menos as fotos dos sites, que saem no arquivo de cada site. */
     exportar: async (_, user) => {
       await D.limit(`exportar:${user.id}`, 5, 3600);
-      const a = await read(user), holders = await D.select('lks_domain_holders?select=name,document,responsible,phone,address,zip,created_at,lks_domains(root)', user), sites = await D.select(`lks_projects?user_id=eq.${user.id}&select=id,title,business_name,created_at,updated_at,deleted_at,project_data`, user);
+      const a = await read(user), reviews = await D.select('lks_reviews?select=project_id,message,status,answer,created_at,closed_at&order=id', user), holders = await D.select('lks_domain_holders?select=name,document,responsible,phone,address,zip,created_at,lks_domains(root)', user), sites = await D.select(`lks_projects?user_id=eq.${user.id}&select=id,title,business_name,created_at,updated_at,deleted_at,project_data`, user);
       await log(user, 'dados_exportados');
-      return { gerado_em: new Date().toISOString(), conta: a, titulares_de_dominio: holders, sites: sites.map(({ project_data: data, ...s }) => ({ ...s, conteudo: P.clean(data) })) };
+      return { gerado_em: new Date().toISOString(), conta: a, titulares_de_dominio: holders, revisoes_de_suspensao: reviews, sites: sites.map(({ project_data: data, ...s }) => ({ ...s, conteudo: P.clean(data) })) };
     },
   },
   POST: {

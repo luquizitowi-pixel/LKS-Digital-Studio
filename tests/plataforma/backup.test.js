@@ -146,6 +146,15 @@ const C = require('../../scripts/backup/comum');
     });
 
     /* ---------- retenção ---------- */
+    await t('o código entra na cópia cifrado, só é reenviado quando muda, e volta inteiro', async () => {
+      const src = path.join(dir, 'projeto'), git = (at, ...a) => execFileSync('git', ['-C', at, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { stdio: 'pipe', encoding: 'utf8' }).trim(), codes = async () => (await vault.list('codigo/')).map((o) => o.key);
+      fs.mkdirSync(src); git(src, 'init', '-q'); fs.writeFileSync(path.join(src, 'a.txt'), 'um'); git(src, 'add', '.'); git(src, 'commit', '-qm', 'um'); fs.writeFileSync(path.join(src, 'a.txt'), 'dois'); git(src, 'commit', '-qam', 'dois');
+      const env = { LKS_BACKUP_CODIGO: src }; let r = await copy(env); assert.equal(r.code, 0, r.out); const one = await codes(); assert.equal(one.length, 1); assert((await vault.get(one[0])).toString('latin1').startsWith('age-encryption.org/v1')); assert.equal(state().detalhe.codigo, true);
+      assert.equal((await copy(env)).code, 0); assert.deepEqual(await codes(), one, 'nada mudou, nada reenviado');
+      const last = (await vault.list('fichas/')).map((o) => o.key).sort().pop().slice(7, -8), cwd = process.cwd(); fs.mkdirSync(path.join(dir, 'volta')); process.chdir(path.join(dir, 'volta'));
+      try { r = await back(['codigo', last]); assert.equal(r.code, 0, r.out); execFileSync('git', ['clone', '-q', `lks-codigo-${last}.bundle`, 'lks'], { stdio: 'pipe' }); assert.equal(git('lks', 'log', '--format=%s'), 'dois\num'); assert.equal(fs.readFileSync('lks/a.txt', 'utf8'), 'dois'); assert.equal((await back(['codigo', last])).code, 1, 'não escreve por cima'); } finally { process.chdir(cwd); }
+      execFileSync('git', ['clone', '-q', '--depth', '1', `file://${src}`, path.join(dir, 'raso')], { stdio: 'pipe' }); r = await copy({ LKS_BACKUP_CODIGO: path.join(dir, 'raso') }); assert.equal(r.code, 1); assert.match(r.out, /histórico completo/); assert.equal((await copy(env)).code, 0);
+    });
     await t('retenção: 7 dias, 4 semanas e 6 meses', async () => {
       const names = Array.from({ length: 400 }, (_, i) => `${new Date(Date.UTC(2026, 11, 22) - i * 864e5).toISOString().slice(0, 10)}T061700Z`), keep = [...C.retention(names)].sort().reverse();
       assert.deepEqual(keep.slice(0, 7), names.slice(0, 7)); assert(keep.length >= 13 && keep.length <= 17, keep.length); assert.equal(new Set(keep.map((n) => n.slice(0, 7))).size, 6);

@@ -35,6 +35,10 @@ Fica em `/admin`. O primeiro acesso está em [CONFIGURAR.md](CONFIGURAR.md), pas
 ## Ações em um projeto
 
 - **Suspender** e **Tirar do ar:** pedem o motivo. O motivo da suspensão aparece para o cliente na tela Publicação: diga o que ele precisa corrigir e não escreva dados de outras pessoas.
+- **Revisões:** o cliente suspenso corrige, salva e toca em "Já corrigi, pedir revisão". O pedido não reativa nada. Em Revisões, **Conferir a correção** mostra os textos, links, produtos e fotos da versão atual, com o site ainda fora do ar.
+  - **Aceitar e publicar esta versão** publica só a versão conferida. A antiga, que motivou a suspensão, não reaparece. Sem hospedagem em dia, o site fica liberado e espera o pagamento.
+  - **Ainda falta corrigir** responde ao cliente e mantém a suspensão. Ele pode pedir até 3 vezes em 24 horas.
+- **Reativar**, na tela do projeto, devolve a versão que estava no ar antes da suspensão. Use quando a suspensão foi engano.
 - **Reativar**
 - **Tentar publicar de novo:** publica a versão atual do cliente.
 - **Conferir pagamento:** consulta o Mercado Pago na hora.

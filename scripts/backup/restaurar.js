@@ -6,6 +6,7 @@
  *   node scripts/backup/restaurar.js conferir [nome]   abre a cópia em um banco descartável e compara tudo
  *   node scripts/backup/restaurar.js banco [nome]      para um projeto NOVO do Supabase (LKS_RESTAURAR_DB_URL)
  *   node scripts/backup/restaurar.js arquivos [nome]   devolve os arquivos dos sites ao balde da hospedagem (LKS_SITES_S3_*)
+ *   node scripts/backup/restaurar.js codigo [nome]     grava lks-codigo-NOME.bundle nesta pasta; abra com "git clone"
  * Passo a passo em docs/plataforma/BACKUP.md
  */
 const fs = require('fs');
@@ -23,7 +24,7 @@ async function open(vault, wanted) {
   try {
     await C.run('pacote', 'tar', ['-C', dir, '-xzf', '-'], { input: await C.unlock(pack) });
     const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-    return { name, dir, picture: read('retrato.json'), hosting: read('hospedagem.json'), close: () => fs.rmSync(dir, { recursive: true, force: true }) };
+    return { name, dir, code: card.codigo, picture: read('retrato.json'), hosting: read('hospedagem.json'), close: () => fs.rmSync(dir, { recursive: true, force: true }) };
   } catch (e) { fs.rmSync(dir, { recursive: true, force: true }); throw e; }
 }
 function verdict(diff) {
@@ -74,6 +75,12 @@ async function database(copy) {
   } finally { db.close(); }
   C.say(`Banco restaurado: ${summary(copy.picture)}. Tudo idêntico.`);
 }
+async function source(vault, copy) {
+  const box = copy.code && await vault.get(copy.code), to = `lks-codigo-${copy.name}.bundle`;
+  if (!box) throw new C.Problem('escolha', 'esta cópia não tem o código do projeto');
+  try { fs.writeFileSync(to, await C.unlock(box), { flag: 'wx' }); } catch (e) { if (e.code === 'EEXIST') throw new C.Problem('destino', `o arquivo ${to} já existe e não foi tocado`); throw e; }
+  C.say(`Código gravado em ${to}. Para abrir: git clone ${to} lks`);
+}
 async function files(vault, copy) {
   const to = C.store('LKS_SITES'), have = new Set((await to.list()).map((o) => o.key));
   let put = 0, kept = 0;
@@ -86,12 +93,12 @@ async function files(vault, copy) {
 
 async function main() {
   const [what, name] = process.argv.slice(2);
-  if (!['listar', 'conferir', 'banco', 'arquivos'].includes(what)) { C.say('Use: node scripts/backup/restaurar.js listar | conferir | banco | arquivos [nome da cópia]'); process.exitCode = 1; return; }
+  if (!['listar', 'conferir', 'banco', 'arquivos', 'codigo'].includes(what)) { C.say('Use: node scripts/backup/restaurar.js listar | conferir | banco | arquivos | codigo [nome da cópia]'); process.exitCode = 1; return; }
   const vault = C.store('LKS_BACKUP');
   if (what === 'listar') { const all = await names(vault); C.say(all.length ? all.join('\n') : 'Nenhuma cópia guardada.'); return; }
   const copy = await open(vault, name);
   C.say(`Cópia: ${copy.name}`);
-  try { await (what === 'conferir' ? check(vault, copy) : what === 'banco' ? database(copy) : files(vault, copy)); } finally { copy.close(); }
+  try { await (what === 'conferir' ? check(vault, copy) : what === 'banco' ? database(copy) : what === 'codigo' ? source(vault, copy) : files(vault, copy)); } finally { copy.close(); }
   C.say('Concluído.');
 }
 main().catch((e) => { if (C.env('LKS_BACKUP_DETALHES')) console.error(e); console.error(`NÃO DEU CERTO na etapa ${e.step || 'interno'}: ${e.step ? e.message : 'erro inesperado'}.`); process.exitCode = 1; });

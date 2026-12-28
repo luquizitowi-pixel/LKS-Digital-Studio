@@ -48,7 +48,7 @@ function start(port = 3000) {
     }
     let p = decodeURIComponent(url.pathname);
     if (p === '/' ) p = '/index.html';
-    if (p === '/admin') p = '/admin.html'; /* como o cleanUrls da Vercel */
+    if (p === '/admin' || p === '/recuperar') p += '.html'; /* como o cleanUrls da Vercel */
     const file = path.join(ROOT, p);
     if (!file.startsWith(ROOT) || /(^|[\\/])(api|scripts|tests|node_modules|\.)/.test(path.relative(ROOT, file))) {
       res.statusCode = 404; return res.end('Não encontrado');

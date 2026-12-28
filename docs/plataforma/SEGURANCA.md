@@ -78,4 +78,10 @@ O caminho sem surpresa é passar o site principal para a Cloudflare e só depois
 | `lks-digital-studio.vercel.app` | Projeto `lks-digital-studio` | **Repetido:** publica o mesmo código. Pode ser apagado pelo dono |
 | `teste.lksdigital.com.br` | Cloudflare, `lks-app-teste` | Fora do Google |
 
+### Projetos presos no endereço sem www
+
+O navegador guarda os projetos separados por endereço. O que alguém criou sem conta em `lksdigital.com.br` não aparece em `www.lksdigital.com.br`, e nenhum site consegue ler o que é de outro endereço. Por isso existe `https://lksdigital.com.br/recuperar`, a única página que abre sem desvio: ela lê o que ficou naquele navegador e baixa um arquivo. No `www`, **Abrir projeto** recebe o arquivo, confere cada campo, não troca o que já existe e não repete o que já está igual. A página não apaga nem envia nada.
+
+**Limite:** se a pessoa limpou o navegador ou trocou de aparelho, não há de onde recuperar.
+
 O DNS foi ligado à Vercel pelo proprietário em 27/12/2026. O conector (`conectar-dominio.js no-ar`) não troca registros que não criou: antes de levar o principal para a Cloudflare, os três registros da Vercel precisam sair.

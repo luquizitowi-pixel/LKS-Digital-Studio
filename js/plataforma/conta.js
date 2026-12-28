@@ -9,7 +9,7 @@
 
   /* ---------- Textos ---------- */
   var NOTICES = {
-    no_ar: ['Site no ar', 'a-certo'], voltou: ['Site de volta ao ar', 'a-certo'], falha: ['A publicação precisa de atenção', 'a-alerta'], suspenso_pagamento: ['Site fora do ar por falta de pagamento', 'a-alerta'], suspenso: ['Site suspenso pela LKS', 'a-alerta'],
+    no_ar: ['Site no ar', 'a-certo'], voltou: ['Site de volta ao ar', 'a-certo'], falha: ['A publicação precisa de atenção', 'a-alerta'], suspenso_pagamento: ['Site fora do ar por falta de pagamento', 'a-alerta'], suspenso: ['Site suspenso pela LKS', 'a-alerta'], revisao_aceita: ['Correção aceita', 'a-certo'], revisao_recusada: ['Ainda falta corrigir o site suspenso', 'a-alerta'],
     dominio_ativo: ['Domínio ligado', 'a-conexoes'], vence: ['A hospedagem está para vencer', 'a-planos'], vence_hoje: ['A hospedagem vence hoje', 'a-alerta'], venceu: ['Hospedagem em atraso', 'a-alerta'],
     dominio_vence: ['O domínio próprio está para vencer', 'a-conexoes'], dominio_venceu: ['Domínio próprio em atraso', 'a-alerta'], dominio_renova: ['O domínio renova em breve', 'a-conexoes'], dominio_parou: ['O domínio próprio foi desligado', 'a-alerta'], renova: ['Renovação automática chegando', 'a-planos'], encerra: ['Últimos dias do plano', 'a-planos'],
     renovacao_ativa: ['Renovação automática ligada', 'a-planos'], renovacao_parou: ['Renovação automática desligada', 'a-alerta'], renovacao_recusada: ['O cartão não passou', 'a-alerta'], plano_cancelado: ['Plano cancelado', 'a-planos'],
@@ -18,7 +18,7 @@
   };
   var ACTIONS = {
     acesso_encerrado: 'Aparelho desconectado', dados_exportados: 'Cópia dos dados baixada', duas_etapas_ligadas: 'Código no celular ligado', duas_etapas_desligadas: 'Código no celular desligado', email_contato_ligado: 'E-mail de avisos confirmado', email_contato_desligado: 'E-mail de avisos retirado',
-    devolucao_pedida: 'Devolução pedida', dominio_pedido: 'Domínio pedido', endereco: 'Endereço do site escolhido', pedido_criado: 'Pagamento iniciado', plano_cancelado: 'Plano cancelado', plano_retomado: 'Plano retomado', projeto_excluido: 'Projeto excluído', projeto_recuperado: 'Projeto recuperado',
+    devolucao_pedida: 'Devolução pedida', revisao_pedida: 'Revisão do site suspenso pedida', dominio_pedido: 'Domínio pedido', endereco: 'Endereço do site escolhido', pedido_criado: 'Pagamento iniciado', plano_cancelado: 'Plano cancelado', plano_retomado: 'Plano retomado', projeto_excluido: 'Projeto excluído', projeto_recuperado: 'Projeto recuperado',
     publicacao: 'Publicação pedida', renovacao_pedida: 'Renovação automática pedida', despublicar: 'Site tirado do ar', dominio_removido: 'Domínio retirado'
   };
   var PAY = { aprovado: 'Aprovado', pendente: 'Aguardando pagamento', recusado: 'Recusado', estornado: 'Devolvido', contestado: 'Contestado' };

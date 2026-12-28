@@ -40,6 +40,13 @@ const { start, runner } = require('./ambiente');
       assert.equal(mine.data, true); assert.equal(other.data, false, 'a confirmação de uma conta não responde sobre outra');
       assert.equal(db.one(`select title from public.lks_projects where id='${id}'`).title, 'Padaria');
     });
+    await t('depois de sair, o acesso antigo não lê nem grava, nem direto no banco; os outros aparelhos continuam', async () => {
+      const one = await db.signIn('ana@teste.dev'), two = await db.signIn('ana@teste.dev'), read = async (w) => (await db.rest(w.token, 'GET', 'lks_projects')).data.length;
+      assert.equal(await read(one), 1); const out = await fetch(`${db.url}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: db.anon, Authorization: `Bearer ${one.token}` } }); assert.equal(out.status, 204);
+      assert.equal(await read(one), 0); assert.deepEqual((await db.rest(one.token, 'GET', 'profiles')).data, []); assert.equal((await rpc(one, 'lks_second_step', { p_user: ana.id })).data, false);
+      error(await rpc(one, 'lks_rename_project', { p_project: id, p_name: 'Depois de sair' }), 'code_required');
+      assert.equal(await read(two), 1); assert.equal(await read(ana), 1);
+    });
     await t('gravação direta nas tabelas é recusada, até nas próprias linhas', async () => {
       for (const [m, where, body] of [['PATCH', `lks_sites?project_id=eq.${id}`, { status: 'publicado' }], ['PATCH', `lks_projects?id=eq.${id}`, { title: 'x' }], ['DELETE', `lks_projects?id=eq.${id}`],
         ['POST', 'lks_projects', { user_id: ana.id, title: 'x', project_data: {}, theme: 'light' }], ['POST', 'lks_admins', { user_id: ana.id }], ['DELETE', `lks_project_versions?project_id=eq.${id}`]]) {

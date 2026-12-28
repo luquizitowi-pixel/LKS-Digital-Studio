@@ -76,6 +76,21 @@
   function doubt(question) {
     return T.button('Perguntar à IA da LKS', function () { dialog.close(); S.ask(question); }, 'lks-link');
   }
+  /* Pedido de revisão: avisa a equipe, mas não reativa o site */
+  function reviewBox() {
+    var r = data.review, box = el('div', 'pb-review');
+    if (r && r.status === 'aberto') { box.append(el('p', 'pb-ok', 'Pedido de revisão enviado em ' + date(r.created_at) + '. O site continua fora do ar até a conferência. A resposta aparece aqui e em Notificações.')); return box; }
+    if (r && r.status === 'recusado') box.append(el('p', 'pb-warn', 'Resposta ao seu último pedido: ' + r.answer));
+    var form = el('form'), label = el('label', '', 'O que você corrigiu?'), area = el('textarea');
+    area.id = label.htmlFor = 'pb-corrigi'; area.required = true; area.minLength = 3; area.maxLength = 500; area.rows = 3;
+    form.append(label, area, el('button', 'btn btn-primary', 'Já corrigi, pedir revisão'));
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      run('Enviando o pedido...', function () { return post('pedir_revisao', { mensagem: area.value }); }, 'Pedido enviado.');
+    });
+    box.append(form);
+    return box;
+  }
   function drawTop() {
     var top = el('div', 'pb-top'), info = el('div'), s = data.site, local = S.chats().find(function (c) { return c.cloud && c.cloud.id === id; });
     if (local && local.project) top.append(T.thumb(function () { return local.project; }));
@@ -91,8 +106,8 @@
     if (s.status === 'suspenso') body.append(el('p', 'pb-warn', s.suspended_reason === 'pagamento' ? 'O site está fora do ar porque a hospedagem venceu ou o pagamento foi devolvido. Nada foi apagado: pague abaixo e ele volta sozinho.' : 'O site foi suspenso pela equipe da LKS e está fora do ar. Nada foi apagado, e o projeto continua na sua conta.'));
     if (s.status === 'suspenso' && s.suspended_reason !== 'pagamento') body.append(
       el('p', 'pb-warn', s.suspended_reason && s.suspended_reason !== 'equipe' ? 'Motivo informado pela equipe: ' + s.suspended_reason : 'O motivo não foi informado.'),
-      el('p', '', 'Como regularizar: abra o projeto, corrija o que o motivo aponta e salve. A IA da LKS ajuda a entender e a corrigir. Só a equipe reativa o site.'),
-      doubt('Meu site foi suspenso. O que isso significa?'));
+      el('p', '', 'Como regularizar: abra o projeto, corrija o que o motivo aponta e salve. A IA da LKS ajuda a entender e a corrigir. Depois avise abaixo: a equipe confere e só então o site volta.'),
+      doubt('Meu site foi suspenso. O que isso significa?'), reviewBox());
   }
   function drawSlug() {
     var s = data.site, box = block('1. Endereço do site');
