@@ -26,15 +26,21 @@ O Cloudflare for SaaS, usado antes, foi retirado: exige cartão.
 
 O preço cobre o registro por 12 meses nas terminações `.br`, `.com`, `.net` e `.org`. O sistema **não compra domínios sozinho**:
 
-1. O cliente toca em **Pedir para a LKS registrar**. A tela diz que o domínio só é dele depois do registro concluído.
+1. O cliente toca em **Pedir para a LKS registrar** e informa quem vai ser o dono: nome, CPF ou CNPJ, telefone, endereço e CEP (para CNPJ, também a pessoa responsável). A tela diz que o domínio só é dele depois do registro concluído.
 2. O pedido chega por e-mail ao proprietário e aparece no painel, em Domínios, situação "Domínio para registrar".
-3. Você registra (o custo é seu, cerca de R$ 40 por ano no `.com.br`), coloca os dois servidores DNS, e o sistema termina o resto.
+3. No painel, em Domínios, toque em **Ver titular** e registre com esses dados (o custo é seu, cerca de R$ 40 por ano no `.com.br`), coloca os dois servidores DNS, e o sistema termina o resto.
 
 Quem prefere registrar por conta própria, ou já tem um domínio, segue o passo a passo na tela.
 
 **Outras terminações** custam mais. O sistema recusa o pedido de registro (`domain_costlier`) e explica. Ainda não existe venda com preço à parte: a lista fica em `BASE`, em `api/_lib/dominios.js`.
 
-**Falta decidir:** em nome de quem a LKS registra. O sistema não pede CPF ou CNPJ do titular, que o Registro.br exige.
+**O domínio fica sempre no nome do cliente** (decisão de 28/12/2026). Os dados do dono ficam na tabela `lks_domain_holders` (migração 014):
+
+- só o proprietário vê, com o código do celular, e cada consulta fica na auditoria, sem os dados;
+- não vão para e-mails nem registros;
+- são apagados quando o domínio é confirmado, removido, ou quando o pedido vence em 30 dias.
+
+**A conferir no primeiro registro real:** se o Registro.br aceita que a sua conta registre com o CPF ou CNPJ de outra pessoa. Alguns CPFs já ligados a outro provedor podem precisar de uma autorização do dono.
 
 **Renovação no registro:** pagar os R$ 149,90 renova o contrato com a LKS. Renovar no serviço de registro continua sendo tarefa manual. Use o filtro "Domínio vencendo ou vencido" do painel.
 

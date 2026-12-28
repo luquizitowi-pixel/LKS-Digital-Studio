@@ -35,6 +35,12 @@ with Plataforma() as P, sync_playwright() as pw:
     pg.locator('button:has-text("Publicar agora")').click(); until(pg, "() => document.querySelector('.pb-say').textContent.includes('Seu site está no ar')", limit=30)
     P.cmd('dns'); pg.click('.pb-domain button:has-text("Verificar agora")'); until(pg, "() => document.querySelector('.pb-domain').textContent.includes('A troca apareceu')"); check('com a troca feita avisa que falta só a rede', True)
     P.cmd('certificado'); pg.click('.pb-domain button:has-text("Verificar agora")'); pg.wait_for_timeout(5400); pg.click('.pb-domain button:has-text("Verificar agora")') if pg.locator('.pb-domain button:has-text("Verificar agora")').count() else None; until(pg, "() => document.querySelector('.pb-domain .pl-badge').textContent === 'Ativo com SSL'"); check('domínio ativo', pg.locator('text=Abrir www.florbela.com.br').count() == 1); shot(pg, 'pub-dominio-ativo')
+    # pedido de registro no nome do cliente
+    pg.fill('#pb-domain', 'rosabela.com.br'); pg.click('text=Consultar'); pg.click('button:has-text("Pedir para a LKS registrar")'); pg.wait_for_selector('#pb-h-nome'); check('CPF não pede responsável', pg.is_hidden('#pb-h-responsavel'))
+    for k, val in [('nome', 'Ana Rosa Lima'), ('documento', '11.222.333/0001-81'), ('responsavel', 'Ana Rosa Lima'), ('telefone', '(14) 99999-0000'), ('endereco', 'Rua das Flores, 10, Centro, Bauru, SP'), ('cep', '17010-000')]: pg.fill('#pb-h-' + k, val)
+    check('CNPJ pede responsável', pg.is_visible('#pb-h-responsavel')); check('formulário do titular sem rolagem lateral', overflow(pg) <= 0); pg.locator('.pb-holder').scroll_into_view_if_needed(); shot(pg, 'pub-titular')
+    pg.fill('#pb-h-documento', '529.982.247-26'); pg.click('text=Enviar pedido de registro'); until(pg, "() => (document.querySelector('.pb-holder .pb-warn') || {}).textContent === 'O CPF ou CNPJ não está certo. Confira os números.'"); check('CPF errado explica e não perde o que foi digitado', pg.input_value('#pb-h-nome') == 'Ana Rosa Lima')
+    pg.fill('#pb-h-documento', '529.982.247-25'); pg.click('text=Enviar pedido de registro'); until(pg, "() => document.querySelector('.pb').textContent.includes('no nome do titular que você informou')"); check('pedido enviado', '52998224725' not in pg.inner_text('.pb'))
     # quem não é da equipe
     c = page(b, P); c.goto(P.url + 'admin'); c.wait_for_selector('#ad-login', state='visible'); password(c, 'ana@teste.dev'); until(c, "() => document.getElementById('ad-say').classList.contains('is-bad')")
     check('cliente não entra no painel', c.inner_text('#ad-body') == '' and 'Total' not in c.inner_text('body'), c.inner_text('#ad-say'))
@@ -58,6 +64,7 @@ with Plataforma() as P, sync_playwright() as pw:
     for tab, text in [('Clientes', 'ana@teste.dev'), ('Pagamentos', 'Pagamentos'), ('Publicações', 'Publicada'), ('Domínios', 'www.florbela.com.br'), ('Eventos', 'conteúdo denunciado')]:
         a.click(f'#ad-nav >> text={tab}'); ready(a, text)
     ready(a, 'Negado'); check('todas as seções abrem', a.locator('#ad-nav [aria-current]').inner_text() == 'Eventos')
+    a.click('#ad-nav >> text=Domínios'); ready(a, 'www.rosabela.com.br'); check('dados do titular não aparecem sem pedir', '52998224725' not in a.inner_text('#ad-body')); a.click('text=Ver titular'); ready(a, '52998224725'); check('proprietário vê os dados para registrar', 'Ana Rosa Lima' in a.inner_text('#ad-body') and '17010000' in a.inner_text('#ad-body')); shot(a, 'admin-titular')
     m = page(b, P); m.goto(P.url + 'admin'); m.wait_for_selector('#ad-login', state='visible'); password(m, 'equipe@teste.dev'); m.wait_for_selector('#ad-code', state='visible'); check('no segundo acesso só pede o código', m.is_hidden('#ad-new')); shot(m, 'admin-cel-codigo'); digits(m, 'equipe@teste.dev'); ready(m, 'Resumo do mês'); wide = []
     for h in ['resumo', 'projetos', 'clientes', 'pagamentos', 'publicacoes', 'dominios', 'ia', 'eventos', 'acessos', 'projeto/' + pid]:
         m.evaluate("h => location.hash = h", h); until(m, "() => document.getElementById('ad-say').textContent === '' && document.getElementById('ad-body').children.length")

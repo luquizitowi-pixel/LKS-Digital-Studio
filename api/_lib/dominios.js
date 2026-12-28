@@ -34,6 +34,26 @@ function normalize(raw) {
 const BASE = ['br', 'com', 'net', 'org'];
 const covered = (root) => BASE.includes(root.split('.').at(-1));
 
+/* Titular do registro: quem é o dono do domínio. São os dados que o serviço de registro exige.
+   O CNPJ novo pode ter letras, com a mesma conta: cada caractere vale o código dele menos 48. */
+function validDocument(d) {
+  if (!/^(\d{11}|[0-9A-Z]{12}\d{2})$/.test(d) || /^(.)\1+$/.test(d)) return false;
+  const cpf = d.length === 11, digit = (n) => { let sum = 0; for (let i = 0; i < n; i++) sum += (d.charCodeAt(i) - 48) * (cpf ? n + 1 - i : ((n - 1 - i) % 8) + 2); const r = sum % 11; return r < 2 ? 0 : 11 - r; };
+  return digit(d.length - 2) === Number(d.at(-2)) && digit(d.length - 1) === Number(d.at(-1));
+}
+function holder(input) {
+  const h = input && typeof input === 'object' ? input : {}, text = (v) => String(v || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim(), digits = (v) => String(v || '').replace(/\D/g, '');
+  const out = { nome: text(h.nome), documento: String(h.documento || '').toUpperCase().replace(/[.\-/\s]/g, ''), responsavel: text(h.responsavel) || null, telefone: digits(h.telefone).replace(/^55(?=\d{10,11}$)/, ''), endereco: text(h.endereco), cep: digits(h.cep) };
+  const bad = (code) => { throw new D.AppError(code); }, size = (v, a, b) => v && v.length >= a && v.length <= b;
+  if (!size(out.nome, 5, 120)) bad('holder_name');
+  if (!validDocument(out.documento)) bad('holder_document');
+  if (out.documento.length === 11) out.responsavel = null; else if (!size(out.responsavel, 5, 120)) bad('holder_responsible');
+  if (!/^\d{10,11}$/.test(out.telefone)) bad('holder_phone');
+  if (!size(out.endereco, 10, 200)) bad('holder_address');
+  if (!/^\d{8}$/.test(out.cep)) bad('holder_zip');
+  return out;
+}
+
 /* "não existe" é resposta; falha de rede não é */
 const lookup = (work) => work.catch((e) => { if (e.code === 'ENODATA' || e.code === 'ENOTFOUND') return []; throw new D.AppError('dns_down'); });
 const readTxt = async (root) => (await lookup(resolver().resolveTxt(txtName(root)))).map((v) => v.join('').trim());
@@ -160,4 +180,4 @@ async function removeHostname({ host, raiz, cf_id: id }) {
   if (!zone || zone.name !== raiz || zone.name === D.env('LKS_SITES_DOMAIN') || !host.endsWith(raiz)) return;
   await cf('DELETE', `/zones/${id}`);
 }
-module.exports = { configured, ping, txtName, normalize, covered, availability, check, checkDue, removeHostname };
+module.exports = { configured, ping, txtName, normalize, covered, holder, availability, check, checkDue, removeHostname };

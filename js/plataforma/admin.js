@@ -6,7 +6,7 @@
   var STATUS = { nao_publicado: 'Não publicado', aguardando_pagamento: 'Aguardando pagamento', pago: 'Pago', aguardando_processamento: 'Aguardando processamento', preparando: 'Preparando', publicando: 'Publicando', verificando: 'Verificando', publicado: 'Publicado', falha: 'Falha', suspenso: 'Suspenso', despublicado: 'Despublicado',
     na_fila: 'Na fila', publicada: 'Publicada', falhou: 'Falhou', cancelada: 'Cancelada', aprovado: 'Aprovado', pendente: 'Pendente', recusado: 'Recusado', cancelado: 'Cancelado', expirado: 'Expirado', estornado: 'Estornado', contestado: 'Contestado',
     publicacao: 'Publicação', atualizacao: 'Atualização', recuperacao: 'Recuperação', dominio: 'Domínio', endereco: 'Endereço', versao: 'Versão', credit_card: 'Cartão', debit_card: 'Cartão de débito', account_money: 'Saldo Mercado Pago', reembolso_parcial: 'Reembolso parcial', sem_projeto: 'Projeto apagado', duplicado: 'Pago em duplicidade',
-    publicacao_pedida: 'Publicação pedida', publicacao_automatica: 'Publicação automática', projeto_excluido: 'Projeto excluído', dominio_pedido: 'Domínio pedido', dominio_verificado: 'Domínio verificado', dominio_ativo: 'Domínio ativo', dominio_vencido: 'Domínio próprio vencido e desligado', dominio_removido: 'Domínio removido', mensalidade: 'Mensalidade vencida', aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo',
+    publicacao_pedida: 'Publicação pedida', publicacao_automatica: 'Publicação automática', projeto_excluido: 'Projeto excluído', dominio_pedido: 'Domínio pedido', titular_visto: 'Dados do titular vistos', dominio_verificado: 'Domínio verificado', dominio_ativo: 'Domínio ativo', dominio_vencido: 'Domínio próprio vencido e desligado', dominio_removido: 'Domínio removido', mensalidade: 'Mensalidade vencida', aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo',
     proprietario: 'Proprietário', equipe: 'Equipe', suporte: 'Suporte', retirada: 'Retirada', equipe_mudou: 'Equipe alterada', celular_cadastrado: 'Celular cadastrado', celular_zerado: 'Celular zerado', painel_aberto: 'Painel aberto', painel_codigo: 'Código do painel', acesso_encerrado: 'Acesso encerrado', bloqueado: 'Bloqueado', ia_orcamento: 'Orçamento da IA', ia_desbloqueio: 'IA liberada',
     concluida: 'Concluída', recusada: 'Recusada', reservada: 'Em andamento', sem_resposta: 'Sem resposta', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
   var ROLES = { proprietario: 'Proprietário: faz tudo, inclusive mudar a equipe', equipe: 'Equipe: cuida dos sites e vê os pagamentos', suporte: 'Suporte: atende clientes, sem ver valores totais nem tirar sites do ar' };
@@ -271,6 +271,20 @@
     }, 'lks-link'));
     return cell;
   }
+  /* Dados do dono, para registrar no nome dele. Só aparecem depois do toque, que fica na auditoria. */
+  function holder(d) {
+    if (!can('titular')) return 'Pedido';
+    var cell = el('div'), b = el('button', 'lks-link', 'Ver titular'); b.type = 'button';
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try {
+        var t = (await api('GET', { acao: 'titular', dominio: d.id })).titular, dl = el('dl', 'pb-record');
+        [['Domínio', t.dominio], ['Nome', t.nome], ['CPF ou CNPJ', t.documento], ['Responsável', t.responsavel], ['Telefone', t.telefone], ['E-mail', t.email], ['Endereço', t.endereco], ['CEP', t.cep]].forEach(function (x) { if (x[1]) { var row = el('div'); row.append(el('dt', '', x[0]), el('dd', '', x[1])); dl.append(row); } });
+        cell.replaceChildren(dl);
+      } catch (e) { b.disabled = false; tell(e.message, true); }
+    });
+    cell.append('Pedido ', b); return cell;
+  }
   var RENEWAL = [['Renova', function (r) { return r.plan === 'dominio' ? 'Domínio, por ano' : 'Hospedagem, por mês'; }], ['Valor', function (r) { return money(r.amount_cents); }], ['Situação', function (r) { return badge(r.status === 'ativa' ? 'ativo' : r.status); }],
     ['Próxima cobrança', function (r) { return r.status === 'ativa' && !(r.parando || r.stop_asked_at) ? day(r.next_at || r.starts_at) : ''; }], ['Aviso', function (r) { return r.status === 'cancelada' ? 'Motivo: ' + name(r.stop_reason || 'Mercado Pago') : r.parando || r.stop_asked_at ? 'Desligando no Mercado Pago' : r.recusada || r.last_error ? 'Cartão recusado' : ''; }], ['Criada em', function (r) { return day(r.created_at); }]];
   var LISTS = {
@@ -280,7 +294,7 @@
     clientes: ['clientes', [['E-mail', function (c) { return c.email; }], ['Projetos', function (c) { var a = el('a', 'lks-link', String(c.projetos)); a.href = '#projetos?busca=' + encodeURIComponent(c.email); return a; }], ['No ar', function (c) { return String(c.no_ar); }], ['Pago', function (c) { return c.pago_centavos === undefined ? '' : money(c.pago_centavos); }], ['Cadastro', function (c) { return day(c.created_at); }], ['Último acesso', function (c) { return when(c.last_sign_in_at); }]]],
     pagamentos: ['pedidos', [['Projeto', projectOf]].concat(ORDER)],
     publicacoes: ['publicacoes', [['Projeto', projectOf]].concat(DEPLOY)],
-    dominios: ['dominios', [['Domínio', function (d) { return d.host; }], ['Projeto', projectOf], ['Situação', function (d) { return badge(d.status); }], ['Registro pela LKS', function (d) { return d.needs_registration ? 'Pedido' : ''; }], ['Aviso', function (d) { return name(d.error_code); }], ['Pedido em', function (d) { return when(d.created_at); }]]],
+    dominios: ['dominios', [['Domínio', function (d) { return d.host; }], ['Projeto', projectOf], ['Situação', function (d) { return badge(d.status); }], ['Registro pela LKS', function (d) { return d.needs_registration ? holder(d) : ''; }], ['Aviso', function (d) { return name(d.error_code); }], ['Pedido em', function (d) { return when(d.created_at); }]]],
     eventos: ['eventos', [['Projeto', function (e) { return open(e.project_id, e.project_id && e.project_id.slice(0, 8)); }]].concat(EVENT)]
   };
   function list(kind, d, query) {

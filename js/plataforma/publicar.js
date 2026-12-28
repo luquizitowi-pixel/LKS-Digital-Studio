@@ -286,6 +286,33 @@
     ]), link);
     return box;
   }
+  /* Quem vai ser o dono. São os dados que o serviço de registro exige; somem da LKS quando o registro termina. */
+  function holderForm(r) {
+    var form = el('form', 'pb-slug pb-holder'), inputs = {}, box = {}, note = el('p', 'pb-warn');
+    [['nome', 'Nome completo ou razão social', 120, 'name'], ['documento', 'CPF ou CNPJ', 18, 'off'], ['responsavel', 'Nome completo da pessoa responsável pela empresa', 120, 'off'], ['telefone', 'Telefone com DDD', 20, 'tel'], ['endereco', 'Endereço: rua, número, bairro, cidade e estado', 200, 'street-address'], ['cep', 'CEP', 9, 'postal-code']].forEach(function (f) {
+      var wrap = box[f[0]] = el('div'), label = el('label', '', f[1]), input = inputs[f[0]] = el('input');
+      input.id = label.htmlFor = 'pb-h-' + f[0]; input.maxLength = f[2]; input.autocomplete = f[3]; input.required = f[0] !== 'responsavel';
+      if (f[0] === 'telefone') input.type = 'tel'; if (f[0] === 'cep') input.inputMode = 'numeric';
+      wrap.append(label, input); form.append(wrap);
+    });
+    var company = function () { var yes = inputs.documento.value.replace(/[^0-9a-z]/gi, '').length > 11; box.responsavel.hidden = !yes; inputs.responsavel.required = yes; };
+    inputs.documento.addEventListener('input', company); company();
+    note.setAttribute('role', 'alert'); note.hidden = true;
+    form.prepend(el('h4', '', 'Quem vai ser o dono de ' + r.root + '?'), el('p', 'st-small', 'O domínio é registrado no nome desta pessoa ou empresa, não no da LKS. O serviço de registro exige estes dados. Só o proprietário da LKS vê, para fazer o registro, e eles são apagados daqui quando o registro termina ou o pedido é cancelado.'));
+    form.append(note, T.button('Enviar pedido de registro', function () { form.requestSubmit(); }, 'btn btn-primary'));
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var holder = {}; Object.keys(inputs).forEach(function (k) { holder[k] = inputs[k].value; });
+      /* fora do run: um erro redesenharia a tela e apagaria o que a pessoa digitou */
+      if (busy) return;
+      busy = true; note.hidden = true; say.textContent = 'Enviando o pedido...'; lock(true);
+      var next = null;
+      try { next = await post('dominio', { nome: r.host, registrar: true, titular: holder }); } catch (error) { note.textContent = error.message; note.hidden = false; say.textContent = ''; }
+      busy = false; lock(false);
+      if (next) run('', function () { return next; }, 'Pedido enviado.');
+    });
+    return form;
+  }
   function howToDns(d) {
     var br = /\.br$/.test(d.root), box = el('details', 'pb-help');
     box.append(el('summary', '', 'Passo a passo para trocar os servidores'), steps([
@@ -306,7 +333,7 @@
       head.append(el('strong', '', d.host), el('span', 'pl-badge is-' + (d.status === 'ativo' ? 'publicado' : 'verificando'), { aguardando_dns: 'Falta trocar o DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo com SSL' }[d.status]));
       card.append(head);
       if (d.status === 'ativo') { var a = el('a', 'lks-link', 'Abrir ' + d.host); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; card.append(a); }
-      if (d.needs_registration) card.append(el('p', '', 'Pedido de registro enviado para a LKS. O pedido não gera cobrança, e a situação aparece aqui. O pedido vale até ' + date(d.expires_at) + '.'));
+      if (d.needs_registration) card.append(el('p', '', 'Pedido de registro enviado para a LKS, no nome do titular que você informou. O pedido não gera cobrança, e a situação aparece aqui. O pedido vale até ' + date(d.expires_at) + '.'));
       if (d.status === 'aguardando_dns') {
         var show = function (pairs) {
           var record = el('dl', 'pb-record'), tools = el('div', 'pl-actions');
@@ -347,7 +374,7 @@
         if (r.www) result.append(el('p', 'st-small', 'O site vai abrir em ' + r.host + '. Quem digitar só ' + r.root + ' cai no mesmo lugar.'));
         if (r.mail) result.append(el('p', '', 'Este domínio já tem e-mail. Ligar ao site troca os servidores DNS dele. Copiamos os registros que encontramos, mas combine com quem cuida do e-mail antes de trocar.'));
         result.append(T.button(r.registered ? 'Este domínio é meu, ligar ao site' : 'Já registrei, ligar ao site', add(false), 'btn btn-ghost'));
-        if (!r.registered && r.included) result.append(el('p', '', 'O registro por 12 meses já está incluído no que você pagou. O pedido não gera cobrança. O domínio só é seu depois que o registro for concluído, e a situação aparece aqui.'), T.button('Pedir para a LKS registrar', add(true), 'btn btn-primary'));
+        if (!r.registered && r.included) result.append(el('p', '', 'O registro por 12 meses já está incluído no que você pagou. O pedido não gera cobrança. O domínio só é seu depois que o registro for concluído, e a situação aparece aqui.'), T.button('Pedir para a LKS registrar', function () { form.after(holderForm(r)); form.remove(); document.getElementById('pb-h-nome').focus(); }, 'btn btn-primary'));
         if (!r.registered && !r.included) result.append(el('p', 'pb-warn', 'Esta terminação custa mais para registrar e ainda não está à venda pela LKS. Escolha .com.br, .com, .net ou .org, ou registre você mesmo e ligue ao site.'));
         if (!r.registered) result.append(howToRegister(r.root));
       } catch (error) { result.replaceChildren(el('p', '', error.message)); }

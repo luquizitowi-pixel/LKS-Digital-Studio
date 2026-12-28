@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 013. Elas só acrescentam, e podem ser repetidas. **Da 002 à 012 estão aplicadas no banco real** desde 23/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013, conferida no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
+Migrações em `supabase/migrations/`, de 002 a 014. Elas só acrescentam, e podem ser repetidas. **Da 002 à 012 estão aplicadas no banco real** desde 23/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013, conferida no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|
@@ -10,6 +10,7 @@ Migrações em `supabase/migrations/`, de 002 a 013. Elas só acrescentam, e pod
 | `lks_deployments` | Publicações e fila | Lê as próprias |
 | `lks_orders` | Pedidos. Valor e dono não mudam; não podem ser apagados | Lê os próprios |
 | `lks_domains` | Domínios próprios | Lê os próprios |
+| `lks_domain_holders` | Dono do domínio a registrar. Apagado quando o registro termina | Lê os próprios |
 | `lks_stores`, `lks_products` | Loja e produtos | Lê os próprios |
 | `lks_shop_orders`, `lks_shop_items` | Pedidos feitos na loja do cliente. Não têm relação com `lks_orders`, que são os pagamentos à LKS | Lê os da própria loja, sem a chave do comprador |
 | `lks_subscriptions` | Renovação automática. Valor e plano não mudam; não pode ser apagada | Lê as próprias, sem o código do provedor |

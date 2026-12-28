@@ -22,6 +22,12 @@ const MESSAGES = {
   domain_not_configured: [503, 'O domínio próprio ainda não está ligado. Se tiver dúvida, pergunte à IA da LKS em Criar meu site.'],
   domain_invalid: [400, 'Esse domínio não é válido. Escreva como seusite.com.br.'],
   domain_costlier: [409, 'Essa terminação custa mais para registrar, e o valor precisa ser calculado à parte. Ela ainda não está à venda por aqui. Escolha .com.br, .com, .net ou .org, ou registre no seu nome e ligue ao site.'],
+  holder_name: [400, 'Escreva o nome completo de quem vai ser o dono do domínio.'],
+  holder_document: [400, 'O CPF ou CNPJ não está certo. Confira os números.'],
+  holder_responsible: [400, 'Para CNPJ, escreva também o nome completo da pessoa responsável.'],
+  holder_phone: [400, 'Escreva o telefone com DDD.'],
+  holder_address: [400, 'Escreva o endereço completo: rua, número, bairro, cidade e estado.'],
+  holder_zip: [400, 'O CEP precisa ter 8 números.'],
   domain_plan_required: [402, 'Contrate o domínio próprio em Plano e pagamento, com a hospedagem em dia, para ligar o seu endereço.'],
   too_many_domains: [409, 'Cada site pode ter até 3 domínios.'],
   dns_down: [503, 'Não foi possível consultar o DNS agora. Tente de novo em instantes.'],
@@ -104,12 +110,14 @@ module.exports = D.route({
       await M.syncSite(id);
       return situation(id, user);
     },
-    dominio: async ({ id, nome, registrar }, user) => {
+    dominio: async ({ id, nome, registrar, titular }, user) => {
       if (!Domains.configured()) throw new D.AppError('domain_not_configured');
       await D.limit(`dominio:${user.id}`, 60, 3600);
       const { host, root } = Domains.normalize(nome);
       if (registrar === true && !Domains.covered(root)) throw new D.AppError('domain_costlier');
-      const made = await D.rpc('lks_add_domain', { p_owner: user.id, p_project: D.needId(id), p_host: host, p_register: registrar === true, p_root: root });
+      const made = registrar === true
+        ? await D.rpc('lks_register_domain', { p_owner: user.id, p_project: D.needId(id), p_host: host, p_root: root, p_holder: Domains.holder(titular) })
+        : await D.rpc('lks_add_domain', { p_owner: user.id, p_project: D.needId(id), p_host: host, p_register: false, p_root: root });
       await examine(made);
       return situation(id, user);
     },

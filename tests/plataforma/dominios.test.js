@@ -113,8 +113,25 @@ console.error = (...a) => { if (process.env.VERBOSE) real(...a); };
       db.sql(`select public.lks_reactivate('${id}', null, 'equipe')`); await api(ana, 'POST', 'projetos', { acao: 'excluir', id }); await sleep(5200); assert.equal((await L.visit(d.host)).status, 404);
       db.sql(`delete from public.lks_projects where id='${id}'`); await L.queue(); assert.deepEqual(cf.names(), []); assert.equal(db.sql('select count(*) from public.lks_cleanup'), '0');
     });
+    const HOLDER = { nome: 'Bia Souza Lima', documento: '529.982.247-25', telefone: '(14) 99999-0000', endereco: 'Rua das Flores, 10, Centro, Bauru, SP', cep: '17010-000' };
+    await t('registro no nome do cliente: dados conferidos, só o proprietário vê, e somem quando o registro termina', async () => {
+      const ask = (titular) => post(bia, 'dominio', other, { nome: 'titular.com.br', registrar: true, titular }), n = () => Number(db.sql('select count(*) from public.lks_domain_holders'));
+      for (const [change, code] of [[{ nome: 'x' }, 'holder_name'], [{ documento: '529.982.247-26' }, 'holder_document'], [{ documento: '111.111.111-11' }, 'holder_document'], [{ documento: '11.222.333/0001-81' }, 'holder_responsible'], [{ documento: '11.222.333/0001-82' }, 'holder_document'], [{ telefone: '123' }, 'holder_phone'], [{ endereco: 'Rua' }, 'holder_address'], [{ cep: '1' }, 'holder_zip']]) assert.equal((await ask({ ...HOLDER, ...change })).code, code);
+      assert.equal((await ask()).code, 'holder_name'); assert.equal(db.sql(`select count(*) from public.lks_domains where project_id='${other}'`), '0', 'sem titular não há pedido');
+      const { holder } = require('../../api/_lib/dominios'); assert.equal(holder({ ...HOLDER, documento: '12.ABC.345/01DE-35', responsavel: 'Bia Souza Lima' }).documento, '12ABC34501DE35');
+      const made = await ask(HOLDER); assert.equal(made.status, 200, made.body.toString()); const x = made.json.domains[0]; assert.equal(n(), 1); assert(!/52998224725|Flores/.test(made.body.toString()));
+      assert.equal(db.sql(`set role authenticated; select set_config('request.jwt.claims', '{"sub":"${ana.id}","aal":"aal1"}', false); select count(*) from public.lks_domain_holders`).split('\n').pop(), '0', 'outra conta não vê');
+      assert.throws(() => db.sql('set role anon; select * from public.lks_domain_holders')); assert.throws(() => db.sql('set role service_role; select * from public.lks_domain_holders'));
+      const data = (await api(bia, 'GET', 'conta', { acao: 'exportar' })).json; assert.equal(data.titulares_de_dominio[0].document, '52998224725');
+      const boss = await db.signUp('chefe@teste.dev'); const see = (role) => { db.sql(`insert into public.lks_admins (user_id, role) values ('${boss.id}', '${role}') on conflict (user_id) do update set role = excluded.role`); return () => api(boss, 'GET', 'admin', { acao: 'titular', dominio: x.id }); };
+      const go = see('equipe'); await L.panel(boss); assert.equal((await go()).code, 'role_denied'); assert.throws(() => db.sql(`select public.lks_domain_holder('${boss.id}', '${x.id}')`), /role_denied/);
+      const t1 = await see('proprietario')(); assert.equal(t1.status, 200, t1.body.toString()); assert.deepEqual([t1.json.titular.documento, t1.json.titular.cep, t1.json.titular.telefone], ['52998224725', '17010000', '14999990000']);
+      const log = db.sql("select detail::text from public.lks_audit where action='titular_visto'"); assert(log.includes('titular.com.br') && !log.includes('52998224725')); assert(!db.sql('select coalesce(string_agg(detail::text, 1::text), 1::text) from public.lks_notices').includes('52998224725'));
+      db.sql(`update public.lks_domains set needs_registration=false where id='${x.id}'`); assert.equal(n(), 0, 'registro concluído apaga');
+      await post(bia, 'remover_dominio', other, { dominio: x.id }); const again = (await ask(HOLDER)).json.domains[0]; assert.equal(n(), 1); await post(bia, 'remover_dominio', other, { dominio: again.id }); assert.equal(n(), 0, 'pedido cancelado apaga');
+    });
     await t('limite de 3 e pedido esquecido expira', async () => {
-      for (const n of ['a1.com', 'a2.com', 'a3.com']) await post(bia, 'dominio', other, { nome: n, registrar: true }); assert.equal((await post(bia, 'dominio', other, { nome: 'a4.com' })).code, 'too_many_domains');
+      for (const n of ['a1.com', 'a2.com', 'a3.com']) await post(bia, 'dominio', other, { nome: n, registrar: true, titular: HOLDER }); assert.equal((await post(bia, 'dominio', other, { nome: 'a4.com' })).code, 'too_many_domains');
       db.sql("update public.lks_domains set expires_at=now()-interval '1 day'"); await L.queue(); assert.equal(db.sql('select count(*) from public.lks_domains'), '0');
     });
     await t('verificador nunca abre endereço interno', async () => {

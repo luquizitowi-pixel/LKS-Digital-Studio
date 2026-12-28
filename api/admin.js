@@ -12,7 +12,7 @@ const Plans = require('./_lib/planos');
 /* O que cada função pode. O proprietário pode tudo; a tela só mostra o que a pessoa pode, mas quem decide é esta lista. */
 const SUPPORT = ['eu', 'codigo_novo', 'codigo', 'acessos', 'acesso_encerrar', 'projetos', 'clientes', 'projeto', 'publicacoes', 'dominios', 'tentar_de_novo', 'conferir_pagamento'];
 const TEAM = [...SUPPORT, 'resumo', 'pagamentos', 'eventos', 'suspender', 'reativar', 'despublicar', 'ia', 'ia_liberar', 'assinaturas', 'devolucoes', 'parar_renovacao'];
-const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar', 'equipe_celular', 'ia_mudar', 'precos', 'precos_mudar', 'devolver', 'devolucao_recusar'];
+const OWNER = [...TEAM, 'pronto', 'email_teste', 'equipe', 'equipe_mudar', 'equipe_celular', 'ia_mudar', 'precos', 'precos_mudar', 'devolver', 'devolucao_recusar', 'titular'];
 const CAN = { proprietario: OWNER, equipe: TEAM, suporte: SUPPORT };
 
 const AI_RULES = ['enabled', 'month_usd', 'day_usd', 'visitor_percent', 'user_month_usd', 'project_month_usd', 'visitor_day_usd'];
@@ -73,6 +73,8 @@ module.exports = D.route({
     projeto: async ({ id }) => details(id),
     pagamentos: async ({ situacao, pagina }) => ({ por_pagina: PER, pedidos: await D.select(`lks_orders?select=${ORDER}${/^[a-z]{4,12}$/.test(situacao || '') ? `&status=eq.${situacao}` : ''}&order=created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
     publicacoes: async ({ situacao, pagina }) => ({ por_pagina: PER, publicacoes: await D.select(`lks_deployments?select=id,project_id,version_number,kind,status,attempts,error_code,files,bytes,url,created_at,finished_at,lks_projects(title)${/^[a-z_]{4,12}$/.test(situacao || '') ? `&status=eq.${situacao}` : ''}&order=created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
+    /* Dados para registrar o domínio no nome do cliente. Só o proprietário vê, e cada leitura fica na auditoria. */
+    titular: async ({ dominio }, user) => ({ titular: await D.rpc('lks_domain_holder', { p_actor: user.id, p_domain: D.needId(dominio) }) }),
     dominios: async ({ pagina }) => ({ por_pagina: PER, dominios: await D.select(`lks_domains?select=id,project_id,host,status,needs_registration,error_code,created_at,active_at,expires_at,lks_projects(title)&order=needs_registration.desc,created_at.desc&limit=${PER}&offset=${page(pagina)}`) }),
     eventos: async ({ pagina }) => ({ por_pagina: PER, eventos: await D.select(`lks_audit?select=id,at,actor_id,actor_kind,project_id,action,result,detail&order=id.desc&limit=${PER}&offset=${page(pagina)}`) }),
   },
