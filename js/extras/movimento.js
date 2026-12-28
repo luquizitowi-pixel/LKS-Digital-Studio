@@ -10,7 +10,7 @@
   function el(tag, name, text) { var n = document.createElement(tag); if (name) n.className = name; if (text) n.textContent = text; return n; }
 
   /* ---------- Entrada dos blocos, uma vez só ---------- */
-  var BLOCKS = '.index-list li,.prose p,.facts>div,.section-title,.principles>div,.service,.solution-tabs,.solutions-cta,.assistant-picker,.lks-block,.mv-demo,.of-gains li';
+  var BLOCKS = '.index-list li,.prose p,.facts>div,.section-title,.principles>div,.service,.solution-tabs,.solutions-cta,.assistant-picker,.lks-block,.mv-demo,.of-gains li,.of-card,.of-year,.of-compare>:not(.of-pair),.of-site,.of-block>:is(.of-lead,.btn),.of-home,.ct-home>:not(.section-title),.prose-page>h2,.acc-faq';
   var watcher = 'IntersectionObserver' in window && new IntersectionObserver(function (list) {
     var n = 0;
     list.forEach(function (entry) {
@@ -18,23 +18,35 @@
       entry.target.style.setProperty('--mv-d', Math.min(n++, 6) * 70 + 'ms');
       entry.target.classList.add('mv-in');
       watcher.unobserve(entry.target);
+      setTimeout(done, 1400, entry.target); /* na abertura da página o navegador pode pular a transição e nunca avisar que terminou */
     });
   }, { rootMargin: '0px 0px -6% 0px' });
   function prepare(name) {
     var view = document.getElementById('view-' + name);
     if (!watcher || !view || calm()) return;
-    view.querySelectorAll(BLOCKS).forEach(function (node) {
-      if (node.classList.contains('mv')) return;
-      node.classList.add('mv');
-      watcher.observe(node);
-    });
+    view.querySelectorAll(BLOCKS).forEach(enter);
+    document.querySelectorAll('.site-footer .footer-inner>*,.lks-share').forEach(enter);
   }
+  function enter(node) {
+    if (node.classList.contains('mv')) return;
+    node.classList.add('mv');
+    watcher.observe(node);
+  }
+  /* Os preços chegam do servidor e redesenham os planos: a entrada vale para o desenho novo, a menos que a pessoa já tenha visto o anterior. */
+  document.addEventListener('lks:precos', function () {
+    var view = document.getElementById('view-planos');
+    if (!view || !view.classList.contains('is-active') || view.querySelector('[data-oferta] .mv-in') || !view.querySelector('[data-oferta] .mv')) return;
+    queueMicrotask(function () { prepare('planos'); });
+  });
   /* terminada a entrada, o bloco volta a ser um bloco comum, com as transições próprias dele */
   document.addEventListener('transitionend', function (e) {
     if (e.propertyName !== 'opacity' || !e.target.classList.contains('mv-in')) return;
-    e.target.style.removeProperty('--mv-d');
-    e.target.classList.add('mv-done');
+    done(e.target);
   });
+  function done(node) {
+    node.style.removeProperty('--mv-d');
+    node.classList.add('mv-done');
+  }
 
   /* ---------- Argola: segue o mouse e sobe mais devagar que a página ---------- */
   var ring = document.querySelector('.ring3d'), queued = false, px = 0, py = 0;
@@ -192,6 +204,9 @@
     wait.observe(root, { attributes: true, attributeFilter: ['class'] });
   }
   document.addEventListener('lks:view', function (e) { begin(e.detail.view); });
-  var now = document.querySelector('.view.is-active');
-  if (now) begin(now.dataset.view);
+  /* espera os outros programas desenharem a página (os planos, por exemplo) antes de preparar a primeira entrada */
+  document.addEventListener('DOMContentLoaded', function () {
+    var now = document.querySelector('.view.is-active');
+    if (now) begin(now.dataset.view);
+  });
 })();

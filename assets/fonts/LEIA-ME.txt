@@ -1,0 +1,6 @@
+Letras do site da LKS.
+
+Inter: os .woff2 são os mesmos .woff em formato mais leve, com as mesmas letras.
+TeX Gyre Adventor (GUST e-foundry, licença GUST Font License): o .woff2 é uma versão reduzida do .otf original,
+com letras latinas, acentos, números, pontuação e símbolos. Ficaram de fora o grego e letras raras.
+O original completo é o texgyreadventor-regular.otf, desta mesma pasta.

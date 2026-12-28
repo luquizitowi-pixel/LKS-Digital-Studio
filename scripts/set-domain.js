@@ -25,6 +25,7 @@ html = html
   .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${abs('assets/og-lks.jpg')}$2`)
   .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${abs('assets/og-lks.jpg')}$2`)
   .replace(/("image": ")[^"]*(")/, `$1${abs('assets/og-lks.jpg')}$2`)
+  .replace(/("url": ")[^"]*(")/, `$1${site}/$2`)
   .replace(/("logo": ")[^"]*(")/, `$1${abs('assets/perfil-lks.png')}$2`);
 fs.writeFileSync(file, html);
 
