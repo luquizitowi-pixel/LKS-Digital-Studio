@@ -30,7 +30,7 @@ html.menu-open .account-trigger{display:none}
 
 /* === zz-menu-b === */
 /* Menu "Monograma" (TeX Gyre Adventor, GUST Font License) e linha em movimento. */
-@font-face{font-family:"LKS Adventor";src:url("../../assets/fonts/texgyreadventor-regular.otf") format("opentype");font-display:swap}
+@font-face{font-family:"LKS Adventor";src:url("../assets/fonts/texgyreadventor-regular.woff2") format("woff2");font-display:swap}
 /* Cabeçalho: transparente no topo (o fundo aparece) e escuro ao rolar, sem desfoque. */
 .site-header{border-bottom-color:transparent;transition:border-color .25s}
 .site-header::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--k000000);opacity:0;transition:opacity .25s}

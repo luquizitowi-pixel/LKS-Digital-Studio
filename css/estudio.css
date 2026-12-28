@@ -57,7 +57,7 @@
 .st-msg.is-mine{align-self:flex-end;max-width:84%;display:grid;justify-items:end;gap:8px}
 .st-msg.is-mine .st-text{padding:11px 18px;border-radius:22px;background:var(--k24272b)}
 .st-msg.is-ai{align-self:flex-start;padding-left:40px;position:relative}
-.st-msg.is-ai::before,.st-busy::before{content:"";position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:#000 url("../assets/logo-lks.png") center/19px no-repeat;border:1px solid var(--line)}
+.st-msg.is-ai::before,.st-busy::before{content:"";position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:#000 url("../assets/logo-lks.webp") center/19px no-repeat;border:1px solid var(--line)}
 .st-files{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .st-files img{width:auto;max-width:min(240px,64vw);max-height:220px;border-radius:18px}
 .st-file{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;font-size:.9rem}

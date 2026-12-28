@@ -95,5 +95,5 @@
   head();
 
   logo.onload = function () { scenes.forEach(drawLogo); };
-  logo.src = 'assets/logo-lks.png';
+  logo.src = 'assets/logo-lks.webp';
 })();
