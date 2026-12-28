@@ -317,34 +317,75 @@ html:not(.reduce-motion) .mv-pill{transition:transform .45s cubic-bezier(.3,1.2,
 /* Preços e comparação de endereços (js/extras/oferta.js). O verde é só para preço, benefício e destaque. */
 :root{--green:#5fdc93;--green-line:rgba(95,220,147,.45);--green-wash:rgba(95,220,147,.07)}
 html.claro{--green:#0a6b35;--green-line:rgba(10,107,53,.42);--green-wash:rgba(10,107,53,.05)}
-.of{display:grid;gap:22px;min-width:0}
+.of{container:of/inline-size;display:grid;gap:clamp(28px,5vw,48px);min-width:0}
 .of h3{margin:0;font-weight:500;font-size:1.05rem;color:var(--ink)}
 .of p{margin:0;color:var(--ink-2);font-size:.92rem;line-height:1.55;white-space:normal}
-.of-cards{display:grid;gap:12px}
-.of-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--wash);min-width:0}
-.of .of-price{color:var(--ink-2);font-size:.95rem}
-.of-price b,.of-total b,.price{white-space:nowrap;color:var(--green);font-weight:600}
-.of-price b{display:block;font-size:1.9rem;line-height:1.15;letter-spacing:-.02em}
-.of-best{border-color:var(--green-line);background:linear-gradient(160deg,var(--green-wash),transparent 60%),var(--wash);box-shadow:0 0 0 1px var(--green-line),0 18px 50px -30px var(--green)}
-.of-best strong{color:var(--green);font-weight:500}
-.of-tag{position:absolute;right:16px;top:16px;padding:4px 10px;border:1px solid var(--green-line);border-radius:99px;color:var(--green);font-size:.74rem}
-.of-card ul{margin:0;padding:0;list-style:none;display:grid;gap:7px;color:var(--ink-2);font-size:.9rem}
-.of-card li{position:relative;padding-left:22px}
-.of-card li::before{content:"";position:absolute;left:4px;top:.32em;width:5px;height:10px;border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.of-cards{display:grid;gap:14px}
+.of-card{position:relative;display:flex;flex-direction:column;gap:14px;padding:24px 20px;border:1px solid var(--line);border-radius:18px;background:var(--wash);min-width:0;transition:border-color .25s,box-shadow .25s}
+.of-card h3{font:300 1.55rem/1.15 var(--font-display);letter-spacing:-.01em}
+.of-best{border-color:transparent;background:linear-gradient(170deg,rgba(var(--hi),.09),transparent 55%) padding-box,linear-gradient(var(--bg),var(--bg)) padding-box,var(--silver) border-box;box-shadow:0 24px 60px -38px rgba(var(--hi),.55)}
+.of-card.is-on{outline:2px solid var(--green);outline-offset:3px}
+.of .of-tag{align-self:flex-start;padding:5px 12px;border:1px solid var(--green-line);border-radius:99px;background:var(--green-wash);color:var(--green);font-size:.78rem;line-height:1.35}
+.of .of-tag.is-plain{border-color:var(--line);background:none;color:var(--ink-2)}
+.of .of-price{color:var(--ink-2);font-size:.88rem}
+.of-price b{display:block;color:var(--ink);font:300 clamp(2.3rem,9vw,3rem)/1.1 var(--font-display);letter-spacing:-.03em;white-space:nowrap}
+.of-best .of-price b,.price{color:var(--green)}
+.price{white-space:nowrap;font-weight:500}
+.of .of-save{color:var(--green);font-weight:500}
+.of .of-next strong{color:var(--ink);font-weight:500}
+.of-card .btn{width:100%;margin-top:auto}
+.of-rows{margin:0}
+.of-rows>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-top:1px solid var(--line-2);font-size:.92rem}
+.of-rows dt{color:var(--ink-2);min-width:0}
+.of-rows dd{margin:0;color:var(--ink-2);white-space:nowrap;text-align:right}
+.of-rows .price{color:var(--ink)}
+.of-rows small{display:block;color:var(--ink-3);font-size:.8rem;line-height:1.4}
+.of-rows .is-total{border-top-color:var(--line);font-size:1.08rem}
+.of-rows .is-total dt{color:var(--ink)}
+.of-rows .is-total .price{color:var(--green)}
+.of-resumo{display:grid;gap:18px;padding:24px 20px;border:1px solid var(--green-line);border-radius:18px;background:var(--wash)}
+.of-resumo[hidden]{display:none}
+.of-resumo h3{font:300 1.35rem/1.25 var(--font-display);outline-offset:6px}
+.of-resumo h4,.pb-block h4{margin:0 0 6px;color:var(--ink);font-weight:500;font-size:.95rem}
+.of-when{display:grid;gap:22px}
+.of-resumo .of-open{color:var(--ink)}
+.of-year{display:grid;gap:12px}
+.of-table{width:100%;border-collapse:collapse;font-size:.92rem;line-height:1.4}
+.of-table :is(th,td){padding:12px 0 12px 10px;border-bottom:1px solid var(--line-2);text-align:right;font-weight:400;vertical-align:baseline;color:var(--ink-2)}
+.of-table tbody td{white-space:nowrap}
+.of-table tbody th{padding-left:0;text-align:left}
+.of-table thead th{color:var(--ink);font-weight:500;border-color:var(--line)}
+.of-table thead td{border-color:var(--line)}
+.of-table .is-total :is(th,td){border-bottom:0;border-top:1px solid var(--line);color:var(--ink);font-weight:500}
+.of-table .is-total td:nth-child(2){color:var(--green)}
+.of-facts,.of-gains{margin:0;padding:0;list-style:none;display:grid;gap:10px;color:var(--ink-2);font-size:.92rem;line-height:1.55}
+.of-facts li{position:relative;padding-left:24px}
+.of-facts li::before{content:"";position:absolute;left:4px;top:.36em;width:5px;height:10px;border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.of-gains{gap:0;border-top:1px solid var(--line)}
+.of-gains li{padding:18px 0;border-bottom:1px solid var(--line-2)}
+.of-gains strong{display:block;margin-bottom:4px;color:var(--ink);font-weight:500;font-size:1rem}
+.of-perfil dd{display:flex;align-items:center;gap:16px}
+.of-perfil img{width:72px;height:72px;border-radius:50%;border:1px solid var(--line)}
 .of .of-small{color:var(--ink-3);font-size:.82rem}
+.of .of-h{font:300 clamp(1.45rem,3.4vw,2rem)/1.2 var(--font-display);letter-spacing:-.015em}
+.of-later p{margin-top:12px}
+.of-later .of-rows>div{flex-wrap:wrap;column-gap:14px;row-gap:2px}
+.of-home{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px;margin:0 0 clamp(56px,9vw,110px);padding:32px 0;border-block:1px solid var(--line)}
+.of-home .section-title,.of-home .of-lead{margin:0 0 8px}
+.of-home>div{flex:1 1 320px}
 .of-compare{display:grid;gap:10px}
 .of-pair{display:grid;gap:14px;margin-top:6px}
 .of-site{margin:0;display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:18px;min-width:0}
-.of-site.is-own{border-color:var(--green-line)}
+.of-site.is-lks{border-color:var(--green-line)}
 .of-site figcaption{display:flex;flex-direction:column;gap:2px}
 .of-site figcaption strong{font-weight:500;color:var(--ink)}
 .of-site figcaption span{color:var(--ink-3);font-size:.82rem}
-.of-site.is-own figcaption span{color:var(--green)}
+.of-site.is-lks figcaption span{color:var(--green)}
 .of-win{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#0c0e11}
 .of-bar{display:flex;align-items:center;gap:5px;padding:9px 10px;background:#1b1e22}
 .of-bar i{flex:none;width:7px;height:7px;border-radius:50%;background:#5b6169}
 .of-bar b{flex:1;min-width:0;margin-left:6px;padding:4px 10px;border-radius:99px;background:#050506;color:#c9cfd6;font-weight:400;font-size:.68rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.is-own .of-bar b{color:#5fdc93}
+.is-lks .of-bar b{color:#5fdc93}
 .of-page{display:grid;justify-items:start;gap:7px;padding:20px 18px 22px;background:linear-gradient(135deg,#17191c,#30343a)}
 .of-page small{color:#c9cfd6;font-size:.68rem;letter-spacing:.08em}
 .of-page em{color:#fff;font-style:normal;font-size:1.15rem;line-height:1.2}
@@ -352,8 +393,9 @@ html.claro{--green:#0a6b35;--green-line:rgba(10,107,53,.42);--green-wash:rgba(10
 .of-page span+span{width:56%}
 .of-page u{margin-top:6px;padding:7px 14px;border-radius:99px;background:#e9ebee;color:#0c0e11;font-size:.7rem;text-decoration:none}
 .of .of-address{overflow-wrap:anywhere;color:var(--ink);font-size:.98rem}
-.of .is-own .of-address{color:var(--green);font-weight:500}
-@media (min-width:640px){.of-pair{grid-template-columns:1fr 1fr}}
-@media (min-width:820px){.of-cards{grid-template-columns:1fr 1fr 1.25fr}}
+.of .is-lks .of-address{color:var(--green);font-weight:500}
+@container of (min-width:560px){.of-pair{grid-template-columns:1fr 1fr}}
+@container of (min-width:600px){.of-cards,.of-when{grid-template-columns:1fr 1fr}.of-card,.of-resumo{padding:30px 28px}.of-resumo .actions .btn{width:auto}}
+@media (min-width:640px){.of-gains{grid-template-columns:1fr 1fr;column-gap:32px}}
 .of-block{margin-top:72px}
 .of-lead{margin:0 0 24px;color:var(--ink-2)}

@@ -7,6 +7,9 @@ window.LKS = (function () {
     dominioAno: 14990      /* R$ 149,90 por ano de domínio próprio, somado à hospedagem */
   };
   /* o painel mudou os preços: a tela acompanha */
-  function mudar(p) { PRECOS.publicacao = p.publicacao; PRECOS.hospedagemMes = p.mes; PRECOS.dominioAno = p.ano; document.dispatchEvent(new CustomEvent('lks:precos')); }
+  function mudar(p) {
+    if (![p.publicacao, p.mes, p.ano].every(Number.isInteger)) return; /* resposta incompleta não apaga o preço da tela */
+    PRECOS.publicacao = p.publicacao; PRECOS.hospedagemMes = p.mes; PRECOS.dominioAno = p.ano; document.dispatchEvent(new CustomEvent('lks:precos'));
+  }
   return { mudarPrecos: mudar, precos: PRECOS };
 })();

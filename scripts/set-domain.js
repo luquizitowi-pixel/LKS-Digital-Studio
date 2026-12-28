@@ -22,10 +22,10 @@ html = html
   .replace(/<meta property="og:url"[^>]*>\n?\s*/g, '')
   .replace(/(<meta name="robots"[^>]*>)/, `$1\n  <link rel="canonical" href="${site}/">`)
   .replace(/(<meta property="og:type"[^>]*>)/, `$1\n  <meta property="og:url" content="${site}/">`)
-  .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${abs('assets/og.jpg')}$2`)
-  .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${abs('assets/og.jpg')}$2`)
-  .replace(/("image": ")[^"]*(")/, `$1${abs('assets/og.jpg')}$2`)
-  .replace(/("logo": ")[^"]*(")/, `$1${abs('assets/logo-lks.png')}$2`);
+  .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${abs('assets/og-lks.jpg')}$2`)
+  .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${abs('assets/og-lks.jpg')}$2`)
+  .replace(/("image": ")[^"]*(")/, `$1${abs('assets/og-lks.jpg')}$2`)
+  .replace(/("logo": ")[^"]*(")/, `$1${abs('assets/perfil-lks.png')}$2`);
 fs.writeFileSync(file, html);
 
 const areas = ['']; // as áreas usam #hash, que buscadores ignoram: basta a raiz

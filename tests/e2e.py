@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright, expect
 OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
 B = f'http://localhost:{3200 + OFFSET}/'
 MODE = f'http://localhost:{4211 + OFFSET}/'
-VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'builder', 'conta', 'privacidade', 'termos', 'cookies', 'direitos']
+VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'planos', 'builder', 'conta', 'privacidade', 'termos', 'cookies', 'direitos']
 results = []
 
 
@@ -73,8 +73,8 @@ with sync_playwright() as p:
     ctx, pg = new_page(br, {'width': 1366, 'height': 800}, False, None, errors)
     pg.goto(B); skip_intro(pg)
     tabs = pg.eval_on_selector_all('#main-nav a', 'els=>els.map(e=>e.textContent.trim())')
-    check('menu principal tem as 6 abas, com uma conversa só', tabs == ['Início', 'Estúdio', 'Serviços', 'Soluções', 'Criar meu site', 'Minha conta'], tabs)
-    for v in ['estudio', 'servicos', 'solucoes', 'builder', 'inicio']:
+    check('menu principal tem as 7 abas, com uma conversa só', tabs == ['Início', 'Estúdio', 'Serviços', 'Soluções', 'Planos', 'Criar meu site', 'Minha conta'], tabs)
+    for v in ['estudio', 'servicos', 'solucoes', 'planos', 'builder', 'inicio']:
         if v == 'inicio': pg.click('#st-back')  # o estúdio cobre o menu do site
         pg.click(f'#main-nav a[data-nav="{v}"]')
         wait_js(pg, f"document.getElementById('view-{v}').classList.contains('is-active')")
@@ -115,6 +115,23 @@ with sync_playwright() as p:
     pg.tap('#menu-toggle'); pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
     check('Esc fecha o menu', pg.get_attribute('#menu-toggle', 'aria-expanded') == 'false')
     ctx.close()
+
+    print('\nPlanos e preços')
+    for w, h in [(320, 640), (390, 844), (820, 1180), (1366, 768)]:
+        ctx, pg = new_page(br, {'width': w, 'height': h}, w < 900, ANDROID, errors)
+        pg.goto(B + '#planos'); skip_intro(pg); wait_js(pg, "document.querySelectorAll('#view-planos .of-card').length === 2")
+        flat = lambda s: ' '.join(pg.inner_text(s).split())
+        lks, own = flat('#view-planos .of-best'), flat('#view-planos .of-card:not(.of-best)')
+        check(f'{w}px: o recomendado é o endereço da LKS e diz a economia', all(x in lks for x in ['Recomendado: mais econômico', 'Endereço da LKS', 'R$ 74,80', 'R$ 59,90', 'economiza R$ 149,90 no primeiro ano']) and 'Recomendado' not in own and 'R$ 224,70' in own and 'Opcional' in own, lks)
+        check(f'{w}px: comparação de 12 meses', all(x in flat('#view-planos .of-table') for x in ['Publicação R$ 59,90 R$ 59,90', 'Hospedagem por 12 meses R$ 178,80 R$ 178,80', 'Domínio anual R$ 0,00 R$ 149,90', 'Total no primeiro ano R$ 238,70 R$ 388,60']), flat('#view-planos .of-table'))
+        check(f'{w}px: sem resumo antes de escolher', not pg.is_visible('.of-resumo'))
+        pg.click('.of-card [data-plano=dominio]'); full = flat('.of-resumo')
+        check(f'{w}px: resumo do domínio separa cada cobrança', all(x in full for x in ['pagamento único R$ 59,90', 'primeira mensalidade R$ 14,90', 'cobrança anual, 12 meses R$ 149,90', 'Total R$ 224,70', 'R$ 14,90 por mês', 'R$ 149,90 por ano']), full)
+        pg.click('.of-resumo [data-plano=mensal]'); full = flat('.of-resumo')
+        check(f'{w}px: o econômico não traz cobrança de domínio', 'Total R$ 74,80' in full and '149,90' not in full and '224,70' not in full, full)
+        wait_js(pg, "document.querySelector('.of-open').textContent.includes('nada é cobrado')")
+        check(f'{w}px: sem rolagem lateral, valores inteiros e botões fáceis de tocar', pg.evaluate("document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#view-planos .price,#view-planos .of-price b')].every(n => n.getClientRects().length === 1) && [...document.querySelectorAll('#view-planos .of .btn')].every(n => n.getBoundingClientRect().height >= 44)"))
+        ctx.close()
 
     print('\nPedidos levam a Criar meu site')
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, errors)
@@ -177,10 +194,10 @@ with sync_playwright() as p:
     ctx, pg = new_page(br, {'width': 390, 'height': 844}, True, ANDROID, errors)
     pg.goto(B)
     # a foto da pessoa só tem endereço depois que ela entra e escolhe uma
-    imgs = pg.evaluate("Array.from(document.images).filter(i=>i.id !== 'c-foto-topo').map(i=>i.currentSrc)")
+    imgs = pg.evaluate("Array.from(document.images).filter(i=>i.id !== 'c-foto-topo').map(i=>i.currentSrc || i.src)")
     miss = [u for u in imgs if urllib.request.urlopen(u).status != 200]
     check(f'todas as {len(imgs)} imagens da página carregam (HTTP 200)', not miss, miss)
-    for a in ['logo-lks.png', 'argola-lks.png', 'favicon.png', 'og.jpg', 'argola-lks.webp', 'apple-touch-icon.png', 'icon-192.png', 'favicon-48.png', 'fonts/Inter-Regular.woff']:
+    for a in ['logo-lks.png', 'argola-lks.png', 'favicon.png', 'og.jpg', 'argola-lks.webp', 'apple-touch-icon.png', 'icon-192.png', 'favicon-48.png', 'og-lks.jpg', 'perfil-lks.png', 'icon-maskable-512.png', '../favicon.ico', 'fonts/Inter-Regular.woff']:
         check(f'assets/{a} existe', urllib.request.urlopen(B + 'assets/' + a).status == 200)
     ctx.close()
     check('nenhum erro/aviso de console, violação de CSP ou requisição falha', not errors, errors[:6])

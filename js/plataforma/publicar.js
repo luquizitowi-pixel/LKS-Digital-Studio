@@ -144,9 +144,16 @@
     box.append(form);
     look();
   }
-  function pay(plano) {
+  /* centavos: o valor que está na tela. Se o servidor registrou outro, ninguém é levado ao pagamento. */
+  function pay(plano, centavos) {
     run(data.site.live ? 'Abrindo o pagamento...' : 'Testando se o seu site está pronto para ir ao ar. Só depois disso abrimos o pagamento...', async function () {
       var r = await N.api('POST', 'pagamentos', { acao: 'criar', id: id, plano: plano });
+      if (r.order.amount_cents !== centavos) {
+        var now = await fetch('api/publicacao?acao=config').then(function (x) { return x.json(); });
+        if (now.prices) LKS.mudarPrecos(now.prices);
+        take(await N.api('GET', 'pagamentos', { acao: 'pedidos', id: id }));
+        throw new Error('O preço mudou enquanto esta tela estava aberta. Nada foi cobrado. Confira o valor novo abaixo antes de pagar.');
+      }
       location.assign(r.url);
       return new Promise(function () { /* a página está saindo para o Mercado Pago */ });
     });
@@ -170,27 +177,31 @@
     if (!s.slug) { box.append(el('p', 'st-small', 'Escolha o endereço primeiro.')); return; }
     var first = !s.setup_paid_at, base = PRICE.publicacao + PRICE.hospedagemMes, year = PRICE.dominioAno;
     var values = { mensal: first ? base : PRICE.hospedagemMes, dominio: first ? base + year : year };
-    var choices = { mensal: first ? ['Com o endereço da LKS', 'Publicação e hospedagem. O endereço da LKS está incluído.'] : ['Hospedagem por mais 1 mês', 'Mantém o site no ar.'],
+    var choices = { mensal: first ? ['Com o endereço da LKS', 'Ideal para começar. Economiza ' + money(year) + ' no primeiro ano.'] : ['Hospedagem por mais 1 mês', 'Mantém o site no ar.'],
       dominio: [first ? 'Com domínio próprio' : s.domain_until ? 'Domínio próprio por mais 1 ano' : 'Adicionar domínio próprio', money(year) + ' por ano. Um único pagamento pelo período anual completo do domínio próprio.' + (first ? ' Somado à publicação e à hospedagem.' : ' A hospedagem mensal continua à parte.')] };
     if (!config.domains || (!first && !s.paid)) { plan = 'mensal'; delete choices.dominio; }
-    var set = el('fieldset', 'pb-plans'), sum = el('dl', 'pb-sum'), after = el('p', 'st-small'), go = T.button('', function () { pay(plan); }, 'btn ' + (s.paid ? 'btn-ghost' : 'btn-primary'));
+    var set = el('fieldset', 'pb-plans'), sum = el('dl', 'pb-sum'), after = el('div', 'pb-after'), go = T.button('', function () { pay(plan, values[plan]); }, 'btn ' + (s.paid ? 'btn-ghost' : 'btn-primary'));
     set.append(el('legend', 'sr-only', 'Plano'));
     function label() { go.textContent = (first || !s.paid ? 'Pagar ' : plan === 'mensal' || s.domain_until ? 'Renovar por ' : 'Contratar domínio por ') + money(values[plan]);
       var rows = [first && ['Publicação, uma única vez', PRICE.publicacao], (first || plan === 'mensal') && [first ? 'Hospedagem, 1º mês' : 'Hospedagem, 1 mês', PRICE.hospedagemMes], plan === 'dominio' && ['Domínio próprio, 12 meses', year], ['Total agora', values[plan]]];
       sum.replaceChildren.apply(sum, rows.filter(Boolean).map(function (r) { var line = el('div'), dd = el('dd'); dd.append(price(r[1])); line.append(el('dt', '', r[0]), dd); return line; }));
-      after.textContent = (first ? 'Depois, a hospedagem custa ' + money(PRICE.hospedagemMes) + ' por mês.' : '') + (plan === 'dominio' ? ' O domínio só volta a ser pago daqui a 12 meses, se você quiser continuar com ele.' : '') + (first ? ' O site vai ao ar em até 48 horas depois do pagamento confirmado, e costuma levar minutos.' : '');
+      var next = el('dl', 'pb-sum');
+      [['Hospedagem, para o site continuar no ar', PRICE.hospedagemMes, ' por mês'], (plan === 'dominio' || s.domain_until) && ['Domínio próprio, daqui a 12 meses, se você quiser continuar com ele', year, ' por ano']].filter(Boolean).forEach(function (r) { var line = el('div'), dd = el('dd'); dd.append(price(r[1]), r[2]); line.append(el('dt', '', r[0]), dd); next.append(line); });
+      after.replaceChildren(el('h4', '', 'Próximas cobranças'), next);
+      if (first) after.append(el('p', 'st-small', 'O site vai ao ar em até 48 horas depois do pagamento confirmado, e costuma levar minutos.'));
     }
     Object.keys(choices).forEach(function (k) {
-      var row = el('label', 'pb-plan' + (k === 'dominio' ? ' is-best' : '')), radio = el('input'), text = el('span');
+      var row = el('label', 'pb-plan' + (first && k === 'mensal' ? ' is-best' : '')), radio = el('input'), text = el('span');
       radio.type = 'radio'; radio.name = 'pb-plan'; radio.value = k; radio.checked = plan === k;
-      radio.addEventListener('change', function () { plan = k; label(); });
+      radio.addEventListener('change', function () { plan = k; if (first) LKS.plano(k); label(); });
       text.append(el('strong', '', choices[k][0]), choices[k][1]);
+      if (first && k === 'mensal') text.prepend(el('em', 'pb-tag', 'Recomendado: mais econômico'));
       row.append(radio, text);
       set.append(row);
     });
     label();
     if (!config.domains) set.append(el('p', 'st-small', 'O domínio próprio ainda não está à venda aqui.'), doubt('Por que o domínio próprio não está ligado?'));
-    box.append(set, sum, after, go, el('p', 'st-small', 'Você paga por Pix ou cartão na página do Mercado Pago. A LKS não recebe os dados do seu cartão. ' + (renewal ? 'Pagar agora soma um período, mesmo com a renovação automática ligada.' : 'A cobrança não se repete sozinha, a não ser que você ligue a renovação automática.')));
+    box.append(set, el('h4', '', 'Você paga agora'), sum, after, go, el('p', 'st-small', 'Você paga por Pix ou cartão na página do Mercado Pago. A LKS não recebe os dados do seu cartão. ' + (renewal ? 'Pagar agora soma um período, mesmo com a renovação automática ligada.' : 'A cobrança não se repete sozinha, a não ser que você ligue a renovação automática.')));
     drawCancel(box);
   }
   /* Uma ação de dinheiro que muda pedidos, renovação ou cancelamento e depois relê a situação do site */
@@ -445,7 +456,7 @@
   async function open(project, after) {
     config = await N.setup();
     if (dialog) dialog.close();
-    id = project; data = null; orders = []; renewal = null; domainRenewal = null; asked = []; renewing = false; slugOpen = false; plan = 'mensal'; watch = 0;
+    id = project; data = null; orders = []; renewal = null; domainRenewal = null; asked = []; renewing = false; slugOpen = false; plan = LKS.plano() || 'mensal'; watch = 0;
     var box = el('dialog', 'st-dialog pb'), head = el('div', 'st-dialog-head');
     dialog = box;
     body = el('div', 'st-dialog-body');

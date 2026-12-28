@@ -1,7 +1,7 @@
 /* Perguntas prontas: um toque abre "Criar meu site" e envia. */
 (function () {
   var questions = ['Quais serviços a LKS oferece?', 'Qual a diferença entre site e landing page?', 'Como começo o meu site?', 'Quanto custa colocar no ar?'];
-  ['inicio', 'estudio', 'servicos', 'solucoes'].forEach(function (name) {
+  ['inicio', 'estudio', 'servicos', 'solucoes', 'planos'].forEach(function (name) {
     var view = document.getElementById('view-' + name);
     if (!view) return;
     var box = document.createElement('div');

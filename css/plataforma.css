@@ -113,3 +113,7 @@ td .pb-record div{grid-template-columns:100px 1fr}
 .pb-sum div:last-child{border:0;font-size:1.08rem}
 .pb-sum div:last-child dt{color:var(--ink)}
 .pb-review{margin:12px 0 0}.pb-review label{display:block;margin:0 0 6px}.pb-review textarea{box-sizing:border-box;width:100%;min-height:96px;margin:0 0 12px;padding:10px 14px;background:var(--k000000);border:1px solid rgba(var(--hi),.3);border-radius:12px;color:var(--kffffff);font:inherit;font-size:1rem}
+.pb-tag{display:block;margin-bottom:4px;color:var(--green);font-size:.78rem;font-style:normal}
+.pb-after{width:100%}
+.pb-after .pb-sum div:last-child{font-size:inherit}
+.pb-after dt{min-width:0}

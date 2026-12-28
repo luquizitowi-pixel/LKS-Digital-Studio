@@ -84,7 +84,7 @@
   glide(document.querySelector('.acc-tabs'));
 
   /* A troca de aba entra pelo lado de quem vem: para frente ou para trás no menu. */
-  var ORDER = ['inicio', 'estudio', 'servicos', 'solucoes', 'builder', 'conta'], last = 0;
+  var ORDER = ['inicio', 'estudio', 'servicos', 'solucoes', 'planos', 'builder', 'conta'], last = 0;
   document.addEventListener('lks:view', function (e) {
     var now = ORDER.indexOf(e.detail.view);
     root.dataset.way = now < last ? 'back' : 'next';

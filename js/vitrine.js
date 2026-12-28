@@ -15,6 +15,9 @@
   window.LKS.vitrine = function () { return root.classList.contains('vitrine'); };
   apply(window.LKS.vitrine(), true);
   fetch('api/publicacao?acao=config').then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) {
+    /* os preços do painel valem para quem só está visitando também */
+    var P = window.LKS.precos, n = c.prices;
+    if (n && (n.publicacao !== P.publicacao || n.mes !== P.hospedagemMes || n.ano !== P.dominioAno)) window.LKS.mudarPrecos(n);
     if (typeof c.ia !== 'boolean') return;
     try { if (c.ia) localStorage.removeItem(KEY); else localStorage.setItem(KEY, '1'); } catch (e) { /* sem armazenamento */ }
     apply(!c.ia);

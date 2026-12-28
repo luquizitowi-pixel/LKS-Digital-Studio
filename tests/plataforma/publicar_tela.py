@@ -27,11 +27,12 @@ with Plataforma() as P, sync_playwright() as pw:
     check('endereço guardado', 'padaria-sao-jose.' in pg.inner_text('.pb-url'))
     check('sem rolagem lateral no celular', overflow(pg) <= 0 and pg.evaluate("(() => { const b = document.querySelector('.pb .st-dialog-body'); return b.scrollWidth <= b.clientWidth })()"))
     text = pg.inner_text('.pb'); check('preços e aviso do plano', 'R$ 59,90' in text and 'R$ 14,90 por mês' in text and 'R$ 149,90 por ano. Um único pagamento pelo período anual completo' in text and '48 horas' in text and 'Pagar R$ 74,80' in text)
-    pg.check('input[value=dominio]'); check('troca de plano muda o valor', pg.locator('.pb button:has-text("Pagar R$ 224,70")').count() == 1 and all(v in pg.inner_text('.pb-sum') for v in ['Publicação, uma única vez', 'R$ 59,90', 'Hospedagem, 1º mês', 'R$ 14,90', 'Domínio próprio, 12 meses', 'R$ 149,90', 'R$ 224,70'])); pg.check('input[value=mensal]')
+    pg.check('input[value=dominio]'); check('troca de plano muda o valor', pg.locator('.pb button:has-text("Pagar R$ 224,70")').count() == 1 and all(v in pg.inner_text('.pb-sum') for v in ['Publicação, uma única vez', 'R$ 59,90', 'Hospedagem, 1º mês', 'R$ 14,90', 'Domínio próprio, 12 meses', 'R$ 149,90', 'R$ 224,70']) and 'R$ 149,90 por ano' in pg.inner_text('.pb-after')); pg.check('input[value=mensal]'); check('o recomendado é o endereço da LKS, sem cobrança de domínio', 'Recomendado: mais econômico' in pg.inner_text('.pb-plan.is-best:has(input[value=mensal])') and '149,90' not in pg.inner_text('.pb-sum') + pg.inner_text('.pb-after'))
     pg.click('.pb button:has-text("Pagar R$ 74,80")'); pg.wait_for_url('**/pagar/**'); check('vai para a página do provedor', pg.title() == 'Checkout simulado')
     # volta sem pagar
     pg.goto(P.url + '#conta'); tab(pg); until(pg, "() => document.querySelector('.pl-badge.is-aguardando_pagamento')"); check('projeto fica aguardando pagamento', True)
-    pg.click('.pl-actions >> text=Publicação'); pg.wait_for_selector('text=Já paguei, conferir'); pg.click('text=Já paguei, conferir')
+    pg.evaluate("LKS.plano('dominio')"); pg.click('.pl-actions >> text=Publicação'); pg.wait_for_selector('text=Já paguei, conferir'); check('a opção escolhida em Planos já vem marcada', pg.is_checked('input[value=dominio]')); pg.check('input[value=mensal]')
+    pg.locator('.pb-plans').scroll_into_view_if_needed(); shot(pg, 'pub-plano'); pg.check('input[value=dominio]'); pg.locator('.pb-after').scroll_into_view_if_needed(); shot(pg, 'pub-resumo'); pg.check('input[value=mensal]'); pg.click('text=Já paguei, conferir')
     until(pg, SAY, 'ainda não confirmou'); check('sem pagamento, conferir não libera', pg.locator('button:has-text("Publicar agora")').is_disabled())
     # paga; o aviso se perde e a volta do cliente confere
     back = P.cmd('payLast', {'notify': False}); pg.goto(back); pg.wait_for_selector('.pb', state='visible')
