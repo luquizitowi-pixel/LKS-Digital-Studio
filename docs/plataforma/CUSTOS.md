@@ -9,8 +9,9 @@ Tudo o que a LKS usa cabe em plano grátis. Nenhum pede cartão.
 **Uso comercial, conferido nas páginas oficiais em 28/12/2026:**
 
 - **Vercel Hobby: não serve.** "You shall only use the Services under a Hobby plan for your personal or non-commercial use" ([termos](https://vercel.com/legal/terms), seção 4). O Pro custa US$ 20 por mês.
-- **Cloudflare, site da LKS:** a página do [plano grátis](https://www.cloudflare.com/plans/free/) cita loja virtual entre os usos, e nenhum termo lido proíbe uso comercial.
-- **Cloudflare, sites dos clientes: sem confirmação expressa.** Os [termos](https://www.cloudflare.com/terms/), seção 2.2.1(a), proíbem vender acesso aos serviços a terceiros sem permissão por escrito. O cliente da LKS não recebe acesso à Cloudflare, mas os termos não dizem se hospedar o site dele conta. **Pedir a confirmação por escrito antes de vender.** O plano pago Workers for Platforms (US$ 25 por mês) é feito para clientes finais.
+- **Cloudflare grátis, site da LKS: não proibido, mas não é o plano indicado.** Nenhum termo lido proíbe uso comercial e a [página do plano](https://www.cloudflare.com/plans/free/) cita loja virtual. Só que a [tabela oficial](https://www.cloudflare.com/plans/network-cdn.md) o descreve como "For personal or hobby projects that aren't business-critical".
+- **Cloudflare grátis, sites dos clientes: NÃO tratar como permitido.** Não há confirmação expressa. Os [termos](https://www.cloudflare.com/terms/), seção 2.2.1(a), proíbem vender acesso aos serviços a terceiros sem permissão por escrito e não dizem se hospedar o site do cliente conta. **Não vender antes da resposta por escrito.**
+- **Caminhos oficiais para quem atende clientes:** Workers for Platforms (US$ 25 por mês) e o [programa para agências e hospedagens](https://blog.cloudflare.com/self-serve-partners-beta/), descrito como beta fechado; se está aberto hoje, não foi confirmado.
 - **Cartão:** a seção 2.2.1(h) proíbe coletar dados de cartão em site no plano grátis. A LKS só usa Pix e não pede cartão.
 - Os termos da Cloudflare mudam em 15/01/2027. As duas regras acima continuam.
 

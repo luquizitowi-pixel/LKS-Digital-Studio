@@ -34,11 +34,13 @@ GitHub > Settings > Rules > Rulesets > New branch ruleset: nome `Proteger princi
 
 ## Cloudflare: ajustes preparados, não aplicados
 
-Valem só para endereços que passam pela Cloudflare: hoje, os quatro do ambiente de teste. O principal é servido pela Vercel, que já leva http para https.
+Só para o ambiente de teste. As chaves gerais "Minimum TLS Version" e "Always Use HTTPS" **não** servem aqui: valem para o domínio inteiro. Por endereço, o TLS mínimo exige um complemento pago. Por isso, duas regras do plano grátis:
 
-| Ajuste (SSL/TLS > Edge Certificates) | Hoje | Preparado | Desfazer |
-|---|---|---|---|
-| Minimum TLS Version (`min_tls_version`) | 1.0 | **1.2** | Voltar a 1.0 |
-| Always Use HTTPS (`always_use_https`) | off | **on** | Voltar a off |
+| Regra nova | Condição | Efeito |
+|---|---|---|
+| `LKS teste: recusar TLS antigo` (Security > Custom rules) | `(ssl and http.host in {"teste.lksdigital.com.br" "hospedagem-teste.lksdigital.com.br" "site-teste-1.lksdigital.com.br" "site-teste-2.lksdigital.com.br"} and cf.tls_version in {"TLSv1" "TLSv1.1"})` | Block (403) |
+| `LKS teste: https na hospedagem` (Rules > Redirect Rules) | `(not ssl and http.host eq "hospedagem-teste.lksdigital.com.br")` | 301 para o mesmo endereço em https |
 
-Compatibilidade: de 23 a 28/12, todo acesso seguro medido usou TLS 1.3, mas quase todo ele foi teste nosso. TLS 1.2 abre em TLS 1.2 e 1.3 nos dois sites. Depois de aplicar: TLS 1.1 deve ser recusado, 1.2 e 1.3 devem abrir, e http deve responder 301.
+Os outros três endereços de teste já levam http para https (conferido em 28/12/2026). A regra de desvio que existe hoje não muda.
+
+A regra de TLS recusa o pedido depois que a conexão antiga abre; não impede a abertura, como a chave geral faria. A documentação só mostra `TLSv1.2` como exemplo de valor: conferir depois de aplicar que TLS 1.0 e 1.1 dão 403 e que 1.2 e 1.3 abrem. Desfazer: apagar as duas regras.
