@@ -12,6 +12,7 @@ const { runner } = require('./ambiente');
 const { isPublicKey } = require('../../scripts/preparar-cloudflare');
 const { configs, phase } = require('../../scripts/conectar-dominio');
 const ROOT = path.join(__dirname, '../..'), D = 'lksdigital.com.br', TOKEN = 'token-simulado-que-nao-pode-aparecer', OWN = { loginUrl: 'https://bancodeteste.supabase.co', loginChavePublica: 'sb_publishable_so_do_teste' };
+const text = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), SOURCE = ['index.html', 'admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'js/auth-config.js', 'vercel.json'], BEFORE = SOURCE.map(text);
 
 function cloud() {
   const s = { registered: false, zone: null, dns: [], rules: null, banks: [], secrets: {}, accounts: 1, writes: [] };
@@ -84,7 +85,7 @@ function cloud() {
       const pub = (f) => fs.readFileSync(path.join(ROOT, 'nuvem/publico', f), 'utf8');
       assert.match(pub('index.html'), new RegExp(`rel="canonical" href="https://www\\.${D}/"`)); assert.match(pub('sitemap.xml'), new RegExp(D)); assert(pub('js/auth-config.js').includes(OWN.loginUrl)); assert(!pub('js/auth-config.js').includes('gkrirkguprmkgtzirhvw'));
       assert.match(pub('_headers'), new RegExp(`https://teste\\.${D}/\\*\\n {2}X-Robots-Tag: noindex`));
-      assert(!fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').split(`privacidade@${D}`).join('').includes(D)); /* só o e-mail de privacidade cita o domínio */ assert.match(fs.readFileSync(path.join(ROOT, 'js/auth-config.js'), 'utf8'), /url: ''/);
+      assert.deepEqual(SOURCE.map(text), BEFORE, 'o conector não pode escrever nos arquivos do projeto'); assert.match(text('js/auth-config.js'), /url: ''/); assert(!text('index.html').includes(`teste.${D}`));
     });
     await t('nenhum arquivo com chave sobra no computador', async () => { for (const f of ['nuvem', 'hospedagem']) assert.deepEqual(fs.readdirSync(path.join(ROOT, f)).filter((n) => /ligar-|wrangler\.ligar/.test(n)), []); });
 
