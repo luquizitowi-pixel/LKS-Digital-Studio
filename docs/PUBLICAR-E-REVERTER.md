@@ -7,13 +7,17 @@ Só com autorização expressa do proprietário para aquela publicação. Vendas
 1. Backup conferido: ZIP abre, código e banco restauram fora do site principal.
 2. Bateria completa aprovada nos dois motores ([TESTES.md](plataforma/TESTES.md)).
 3. Anotar a versão no ar. Em 28/12/2026: `6710daf`, publicação `dpl_D1fDwZ4DpqN3EPSHSLJGPRNtEagu`.
-4. `main` protegida (abaixo).
+4. Proteção da `main`: opcional. O proprietário a dispensou em 28/12/2026.
 
 ## Publicar
 
 1. Abrir um Pull Request da branch de desenvolvimento para a `main` e conferir que só há o que foi aprovado.
 2. Juntar com "Create a merge commit". Não usar squash: o desfazer depende desse ponto único. A Vercel publica sozinha.
 3. Conferir em `https://www.lksdigital.com.br`: arquivos iguais aos da versão, telas principais, console sem erros e `/api/publicacao?acao=config` com `enabled`, `payments` e `ia` em `false`.
+
+Conferir com calma: baixar todos os arquivos e abrir vários navegadores ao mesmo tempo aciona o desafio contra robôs da Vercel (403 com `X-Vercel-Mitigated: challenge`) para aquele computador. Não é defeito do site.
+
+**Última publicação:** 28/12/2026, `1dc224e`, `dpl_A6BoikTGAfy4VgwjrSJ66JbooRkF` (e `dpl_BAJ71gCE8N1q1pcVUQtPR7ZfYZCV` no projeto repetido). Versão anterior, para voltar: `6710daf`.
 
 ## Voltar atrás
 
