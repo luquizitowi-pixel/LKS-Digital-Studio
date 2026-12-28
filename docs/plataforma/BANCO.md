@@ -18,6 +18,10 @@ Migrações em `supabase/migrations/`, de 002 a 017. Elas só acrescentam, e pod
 
 A mudança de 27/12 está guardada como `015_regras_de_acesso.sql`. As 31 regras dos dois bancos reais são idênticas entre si e às que o código cria. Ela não altera quem vê o quê, e não precisa ser aplicada de novo. Os preços novos no banco real, sem a 013, não cobram ninguém: o servidor recusa a cobrança até a 013 existir.
 
+## Antes de aplicar 013, 014, 016 e 017 no banco real
+
+Ensaiado em 28/12/2026 em um banco isolado, na ordem em que o banco real está (a 015 entrou antes da 013) e com os preços de lá. As quatro entram sem mudar preços nem contas, repetir não altera nada, e desfazer (017, 016, 014, 013) devolve a estrutura idêntica à de antes. O banco real está sem contas, projetos, pedidos ou assinaturas: é o momento de menor risco. Só aplicar com autorização do proprietário, antes de ligar contas ou vendas. A tela **Pronto para vender** acusa pelo número a que faltar.
+
 | Tabela | Guarda | O cliente |
 |---|---|---|
 | `lks_projects`, `lks_project_versions` | Projetos e versões | Lê os próprios |

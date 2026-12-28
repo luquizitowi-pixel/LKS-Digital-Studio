@@ -117,6 +117,20 @@ const quiet = console.log; console.log = (...a) => { if (!String(a[0]).startsWit
       }
       assert.equal((await check()).ready, true);
     });
+    await t('migração que falta aparece pelo número e não deixa vender', async () => {
+      const fs = require('fs'), old = (n) => fs.readFileSync(`supabase/${n}`, 'utf8');
+      const cases = [
+        ['013', 'alter table public.lks_sites rename column domain_until to guardada', 'alter table public.lks_sites rename column guardada to domain_until'],
+        ['014', 'alter table public.lks_domain_holders rename to guardada', 'alter table public.guardada rename to lks_domain_holders'],
+        ['016', 'alter table public.lks_reviews rename to guardada', 'alter table public.guardada rename to lks_reviews'],
+        ['017', `${old('desfazer/017_sessao_encerrada.sql')}; revoke execute on function public.lks_second_step(uuid) from service_role`, old('migrations/017_sessao_encerrada.sql')],
+      ];
+      for (const [n, damage, undo] of cases) {
+        db.sql(damage); const r = await check(); db.sql(undo);
+        assert.equal(r.of.contas, 'erro', n); assert(r.say.contas.includes(`falta aplicar: ${n}.`), `${n}: ${r.say.contas}`); assert.equal(r.ready, false);
+      }
+      assert.equal((await check()).of.contas, 'aviso', 'com tudo aplicado, volta ao normal');
+    });
     await t('cada orientação fala do painel certo: Vercel ou Cloudflare', async () => {
       const names = ['LKS_PUBLIC_URL', 'LKS_CRON_SECRET', 'MP_ACCESS_TOKEN', 'ANTHROPIC_API_KEY', 'PEXELS_API_KEY', 'LKS_CF_API_TOKEN', 'RESEND_API_KEY'], kept = Object.fromEntries([...names, 'LKS_PROXY'].map((n) => [n, process.env[n]]));
       const { diagnose } = require('../../api/_lib/diagnostico');

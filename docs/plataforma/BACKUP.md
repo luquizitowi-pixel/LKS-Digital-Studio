@@ -129,4 +129,6 @@ Se algo der errado, `LKS_BACKUP_DETALHES=1` mostra a mensagem completa. Não use
 
 `node tests/tudo.js backup` faz o caminho inteiro com PostgreSQL 17 e o login do Supabase de verdade, em bancos isolados: cópia, cifra, restauração em outro "projeto", entrada com a mesma senha e o mesmo celular, e o site abrindo igual em outra hospedagem.
 
-Ainda não foi executado contra o Supabase e a hospedagem reais: depende da sua autorização e das chaves acima.
+**Com a hospedagem real (28/12/2026):** um site publicado em `lks-sites-teste`, na Cloudflare, foi copiado pela internet, cifrado, conferido e restaurado em outra hospedagem, isolada. A página restaurada ficou idêntica à que estava no ar. O código do projeto entrou na mesma cópia. A chave de leitura usada foi temporária e já foi apagada.
+
+**Ainda não provado:** a cópia do banco do Supabase real (só dos bancos de ensaio, com o mesmo PostgreSQL 17), o envio a um balde de verdade e a execução automática pelo GitHub. Dependem das chaves acima. Enquanto isso, **o backup não está pronto**.

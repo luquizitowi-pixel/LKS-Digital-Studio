@@ -56,3 +56,14 @@ Os últimos quatro usam `pip install playwright`.
 | `*_tela` | Cada parte pelo navegador |
 | `jornada` | O caminho inteiro de um cliente novo, em ordem, com o e-mail de confirmação |
 | `ensaio_ia` | O roteiro que vai validar a IA real, com respostas simuladas e sem gastar |
+
+## Acessibilidade das telas
+
+Com `E2E_AXE` apontando para o arquivo `axe.min.js` (pacote gratuito `axe-core`), cada tela fotografada pelos testes também é conferida nas regras WCAG 2.1 A e AA:
+
+```
+npm install --prefix /tmp/axe axe-core
+E2E_AXE=/tmp/axe/node_modules/axe-core/axe.min.js node tests/tudo.js
+```
+
+Na suíte `jornada`, o site gerado é conferido depois de rolar a página inteira: antes disso, os textos ainda estão entrando na tela e o verificador acusa contraste baixo por engano.

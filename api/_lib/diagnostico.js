@@ -25,10 +25,26 @@ const broken = (text, fix) => ({ state: 'erro', text, fix });
 const warn = (text, fix) => ({ state: 'aviso', text, fix });
 const get = async (url, headers) => { const r = await fetch(url, { headers, signal: AbortSignal.timeout(9000) }); return { status: r.status, data: await r.json().catch(() => null) }; };
 
+/* Uma prova por migração que pode faltar. Sem elas a LKS parece funcionar, mas cobra errado ou deixa uma proteção de fora. */
+const NOBODY = '00000000-0000-0000-0000-000000000000';
+const MIGRATIONS = [
+  ['013', () => D.select('lks_sites?select=domain_until&limit=1')],
+  ['014', () => D.select('lks_domain_holders?select=owner_id&limit=1').catch((e) => { if (e.detail !== '42501') throw e; })],
+  /* na 014, "sem permissão" é o certo: a tabela existe e nem o servidor lê os dados do titular direto */
+  ['016', () => D.select('lks_reviews?select=id&limit=1')],
+  ['017', async () => { if (await D.rpc('lks_second_step', { p_user: NOBODY }) !== false) throw new D.AppError('unavailable'); }], /* antes da 017 o servidor nem podia perguntar */
+];
+async function lacking() {
+  const seen = await Promise.all(MIGRATIONS.map(([n, test]) => test().then(() => null, (e) => { if (e.detail === 'banco') throw e; return n; })));
+  return seen.filter(Boolean);
+}
+
 /* chave, nome, obrigatório para vender, teste */
 const CHECKS = [
   ['contas', 'Contas e banco de dados', true, async () => {
     await Promise.all(['lks_projects', 'lks_deployments', 'lks_orders', 'lks_domains', 'lks_notices', 'lks_products', 'lks_shop_orders'].map((t) => D.select(`${t}?select=*&limit=1`)));
+    const late = await lacking();
+    if (late.length) return broken(`O banco responde, mas falta aplicar: ${late.join(', ')}. Não ligue as contas nem as vendas antes disso.`, 'Aplique, na ordem dos números, os arquivos de supabase/migrations que começam com esses números.');
     const { url, anon } = D.config(), r = await get(`${url}/auth/v1/settings`, { apikey: anon });
     if (r.status !== 200 || !r.data) return broken('O login do Supabase não respondeu.', 'Abra o painel do Supabase e veja se o projeto está ativo.');
     if (r.data.mailer_autoconfirm) return warn('O banco responde, mas a confirmação de e-mail está desligada: alguém pode criar conta com o e-mail de outra pessoa.', 'No Supabase, em Authentication, ligue a confirmação de e-mail.');

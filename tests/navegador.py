@@ -16,9 +16,18 @@ def check(name, cond, detail=''):
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
 IDEA = 'Quero um site para minha padaria em Bauru.'
 SHOTS = os.environ.get('E2E_SHOTS')
+AXE = os.environ.get('E2E_AXE')  # caminho do axe.min.js: confere a acessibilidade de cada tela fotografada
+
+
+def acessivel(pg, name):
+    pg.wait_for_timeout(400)
+    pg.evaluate(open(AXE, encoding='utf-8').read())
+    bad = pg.evaluate("() => axe.run(document, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']}).then(r => r.violations.map(v => v.id + ' (' + v.nodes.length + '): ' + v.nodes.slice(0, 3).map(n => n.target + ' ' + (n.any[0] || {message: ''}).message).join(' | ')))")
+    check(f'acessibilidade: {name}', not bad, '; '.join(bad)[:600])
 
 
 def shot(pg, name):
+    if AXE: acessivel(pg, name)
     if SHOTS:
         pg.wait_for_timeout(500)
         pg.screenshot(path=f'{SHOTS}/{name}.png')

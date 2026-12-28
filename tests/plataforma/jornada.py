@@ -50,7 +50,7 @@ with Plataforma(LKS_TESTE_CONFIRMA='1') as P, sync_playwright() as pw:
     check('a cobrança é igual ao valor mostrado', P.cmd('sql', "select amount_cents from public.lks_orders where status='aprovado'") == '7480')
     # outro aparelho, sem conta
     ok = web.goto(live).status == 200; check('o site abre em outro aparelho, sem conta na LKS', ok and 'Pão quente toda manhã' in web.content() and 'Forno da Vila' in web.title(), web.title())
-    check('o contato do cliente funciona no site', web.locator('a[href*="5514999990000"]').count() > 0); shot(web, 'jornada-site')
+    check('o contato do cliente funciona no site', web.locator('a[href*="5514999990000"]').count() > 0); [(web.evaluate('y => scrollTo(0, y)', y), web.wait_for_timeout(150)) for y in range(0, web.evaluate('document.body.scrollHeight'), 500)]; web.evaluate('scrollTo(0, 0)'); web.wait_for_timeout(900); shot(web, 'jornada-site')
     # volta em outro aparelho e administra
     other = page(b, P); login(other, EMAIL); tab(other); other.wait_for_selector('.pl-badge.is-publicado')
     check('o cliente volta e encontra o site e o endereço', 'Forno da Vila' in other.inner_text('.pl-card'))
