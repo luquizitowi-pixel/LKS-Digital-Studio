@@ -102,7 +102,7 @@
   var tips = el('details', 'st-tips');
   /* Só informa: enquanto a publicação automática não está ligada, a LKS não cobra. Quem pagasse ficaria sem o site no ar. */
   function offer(box) {
-    box.replaceChildren(make('h3', '', 'Como você quer publicar?'), LKS.oferta(document.createElement('div')),
+    box.replaceChildren(make('h3', '', 'Quanto custa publicar'), LKS.oferta(document.createElement('div')),
       make('p', '', '<strong>A publicação ainda não está aberta, e nada é cobrado agora.</strong> O seu site fica guardado neste aparelho. Para não perder, use ⋮ e “Baixar cópia do projeto”.'));
     return box;
   }

@@ -4,13 +4,22 @@ Preços consultados em dezembro de 2026, por busca nas páginas oficiais. **Conf
 
 ## Fixo por mês: R$ 0
 
-Tudo o que a LKS usa cabe em plano grátis que aceita uso comercial. Nenhum pede cartão.
+Tudo o que a LKS usa cabe em plano grátis. Nenhum pede cartão.
+
+**Uso comercial, conferido nas páginas oficiais em 28/12/2026:**
+
+- **Vercel Hobby: não serve.** "You shall only use the Services under a Hobby plan for your personal or non-commercial use" ([termos](https://vercel.com/legal/terms), seção 4). O Pro custa US$ 20 por mês.
+- **Cloudflare grátis, site da LKS: não proibido, mas não é o plano indicado.** Nenhum termo lido proíbe uso comercial e a [página do plano](https://www.cloudflare.com/plans/free/) cita loja virtual. Só que a [tabela oficial](https://www.cloudflare.com/plans/network-cdn.md) o descreve como "For personal or hobby projects that aren't business-critical".
+- **Cloudflare grátis, sites dos clientes: NÃO tratar como permitido.** Não há confirmação expressa. Os [termos](https://www.cloudflare.com/terms/), seção 2.2.1(a), proíbem vender acesso aos serviços a terceiros sem permissão por escrito e não dizem se hospedar o site do cliente conta. **Não vender antes da resposta por escrito.**
+- **Caminhos oficiais para quem atende clientes:** Workers for Platforms (US$ 25 por mês) e o [programa para agências e hospedagens](https://blog.cloudflare.com/self-serve-partners-beta/), descrito como beta fechado; se está aberto hoje, não foi confirmado.
+- **Cartão:** a seção 2.2.1(h) proíbe coletar dados de cartão em site no plano grátis. A LKS só usa Pix e não pede cartão.
+- Os termos da Cloudflare mudam em 15/01/2027. As duas regras acima continuam.
 
 | Serviço | Grátis até | Ao passar do limite |
 |---|---|---|
 | Cloudflare Workers (LKS, sites e fila) | 100 mil acessos por dia; 10 milésimos de segundo por pedido | Para até o dia virar. Sem cobrança |
-| Cloudflare D1 (arquivos dos sites) | 500 MB por banco | Recusa gravar. A LKS para em 450 MB |
-| Cloudflare DNS e certificados | Sem limite de acessos | |
+| Cloudflare D1 (arquivos dos sites) | 500 MB por banco e 5 GB na conta; 5 milhões de linhas lidas e 100 mil gravadas por dia | Recusa gravar. A LKS para em 450 MB |
+| Cloudflare DNS, certificados e tráfego | Sem cobrança por tráfego | Pode limitar quem serve muito vídeo ou arquivo grande |
 | Supabase Free | 500 MB de banco, 5 GB de saída por mês | Só leitura, ou pausa. Sem cobrança |
 | Resend Free | 100 e-mails por dia, 3 mil por mês, 1 domínio | O resto espera a vez |
 | Pexels | 200 buscas por hora | Site sai com ilustração |
@@ -44,7 +53,7 @@ Saída de `node scripts/projecao-custos.js`:
 - O Supabase grátis pausa após 1 semana sem uso; a fila usa o banco a cada minuto. Ele não faz cópia: ligue a da LKS ([BACKUP.md](BACKUP.md)).
 - A IA nunca passa do orçamento do painel, que começa em US$ 5 por mês e US$ 1 por dia.
 
-Taxas do Mercado Pago: Pix 0,99%; cartão de 3,98% a 4,99%. Em R$ 14,90: cerca de R$ 0,15 no Pix e de R$ 0,59 a R$ 0,74 no cartão.
+Taxa do Mercado Pago no Pix, único meio aceito: 0,99%. Em R$ 14,90, cerca de R$ 0,15.
 
 O domínio próprio (R$ 149,90 por ano) inclui o **registro do domínio**, um custo real que a LKS paga. Confira o preço no Registro.br antes de cada pedido.
 

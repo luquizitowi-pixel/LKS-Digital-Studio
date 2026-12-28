@@ -7,6 +7,7 @@ const SENHA = 'senha-de-teste-1', real = console.error, logs = [];
 console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) real(...a); };
 
 (async () => {
+  process.env.LKS_RENOVACAO_CARTAO = '1'; /* desligada no site: aqui garante que conferir e desligar o que existir continua funcionando */
   const L = await start(), { t, end } = runner(), { api, db, mp, mail } = L;
   try {
     const [ana, bia, dona, beto] = await Promise.all(['ana', 'bia', 'dona', 'beto'].map((n) => db.signUp(`${n}@teste.dev`)));

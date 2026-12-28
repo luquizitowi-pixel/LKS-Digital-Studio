@@ -42,7 +42,7 @@ with Plataforma(LKS_TESTE_CONFIRMA='1') as P, sync_playwright() as pw:
     text = pg.inner_text('.pb'); check('os preços aparecem antes de pagar', all(x in text for x in ['R$ 59,90', 'R$ 14,90 por mês', 'R$ 149,90 por ano', 'Pagar R$ 74,80']))
     live = P.site('forno-da-vila'); web = b.new_context(viewport={'width': 1280, 'height': 800}).new_page(); web.route('https://images.pexels.com/**', lambda r: r.fulfill(body=N.PNG, content_type='image/png'))
     # pagamento recusado e depois aprovado, com a tela fechada
-    pg.click('.pb button:has-text("Pagar R$ 74,80")'); pg.wait_for_url('**/pagar/**')
+    pg.click('.pb button:has-text("Pagar R$ 74,80")'); pg.wait_for_selector('.pb-pix')
     P.cmd('payLast', {'status': 'rejected'}); P.cmd('queue')
     check('pagamento recusado não publica', web.goto(live).status == 404 and P.cmd('sql', 'select status from public.lks_sites') == 'aguardando_pagamento')
     pg.close(); P.cmd('payLast', {}); P.cmd('queue')

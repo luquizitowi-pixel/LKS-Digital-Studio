@@ -75,7 +75,7 @@ const CHECKS = [
     if (!MP.configured()) return missing('O pagamento está desligado.', `${panel()}, preencha MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET.`);
     await MP.onlyTest();
     const methods = await MP.methods(), active = methods.filter((m) => m.status === 'active');
-    if (!active.some((m) => m.id === 'pix')) return warn('A credencial funciona, mas o Pix não aparece como ativo na conta.', 'No aplicativo do Mercado Pago, cadastre uma chave Pix.');
+    if (!active.some((m) => m.id === 'pix')) return broken('A credencial funciona, mas o Pix, único meio aceito pela LKS, não aparece como ativo na conta.', 'No aplicativo do Mercado Pago, cadastre uma chave Pix.');
     return ok('A credencial funciona e o Pix está ativo. Daqui não dá para saber se ela é de teste ou de produção: confira no painel do Mercado Pago antes da primeira venda.');
   }],
   ['ia', 'Inteligência artificial', true, async (user) => {

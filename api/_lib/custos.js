@@ -29,7 +29,7 @@ function report(m) {
   return {
     medidos: { acessos: m.acessos, bytes_transferidos: m.bytes, bytes_guardados: m.fotos_bytes + m.publicados_bytes, banco_bytes: m.banco_bytes, publicacoes: m.publicacoes, falhas: m.falhas, ia_chamadas: m.ia.chamadas, ia_tokens: m.ia.entrada + m.ia.saida,
       projetos: m.projetos, clientes: m.clientes, no_ar: m.no_ar, suspensos: m.suspensos, dominios: m.dominios, recebido_centavos: m.recebido_centavos },
-    estimados: { servicos: services, total_usd: usd(services.reduce((t, s) => t + s.usd, 0)), taxa_pagamento_centavos: Math.round(fees), nota_taxa: 'Pix a 0,99% e cartão a 4,99%. A taxa real depende da sua conta no Mercado Pago.' },
+    estimados: { servicos: services, total_usd: usd(services.reduce((t, s) => t + s.usd, 0)), taxa_pagamento_centavos: Math.round(fees), nota_taxa: 'Pix a 0,99%, o único meio aceito. A taxa real depende da sua conta no Mercado Pago.' },
     fora_da_medicao: ['Os acessos ao site da LKS e à fila também contam no teto diário da Cloudflare: veja o total no painel dela.'],
     limites: LIMITS,
   };

@@ -64,7 +64,7 @@ async function examine(id) {
   const row = (await D.select(`lks_domains?id=eq.${id}&select=*`))[0];
   await Domains.check(row).catch((e) => { if (!['not_registered', 'domain_reserved'].includes(e.code)) throw e; return D.rpc('lks_domain_note', { p_domain: id, p_status: null, p_error: e.code, p_cf: null, p_wait_seconds: 600 }); });
 }
-const config = async () => { const { publicacao, mes, ano } = await Plans.show(); return { prices: { publicacao, mes, ano }, enabled: D.configured(), ia: Boolean(process.env.ANTHROPIC_API_KEY), payments: MP.configured(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null }; };
+const config = async () => { const { publicacao, mes, ano } = await Plans.show(); return { prices: { publicacao, mes, ano }, enabled: D.configured(), ia: Boolean(process.env.ANTHROPIC_API_KEY), payments: MP.configured(), renovacao: MP.renewals(), domains: Domains.configured(), domain: D.env('LKS_SITES_DOMAIN') || null }; };
 
 module.exports = D.route({
   GET: {

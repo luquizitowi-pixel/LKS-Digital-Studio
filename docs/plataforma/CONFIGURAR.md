@@ -5,7 +5,7 @@ Sem estes passos, a parte de contas, publicação e pagamento fica desligada e o
 ## 1. Banco (Supabase)
 
 1. Faça uma cópia do banco: **Database > Backups** (ou exporte as tabelas).
-2. **No projeto atual da LKS isto já foi feito, até a 012. A 013 (preços novos, hospedagem e domínio separados) só foi aplicada no banco de teste, junto com a 014.** Em um projeto novo, em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`, `006_equipe_avisos.sql`, `007_controle_ia.sql`, `008_painel.sql`, `009_copias.sql`, `010_comercial.sql`, `011_conta.sql`, `012_loja_dominio.sql`, `013_hospedagem_e_dominio.sql`, `014_titular_do_dominio.sql`, `015_regras_de_acesso.sql`. **A 007, a 008, a 010 e a 011 precisam estar no banco antes de publicar esta versão do código:** sem a 007 a IA fica parada, sem a 008 o painel não abre, e sem a 010 a tela Publicação não abre, sem a 011 a Minha conta não carrega, e sem a 012 não há loja nem domínio próprio, e o Resumo do painel não abre. Sem a 013, o site abre, mas não cobra. Sem a 014, não dá para pedir registro de domínio nem baixar os dados da conta. Cada um roda inteiro ou não faz nada, e pode ser repetido.
+2. **No projeto atual da LKS isto já foi feito, até a 017, no banco real e no de teste.** Em um projeto novo, em **SQL Editor**, rode um arquivo por vez, nesta ordem: `supabase/migrations/002_projetos.sql`, `003_publicacao.sql`, `004_pagamentos.sql`, `005_dominios_uso.sql`, `006_equipe_avisos.sql`, `007_controle_ia.sql`, `008_painel.sql`, `009_copias.sql`, `010_comercial.sql`, `011_conta.sql`, `012_loja_dominio.sql`, `013_hospedagem_e_dominio.sql`, `014_titular_do_dominio.sql`, `015_regras_de_acesso.sql`, `016_revisao_de_suspensao.sql`, `017_sessao_encerrada.sql`. **A 007, a 008, a 010 e a 011 precisam estar no banco antes de publicar esta versão do código:** sem a 007 a IA fica parada, sem a 008 o painel não abre, e sem a 010 a tela Publicação não abre, sem a 011 a Minha conta não carrega, e sem a 012 não há loja nem domínio próprio, e o Resumo do painel não abre. Sem a 013, o site abre, mas não cobra. Sem a 014, não dá para pedir registro de domínio nem baixar os dados da conta. Cada um roda inteiro ou não faz nada, e pode ser repetido.
 3. Eles contam com as tabelas `lks_projects` e `lks_project_versions`, que já existem no projeto atual. Nenhum apaga tabelas ou linhas.
 4. Em **Authentication > URL Configuration**, preencha o endereço do site e libere `https://SEU-DOMINIO/?conta=senha` e `https://SEU-DOMINIO/?conta=confirmada`. Para entrar com o Google, libere também `https://SEU-DOMINIO/?conta=google` e ligue o provedor Google em **Authentication > Sign In / Providers** com o ID e o segredo criados no Google Cloud (sem custo). O botão aparece sozinho quando o provedor está ligado. GitHub, Microsoft, troca de e-mail e os outros endereços a liberar estão em [MINHA-CONTA.md](MINHA-CONTA.md).
 5. Em **Authentication**, mantenha a confirmação de e-mail ligada e configure um SMTP próprio: o envio padrão do Supabase é só para testes. Com a Resend (passo 5), use servidor `smtp.resend.com`, porta `465`, usuário `resend` e a chave da Resend como senha. Depois, em **Authentication > Emails**, cole os modelos com a cara da LKS que estão em `supabase/emails/` (cadastro, senha e troca de e-mail). Passo a passo para o projeto de teste em [EMAILS-DE-LOGIN.md](EMAILS-DE-LOGIN.md).
@@ -46,12 +46,12 @@ Sem isto, o plano com domínio próprio não é oferecido.
 
 ## 4. Pagamento (Mercado Pago)
 
-1. Em **Suas integrações**, crie uma aplicação do tipo Checkout Pro.
-2. Comece com uma **conta de teste do tipo vendedor** e o token dela.
-3. Em **Webhooks**, cadastre `https://SEU-DOMINIO/api/pagamentos?origem=mercadopago`, eventos **Pagamentos** e **Planos e assinaturas**, e copie a assinatura secreta.
-4. Pague com os cartões de teste do Mercado Pago (nome `APRO` aprova, `OTHE` recusa, `CONT` fica pendente) e confira cada caso no painel.
-5. Teste também: ligar a renovação automática com uma conta compradora de teste, desligar, e devolver um pagamento pelo painel.
-6. Só depois troque pelo token de produção.
+1. A conta é do responsável adulto autorizado, com uma **chave Pix cadastrada** no aplicativo.
+2. Em **Suas integrações**, crie uma aplicação para pagamentos on-line com **Checkout Transparente (API de Pagamentos)**.
+3. No endereço de teste, use só o token de uma **conta de teste do tipo vendedor**. O servidor recusa qualquer outro.
+4. Em **Webhooks**, cadastre `https://SEU-DOMINIO/api/pagamentos?origem=mercadopago`, evento **Pagamentos**, e copie a assinatura secreta.
+5. Gere um Pix na tela Publicação e confira: valor, QR Code, código e validade. A documentação que lemos não explica como aprovar um Pix de teste; se não houver como, a aprovação só se comprova com um Pix real de valor aprovado por você.
+6. Só depois troque pelo token de produção, no site principal.
 
 ## 5. Avisos por e-mail (Resend)
 
@@ -102,7 +102,7 @@ Isso só vale enquanto não existe um proprietário. As outras pessoas entram pe
 
 Abra **Pronto para vender** no painel. Ele testa cada serviço na hora e diz o que falta. Com tudo certo, faça uma venda de teste:
 
-1. Crie uma conta de teste, um site, escolha o endereço e pague com cartão de teste.
+1. Crie uma conta de teste, um site, escolha o endereço e gere o Pix de teste.
 2. O site precisa abrir sozinho em até 2 minutos, com a janela aberta ou fechada.
 3. Mude um texto, atualize, volte para a versão anterior e tire do ar.
 4. No painel, suspenda e reative.

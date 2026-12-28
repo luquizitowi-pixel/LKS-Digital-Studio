@@ -13,7 +13,7 @@ Decisão tomada em dezembro de 2026. Vale para a primeira versão.
 | Sites dos clientes | **Cloudflare: um Worker e um banco D1** | Um só projeto atende todos os sites; sem cobrança de tráfego; subdomínios e domínios próprios com SSL |
 | Contas, projetos, fila e pagamentos | **Supabase** (já existente) | Login pronto e regras de acesso no próprio banco |
 | Painel, IA e API | Hoje **Vercel**; para vender, **Cloudflare** | O plano grátis da Vercel não permite uso comercial |
-| Pagamento | **Mercado Pago, Checkout Pro** | Pix e cartão na página deles; a LKS nunca vê o cartão |
+| Pagamento | **Mercado Pago, só Pix** | QR Code e copia e cola na própria LKS; não há cartão nem boleto |
 
 ## Alternativas comparadas
 

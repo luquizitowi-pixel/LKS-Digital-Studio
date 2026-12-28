@@ -10,7 +10,7 @@
   function el(tag, name, text) { var n = document.createElement(tag); if (name) n.className = name; if (text) n.textContent = text; return n; }
 
   /* ---------- Entrada dos blocos, uma vez só ---------- */
-  var BLOCKS = '.index-list li,.prose p,.facts>div,.section-title,.principles>div,.service,.solution-tabs,.solutions-cta,.assistant-picker,.lks-block,.mv-demo';
+  var BLOCKS = '.index-list li,.prose p,.facts>div,.section-title,.principles>div,.service,.solution-tabs,.solutions-cta,.assistant-picker,.lks-block,.mv-demo,.of-gains li';
   var watcher = 'IntersectionObserver' in window && new IntersectionObserver(function (list) {
     var n = 0;
     list.forEach(function (entry) {

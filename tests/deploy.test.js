@@ -14,7 +14,7 @@ const git = (...args) => execFileSync('git', ['ls-files', '-z', ...args], { cwd:
 const ignored = new Set(git('-ci', '--exclude-from=.vercelignore'));
 const deployed = git().filter((f) => !ignored.has(f));
 
-const allowed = /^(index\.html|404\.html|admin\.html|recuperar\.html|robots\.txt|sitemap\.xml|site\.webmanifest|vercel\.json|package(-lock)?\.json|(api|assets|css|js)\/.+)$/;
+const allowed = /^(index\.html|404\.html|admin\.html|recuperar\.html|robots\.txt|sitemap\.xml|site\.webmanifest|favicon\.ico|vercel\.json|package(-lock)?\.json|(api|assets|css|js)\/.+)$/;
 assert.deepEqual(deployed.filter((f) => !allowed.test(f)), [], 'arquivo interno iria para o deploy');
 assert.deepEqual(deployed.filter((f) => /\.(sql|md|sh|map)$|\.bak|(^|\/)\.env/.test(f)), [], 'extensão proibida no deploy');
 console.log(`  ok   só arquivos públicos vão para o deploy (${deployed.length} de ${git().length})`);
@@ -23,7 +23,7 @@ const has = new Set(deployed);
 const refs = [];
 for (const page of ['index.html', '404.html', 'admin.html', 'recuperar.html']) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
-  for (const m of html.matchAll(/(?:src|href)="\/?((?:assets|css|js)\/[^"?#]+|site\.webmanifest)(?:\?[^"]*)?"/g)) refs.push(m[1]);
+  for (const m of html.matchAll(/(?:src|href)="\/?((?:assets|css|js)\/[^"?#]+|site\.webmanifest|favicon\.ico)(?:\?[^"]*)?"/g)) refs.push(m[1]);
 }
 for (const css of deployed.filter((f) => f.endsWith('.css'))) {
   for (const m of fs.readFileSync(path.join(root, css), 'utf8').matchAll(/url\(["']?(?!data:|#|https?:)([^"')?#]+)/g)) {

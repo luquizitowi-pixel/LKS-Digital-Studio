@@ -9,7 +9,7 @@ def body(a, text): until(a, "t => document.getElementById('ad-body').textContent
 def plain(pg, where): return pg.inner_text(where).replace('\xa0', ' ')
 def yes(pg): pg.click('.st-ask .btn-primary')
 
-with Plataforma() as P, sync_playwright() as pw:
+with Plataforma(LKS_RENOVACAO_CARTAO='1') as P, sync_playwright() as pw:
     b = pw.chromium.launch()
     for e in ['ana@teste.dev', 'dona@teste.dev']: P.cmd('signUp', e)
     P.cmd('sql', "insert into public.lks_admins (user_id, role) select id, 'proprietario' from auth.users where email='dona@teste.dev'"); secret = P.cmd('panel', 'dona@teste.dev'); P.cmd('sql', "delete from public.lks_rate where key like 'codigo:%'")
@@ -19,10 +19,11 @@ with Plataforma() as P, sync_playwright() as pw:
     a.fill('#preco-mes', '15.50'); a.click('text=Salvar preços'); check('mudar preço pede confirmação com os valores', 'R$ 15,50 por mês' in plain(a, '.st-ask')); yes(a); until(a, ADM, 'Preços salvos'); shot(a, 'precos')
     pg = page(b, P); login(pg, 'ana@teste.dev'); new_site(pg); pg.click('[data-a="publicar"]'); pg.wait_for_selector('#pb-slug'); pg.fill('#pb-slug', 'flor-bela'); until(pg, "() => document.querySelector('.pb').textContent.includes('Livre: ')"); pg.click('text=Usar este endereço'); pg.wait_for_selector('.pb-url'); pg.wait_for_selector('.pb-plans'); check('a tela do cliente mostra o preço novo', 'R$ 15,50 por mês' in pg.inner_text('.pb') and 'Pagar R$ 75,40' in pg.inner_text('.pb'))
     a.fill('#preco-mes', '14.90'); a.click('text=Salvar preços'); yes(a); until(a, "() => document.getElementById('ad-body').textContent.replace(/\\u00a0/g, ' ').includes('R$ 74,80')")
-    pg.reload(); pg.wait_for_function('() => LKS.estudio.chats().length'); pg.evaluate("document.querySelector('#st-list button').click()"); pg.wait_for_selector('#builder-preview .preview-title'); pg.click('[data-a="publicar"]'); pg.wait_for_selector('.pb-plans')
+    pg.click('.pb button:has-text("Pagar R$ 75,40")'); until(pg, "() => document.querySelector('.pb').textContent.includes('O preço mudou enquanto')"); check('preço mudou com a tela aberta: não leva ao pagamento e mostra o valor novo', pg.locator('.pb-pix').count() == 0 and pg.locator('.pb button:has-text("Pagar R$ 74,80")').count() == 1)
+    pg.reload(); pg.wait_for_function('() => LKS.estudio.chats().length'); pg.evaluate("document.querySelector('#st-list button').click()"); pg.wait_for_selector('#builder-preview .preview-title'); pg.click('[data-a="publicar"]'); pg.wait_for_selector('.pb-pix')
     # paga e publica
     check('sem plano, não oferece renovação nem cancelamento', 'Cancelar plano' not in pg.inner_text('.pb') and 'Ligar renovação' not in pg.inner_text('.pb'))
-    pg.click('.pb button:has-text("Pagar R$ 74,80")'); pg.wait_for_url('**/pagar/**'); pg.goto(P.cmd('payLast', {})); until(pg, "() => document.querySelector('.pl-badge.is-publicado') && document.querySelector('.pb')", limit=25)
+    check('reabrir mostra o Pix com o preço novo', 'Pague R$ 74,80 com Pix' in pg.inner_text('.pb-pix')); P.cmd('payLast', {}); until(pg, "() => document.querySelector('.pl-badge.is-publicado') && document.querySelector('.pb')", limit=25)
     # renovação automática
     pg.click('summary:has-text("Ligar renovação automática")'); until(pg, "() => document.getElementById('pb-payer-mensal').value === 'ana@teste.dev'"); check('diz quando, quanto e que hoje não paga nada', 'R$ 14,90 por mês' in pg.inner_text('.pb-help') and 'Hoje você não paga nada' in pg.inner_text('.pb-help')); shot(pg, 'renovar')
     pg.fill('#pb-payer-mensal', 'recusado@mp.com'); pg.click('text=Ligar no Mercado Pago'); until(pg, SAY, 'não aceitou ligar a renovação'); check('e-mail recusado explica', True)

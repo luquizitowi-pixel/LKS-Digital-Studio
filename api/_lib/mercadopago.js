@@ -1,6 +1,7 @@
 'use strict';
 /**
- * Mercado Pago, Checkout Pro: o cliente paga na página do Mercado Pago (Pix ou cartão); dados de cartão nunca passam pela LKS.
+ * Mercado Pago, só Pix: a cobrança nasce aqui e o cliente vê o QR Code e o copia e cola na própria LKS, sem sair da tela.
+ * A LKS não aceita cartão nem boleto. A renovação no cartão, feita antes desta regra, fica desligada (renewals) e só sabe parar o que existir.
  * Um aviso recebido nunca libera nada sozinho: o pagamento é sempre consultado direto no provedor.
  */
 const crypto = require('crypto');
@@ -40,21 +41,21 @@ async function onlyTest() {
   proven = token;
 }
 
-async function createCheckout(order) {
+/** Cobrança Pix de um pedido. key igual devolve sempre a mesma cobrança: repetir o pedido não cria outra. */
+async function createPix(order, email, key) {
   await onlyTest();
-  const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, ''), back = (result) => `${home}/?pagamento=${result}&projeto=${order.project_id}#conta`;
-  const data = await call('POST', '/checkout/preferences', {
-    items: [{ id: order.kind, title: order.description, description: order.project_title, quantity: 1, currency_id: 'BRL', unit_price: order.amount_cents / 100 }],
-    external_reference: order.id,
-    notification_url: `${home}/api/pagamentos?origem=mercadopago`,
-    back_urls: { success: back('ok'), pending: back('pendente'), failure: back('falhou') },
-    ...(home.startsWith('https:') ? { auto_return: 'approved' } : {}),
-    payment_methods: { excluded_payment_types: [{ id: 'ticket' }, { id: 'atm' }] },
-    expires: true, expiration_date_to: new Date(order.expires_at).toISOString(), date_of_expiration: new Date(order.expires_at).toISOString(),
-    statement_descriptor: 'LKS DIGITAL',
-  }, order.id);
-  return page(data);
+  const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, '');
+  const pix = readPix(await call('POST', '/v1/payments', {
+    transaction_amount: order.amount_cents / 100, description: `LKS: ${order.description}`, payment_method_id: 'pix',
+    external_reference: order.id, notification_url: `${home}/api/pagamentos?origem=mercadopago`,
+    date_of_expiration: new Date(order.expires_at).toISOString().replace('Z', '+00:00'), payer: { email },
+  }, key, 'pix_refused'));
+  if (!pix || pix.order !== order.id || pix.amount !== order.amount_cents || pix.status !== 'pendente' || !pix.code) throw new D.AppError('payment_down');
+  return pix;
 }
+const getPix = async (id) => readPix(await call('GET', `/v1/payments/${encodeURIComponent(id)}`));
+/** Inutiliza um código que não vale mais, para ninguém pagar o valor ou o plano antigo. */
+const cancelPix = async (id) => readPix(await call('PUT', `/v1/payments/${encodeURIComponent(id)}`, { status: 'cancelled' }));
 /** O cliente só é levado para a página do próprio provedor. */
 function page(data) {
   const url = data && data.init_point, test = D.env('MP_API_URL');
@@ -76,6 +77,13 @@ function readPayment(p, known) {
   const status = p.status === 'cancelled' && p.status_detail === 'expired' ? 'expirado' : STATUS[p.status];
   return { order, id: String(p.id), status, amount: cents(p.transaction_amount), refunded: cents(p.transaction_amount_refunded), method: String(p.payment_type_id || p.payment_method_id || ''), detail: String(p.status_detail || '') };
 }
+/** O pagamento e o que a tela mostra: código copia e cola, imagem do QR Code e validade. */
+function readPix(p) {
+  const base = readPayment(p), data = (p && p.point_of_interaction && p.point_of_interaction.transaction_data) || {};
+  if (!base) return null;
+  const code = /^000201[\x20-\x7e]{20,900}$/.test(data.qr_code || '') ? data.qr_code : '', image = /^[A-Za-z0-9+/]+={0,2}$/.test(data.qr_code_base64 || '') ? data.qr_code_base64 : '';
+  return { ...base, code, image: code && image ? `data:image/${image.startsWith('/9j/') ? 'jpeg' : 'png'};base64,${image}` : '', until: p.date_of_expiration || null };
+}
 const getPayment = async (id, known) => readPayment(await call('GET', `/v1/payments/${encodeURIComponent(id)}`), known);
 async function findPayments(order) {
   const data = await call('GET', `/v1/payments/search?external_reference=${order}&sort=date_created&criteria=asc&limit=30`);
@@ -88,9 +96,12 @@ const apply = (p) => D.rpc('lks_apply_payment', { p_order: p.order, p_payment: p
 /** Devolve o valor inteiro. A chave fixa por pagamento impede devolver duas vezes. Quem confirma é a consulta depois. */
 const refund = (payment) => call('POST', `/v1/payments/${encodeURIComponent(payment)}/refunds`, {}, `lks-devolucao-${payment}`, 'refund_refused');
 
-/* ---------- Renovação automática (assinatura sem plano associado) ----------
+/* ---------- Renovação automática no cartão: DESLIGADA ----------
+   A LKS só aceita Pix. Ligar uma nova exige LKS_RENOVACAO_CARTAO=1, usada só nos testes; conferir e desligar continuam valendo.
    O cliente autoriza o cartão na página do Mercado Pago. email: o da conta dele no Mercado Pago, que o provedor confere. */
+const renewals = () => D.env('LKS_RENOVACAO_CARTAO') === '1';
 async function createSubscription(s, email) {
+  if (!renewals()) throw new D.AppError('pix_only');
   await onlyTest();
   const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, '');
   return page(await call('POST', '/preapproval', {
@@ -122,4 +133,4 @@ function validSignature({ signature, requestId, dataId, now = Date.now() }) {
   const sum = crypto.createHmac('sha256', D.env('MP_WEBHOOK_SECRET')).update(manifest).digest();
   return crypto.timingSafeEqual(sum, Buffer.from(parts.v1, 'hex'));
 }
-module.exports = { configured, onlyTest, methods, createCheckout, getPayment, findPayments, apply, refund, createSubscription, getSubscription, stopSubscription, charges, getCharge, applyRenewal, validSignature, readPayment };
+module.exports = { configured, onlyTest, methods, createPix, getPix, cancelPix, renewals, getPayment, findPayments, apply, refund, createSubscription, getSubscription, stopSubscription, charges, getCharge, applyRenewal, validSignature, readPayment };

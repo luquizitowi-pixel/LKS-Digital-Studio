@@ -27,11 +27,32 @@ async function mine(id, user) {
   if (!(await D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id`, user)).length) throw new D.AppError('not_found');
 }
 
+/* ---------- Pix ---------- */
+const shown = (p) => ({ order: p.order, amount_cents: p.amount, code: p.code, image: p.image, until: p.until });
+/** Códigos deste site que ainda podem ser pagos, como estão agora no provedor. O número do Pix fica em preference_id. */
+async function openPix(id) {
+  const rows = await D.select(`lks_orders?project_id=eq.${id}&payment_id=is.null&preference_id=not.is.null&status=in.(pendente,recusado,cancelado)&expires_at=gt.${new Date().toISOString()}&select=id,preference_id&order=created_at.desc&limit=3`);
+  const found = await Promise.all(rows.filter((r) => /^\d{1,20}$/.test(r.preference_id)).map(async (r) => { const p = await MP.getPix(r.preference_id); return p && p.order === r.id ? p : null; }));
+  return found.filter(Boolean);
+}
+/** Aplica o que já foi pago. Só o provedor diz que pagou; o valor é conferido no banco. */
+async function settled(id, list) {
+  let paid = false;
+  for (const p of list) if (p && p.status === 'aprovado') paid = ['liberado', 'repetido', 'sem_mudanca'].includes(await MP.apply(p)) || paid;
+  if (paid) await M.syncSite(id);
+  return paid;
+}
+
 /** Consulta no provedor os pedidos em aberto. Devolve quantos mudaram o acesso ao site. */
 async function check(projectId) {
   let changed = 0;
   for (const order of await D.rpc('lks_orders_to_check', { p_project: projectId || null })) {
-    for (const p of await MP.findPayments(order)) {
+    const list = await MP.findPayments(order);
+    if (projectId) { /* cliente esperando: o próprio Pix responde na hora, e a busca do provedor pode demorar a listar */
+      const [row] = await D.select(`lks_orders?id=eq.${order}&select=preference_id`), own = row && /^\d{1,20}$/.test(row.preference_id || '') ? await MP.getPayment(row.preference_id) : null;
+      if (own && own.order === order) list.splice(0, list.length, own, ...list.filter((p) => p.id !== own.id));
+    }
+    for (const p of list) {
       const result = await MP.apply(p);
       if (result === 'liberado' || result === 'retirado') changed += 1;
     }
@@ -64,22 +85,41 @@ async function syncOrder(id) {
 }
 
 const client = D.route({
-  GET: { pedidos: async ({ id }, user) => orders(id, user) },
+  GET: {
+    pedidos: async ({ id }, user) => orders(id, user),
+    /* Reabrir a tela mostra o mesmo código, enquanto ele valer. */
+    pix: async ({ id }, user) => {
+      await mine(id, user);
+      const [open] = await D.select(`lks_orders?project_id=eq.${id}&status=in.(pendente,recusado)&select=id`, user), pix = open && (await openPix(id)).find((p) => p.order === open.id && p.status === 'pendente' && p.code);
+      return { pix: pix ? shown(pix) : null };
+    },
+  },
   POST: {
     criar: async ({ id, plano }, user) => {
       await mine(id, user);
       if (plano === 'dominio' && !require('./_lib/dominios').configured()) throw new D.AppError('domain_not_configured');
       await D.limit(`pedido:${user.id}`, 20, 3600);
+      /* Antes de pedir dinheiro: algum código anterior deste site já foi pago? */
+      const earlier = await openPix(id);
+      if (await settled(id, earlier)) return { paid: true };
       const prices = await PLANS.charge();
       await M.rehearse(id); /* só cobra depois de provar que o site vai ao ar */
       const order = await D.rpc('lks_create_order', { p_owner: user.id, p_project: id, p_plan: String(plano), p_prices: prices });
-      let url = order.checkout_url;
-      if (!url) {
-        const made = await MP.createCheckout(order);
-        await D.rpc('lks_order_link', { p_order: order.id, p_preference: made.id, p_url: made.url });
-        url = made.url;
+      /* Um código por vez: o de outro plano ou de outro preço deixa de valer antes de o novo aparecer. */
+      for (const old of earlier) if (old.order !== order.id && old.status === 'pendente') {
+        let now = null;
+        try { now = await MP.cancelPix(old.id); } catch (_) { now = await MP.getPix(old.id); } /* recusou: pode ter sido pago neste instante */
+        if (await settled(id, [now])) return { paid: true };
+        if (!now || now.status === 'pendente') throw new D.AppError('payment_down');
       }
-      return { url, order: { id: order.id, kind: order.kind, amount_cents: order.amount_cents } };
+      const same = earlier.find((p) => p.order === order.id);
+      let pix = same && same.status === 'pendente' && same.code ? same : null;
+      if (!pix) {
+        pix = await MP.createPix(order, user.email, same ? `${order.id}-${same.id}` : order.id);
+        await D.rpc('lks_order_link', { p_order: order.id, p_preference: pix.id, p_url: null });
+        if (order.status !== 'pendente') await MP.apply(pix); /* o código anterior foi recusado e este é novo */
+      }
+      return { order: { id: order.id, kind: order.kind, amount_cents: order.amount_cents }, pix: shown(pix) };
     },
     /* O cliente voltou do pagamento: confere no provedor sem esperar o aviso. */
     conferir: async ({ id }, user) => {
@@ -89,9 +129,10 @@ const client = D.route({
       if (await check(id) + (await checkRenewals(id)).length) await M.syncSite(id);
       return orders(id, user);
     },
-    /* Liga a renovação automática no cartão. A primeira cobrança é no dia em que o período já pago termina. */
+    /* Desligada: a LKS só aceita Pix (veja MP.renewals). A primeira cobrança é no dia em que o período já pago termina. */
     renovar: async ({ id, email, plano }, user) => {
       await mine(id, user);
+      if (!MP.renewals()) throw new D.AppError('pix_only');
       const payer = String(email || '').trim().toLowerCase();
       if (payer.length > 120 || !/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(payer)) throw new D.AppError('email_invalid');
       await D.limit(`pedido:${user.id}`, 20, 3600);
@@ -120,6 +161,8 @@ const client = D.route({
 }, { messages: {
   payment_not_configured: [503, 'O pagamento pela conta ainda não está ligado. Nada foi cobrado. Salve o projeto e volte mais tarde. Se tiver dúvida, pergunte à IA da LKS em Criar meu site.'],
   payment_test_only: [503, 'Aqui só vale conta de teste do Mercado Pago, e a chave cadastrada não é de teste. Nada foi cobrado.'],
+  pix_refused: [409, 'O Mercado Pago não aceitou criar o Pix agora. Nada foi cobrado. Tente de novo em alguns minutos.'],
+  pix_only: [409, 'A LKS aceita só Pix. A cada vencimento, você recebe um aviso e paga por aqui.'],
   payment_down: [503, 'O Mercado Pago não respondeu agora. Nada foi cobrado. Tente de novo em instantes.'],
   domain_not_configured: [503, 'O domínio próprio ainda não está à venda. Nada foi cobrado. Se tiver dúvida, pergunte à IA da LKS em Criar meu site.'],
   slug_missing: [409, 'Escolha o endereço do site antes de pagar.'],
@@ -130,7 +173,7 @@ const client = D.route({
   sensitive_form: [409, 'Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo e tente de novo. Nada foi cobrado.'],
   suspended: [409, 'Este site está suspenso. Nada foi cobrado. Para entender o que isso significa, pergunte à IA da LKS em Criar meu site.'],
   hosting_first: [409, 'O domínio próprio precisa da hospedagem em dia. Pague a hospedagem primeiro. Nada foi cobrado.'],
-  renew_first: [409, 'O período pago acabou. Renove agora por Pix ou cartão e ligue a renovação automática em seguida.'],
+  renew_first: [409, 'O período pago acabou. Renove agora por Pix e ligue a renovação automática em seguida.'],
   already_renewing: [409, 'A renovação automática já está ligada. Para trocar o cartão, desligue e ligue de novo.'],
   renewal_refused: [409, 'O Mercado Pago não aceitou ligar a renovação com esse e-mail. Confira se é o da sua conta do Mercado Pago. Nada foi cobrado.'],
   email_invalid: [400, 'Escreva o e-mail da sua conta no Mercado Pago.'],

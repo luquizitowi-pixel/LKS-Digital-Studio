@@ -3,8 +3,8 @@
   'use strict';
   var LKS = window.LKS;
   var root = document.documentElement;
-  var VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'builder', 'conta', 'privacidade', 'termos', 'cookies', 'direitos'];
-  var MOVED = { contato: 'builder', ias: 'builder', criar: 'builder' }; /* endereços antigos continuam levando a algum lugar */
+  var VIEWS = ['inicio', 'estudio', 'servicos', 'solucoes', 'planos', 'builder', 'conta', 'privacidade', 'termos', 'cookies', 'direitos'];
+  var MOVED = { contato: 'builder', ias: 'builder', criar: 'builder', precos: 'planos' }; /* endereços antigos continuam levando a algum lugar */
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 

@@ -25,7 +25,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       assert.deepEqual([S.publicacao.centavos, S.mensalidade.centavos, S.publicacao_dominio.centavos, S.dominio.centavos], [P.publicacao + P.hospedagemMes, P.hospedagemMes, P.publicacao + P.hospedagemMes + P.dominioAno, P.dominioAno]);
     });
     await t('só cobra depois de provar que o site vai ao ar: fila, hospedagem, endereço e conteúdo', async () => {
-      const none = async (code, why) => { const r = await buy(ana, id, 'mensal'); assert.equal(r.code, code, why + r.body.toString()); assert.equal(mp.state.preferences.length, 0, why); assert.deepEqual(await list(ana, id), [], why); assert.equal(L.site(id).status, 'nao_publicado', why); };
+      const none = async (code, why) => { const r = await buy(ana, id, 'mensal'); assert.equal(r.code, code, why + r.body.toString()); assert.equal(mp.state.made.length, 0, why); assert.deepEqual(await list(ana, id), [], why); assert.equal(L.site(id).status, 'nao_publicado', why); };
       const beat = db.sql("select started_at from public.lks_rate where key='fila-viva'"); assert(beat);
       db.sql("update public.lks_rate set started_at=now()-interval '6 minutes' where key='fila-viva'"); await none('publishing_paused', 'fila parada');
       assert.equal(db.sql("select detail->>'motivo' from public.lks_audit where action='cobranca_segurada'"), 'fila_parada'); await L.queue(); assert(db.sql("select 1 from public.lks_rate where key='fila-viva' and started_at > now()-interval '5 seconds'"));
@@ -39,36 +39,43 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       await change({}); assert.equal((await L.visit(L.host('padaria-sol'))).status, 404, 'o ensaio não coloca nada no ar'); assert.equal(db.sql('select count(*) from public.lks_deployments'), '0');
       db.sql("delete from public.lks_rate where key like 'pedido:%'"); /* os testes seguintes não herdam as tentativas deste */
     });
-    await t('o cliente só é levado para a página segura do provedor', async () => {
-      const MP = require('../../api/_lib/mercadopago'), { MP_API_URL } = process.env, fetchReal = global.fetch, o = { id: 'o1', project_id: 'p1', kind: 'k', description: 'd', project_title: 't', amount_cents: 7480, expires_at: new Date().toISOString() };
-      const answer = (init_point) => { global.fetch = async () => new Response(JSON.stringify({ id: 'x', init_point }), { status: 201 }); return MP.createCheckout(o); };
-      delete process.env.MP_API_URL;
+    await t('Pix: resposta estranha do provedor nunca vira código na tela', async () => {
+      const MP = require('../../api/_lib/mercadopago'), { MP_API_URL } = process.env, fetchReal = global.fetch, oid = '22222222-2222-4222-8222-222222222222', o = { id: oid, kind: 'k', description: 'd', amount_cents: 7480, expires_at: new Date().toISOString() };
+      const good = { id: 1, status: 'pending', external_reference: oid, currency_id: 'BRL', transaction_amount: 74.8, point_of_interaction: { transaction_data: { qr_code: `000201${'x'.repeat(60)}`, qr_code_base64: 'iVBORw0KGgo=' } } };
+      const answer = (more, status = 201) => { global.fetch = async () => new Response(JSON.stringify({ ...good, ...more }), { status }); return MP.createPix(o, 'a@b.co', 'k'); }, data = (d) => ({ point_of_interaction: { transaction_data: { ...good.point_of_interaction.transaction_data, ...d } } });
+      delete process.env.MP_API_URL; process.env.LKS_PUBLIC_URL = 'https://www.lksdigital.com.br';
       try {
-        assert.equal((await answer('https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=1')).id, 'x');
-        for (const bad of ['http://www.mercadopago.com.br/pagar', 'https://mercadopago.com.br.golpe.com/', 'https://golpemercadopago.com/', 'javascript:alert(1)//mercadopago.com', 'https://mercadopago.com@golpe.com/', '', undefined]) await assert.rejects(answer(bad), (e) => e.code === 'payment_down', String(bad));
-      } finally { global.fetch = fetchReal; process.env.MP_API_URL = MP_API_URL; }
+        const p = await answer({}); assert.equal(p.id, '1'); assert.equal(p.image, 'data:image/png;base64,iVBORw0KGgo=');
+        for (const bad of [{ transaction_amount: 1 }, { external_reference: '33333333-3333-4333-8333-333333333333' }, { currency_id: 'ARS' }, { status: 'rejected' }, { point_of_interaction: null }, data({ qr_code: 'https://golpe.com' }), data({ qr_code: '000201<script>alert(1)</script>\n' + 'x'.repeat(30) })]) await assert.rejects(answer(bad), (e) => e.code === 'payment_down', JSON.stringify(bad));
+        assert.equal((await answer(data({ qr_code_base64: '"><img src=x>' }))).image, '', 'imagem inválida some; o código continua'); await assert.rejects(answer({}, 400), (e) => e.code === 'pix_refused');
+      } finally { global.fetch = fetchReal; process.env.MP_API_URL = MP_API_URL; process.env.LKS_PUBLIC_URL = `http://localhost:${L.port}`; }
     });
     await t('no endereço de teste, chave que não é de conta de teste não cobra ninguém', async () => {
-      const MP = require('../../api/_lib/mercadopago'), { MP_API_URL, LKS_PUBLIC_URL, MP_ACCESS_TOKEN } = process.env, fetchReal = global.fetch, o = { id: 'o1', project_id: 'p1', kind: 'k', description: 'd', project_title: 't', amount_cents: 7480, expires_at: new Date().toISOString() };
+      const MP = require('../../api/_lib/mercadopago'), { MP_API_URL, LKS_PUBLIC_URL, MP_ACCESS_TOKEN } = process.env, fetchReal = global.fetch, o = { id: '22222222-2222-4222-8222-222222222222', description: 'd', amount_cents: 7480, expires_at: new Date().toISOString() }, make = () => MP.createPix(o, 'a@b.co', 'k');
       const sub = { id: 's1', project_id: 'p1', plan: 'mensal', starts_at: new Date(), amount_cents: 1490 };
-      let calls, me; global.fetch = async (u) => { calls.push(new URL(u).pathname); return u.endsWith('/users/me') ? new Response(JSON.stringify(me), { status: me ? 200 : 500 }) : new Response(JSON.stringify({ id: 'x', init_point: 'https://www.mercadopago.com.br/pagar' }), { status: 201 }); };
-      delete process.env.MP_API_URL; process.env.LKS_PUBLIC_URL = 'https://teste.lksdigital.com.br';
+      let calls, me; global.fetch = async (u) => { calls.push(new URL(u).pathname); return u.endsWith('/users/me') ? new Response(JSON.stringify(me), { status: me ? 200 : 500 }) : new Response(JSON.stringify({ id: 7, status: 'pending', external_reference: o.id, currency_id: 'BRL', transaction_amount: 74.8, point_of_interaction: { transaction_data: { qr_code: `000201${'x'.repeat(60)}` } } }), { status: 201 }); };
+      delete process.env.MP_API_URL; process.env.LKS_PUBLIC_URL = 'https://teste.lksdigital.com.br'; process.env.LKS_RENOVACAO_CARTAO = '1';
       try {
-        for (const [answer, code] of [[{ tags: ['normal'] }, 'payment_test_only'], [{}, 'payment_test_only'], [{ tags: 'test_user' }, 'payment_test_only'], [null, 'payment_down']]) for (const go of [() => MP.createCheckout(o), () => MP.createSubscription(sub, 'a@b.co')]) { me = answer; calls = []; await assert.rejects(go(), (e) => e.code === code); assert.deepEqual(calls, ['/users/me'], 'nenhum pedido de pagamento saiu'); }
-        me = { tags: ['normal', 'test_user'] }; calls = []; assert.equal((await MP.createCheckout(o)).id, 'x'); await MP.createCheckout(o); assert.equal(calls.filter((c) => c === '/users/me').length, 1, 'confere uma vez por chave');
-        process.env.MP_ACCESS_TOKEN = 'APP_USR-outra'; me = { tags: [] }; await assert.rejects(MP.createCheckout(o), (e) => e.code === 'payment_test_only', 'trocar a chave confere de novo');
-        process.env.LKS_PUBLIC_URL = 'https://www.lksdigital.com.br'; calls = []; await MP.createCheckout(o); assert.deepEqual(calls, ['/checkout/preferences'], 'no ar, nada muda');
-      } finally { global.fetch = fetchReal; Object.assign(process.env, { MP_API_URL, LKS_PUBLIC_URL, MP_ACCESS_TOKEN }); }
+        for (const [answer, code] of [[{ tags: ['normal'] }, 'payment_test_only'], [{}, 'payment_test_only'], [{ tags: 'test_user' }, 'payment_test_only'], [null, 'payment_down']]) for (const go of [make, () => MP.createSubscription(sub, 'a@b.co')]) { me = answer; calls = []; await assert.rejects(go(), (e) => e.code === code); assert.deepEqual(calls, ['/users/me'], 'nenhum pedido de pagamento saiu'); }
+        me = { tags: ['normal', 'test_user'] }; calls = []; assert.equal((await make()).id, '7'); await make(); assert.equal(calls.filter((c) => c === '/users/me').length, 1, 'confere uma vez por chave');
+        process.env.MP_ACCESS_TOKEN = 'APP_USR-outra'; me = { tags: [] }; await assert.rejects(make(), (e) => e.code === 'payment_test_only', 'trocar a chave confere de novo');
+        process.env.LKS_PUBLIC_URL = 'https://www.lksdigital.com.br'; calls = []; await make(); assert.deepEqual(calls, ['/v1/payments'], 'no ar, nada muda');
+      } finally { global.fetch = fetchReal; Object.assign(process.env, { MP_API_URL, LKS_PUBLIC_URL, MP_ACCESS_TOKEN }); delete process.env.LKS_RENOVACAO_CARTAO; }
     });
     await t('pedido: valor do servidor, sem aceitar valor do cliente', async () => {
       const r = await buy(ana, id, 'mensal', { amount: 1, amount_cents: 1, p_prices: { publicacao: { centavos: 1 } } }); assert.equal(r.status, 200, r.body.toString()); order = r.json.order.id;
-      assert.equal(r.json.order.amount_cents, 7480); const sent = mp.state.preferences[0].body;
-      assert.equal(sent.items[0].unit_price, 74.8); assert.equal(sent.external_reference, order); assert.equal(sent.items[0].currency_id, 'BRL'); assert(sent.notification_url.endsWith('/api/pagamentos?origem=mercadopago'));
+      assert.equal(r.json.order.amount_cents, 7480); const sent = mp.state.made[0].body;
+      assert.equal(sent.transaction_amount, 74.8); assert.equal(sent.payment_method_id, 'pix'); assert.equal(sent.payer.email, 'ana@teste.dev'); assert.match(r.json.pix.code, /^000201.*br\.gov\.bcb\.pix/); assert.match(r.json.pix.image, /^data:image\/png;base64,/); assert.equal(r.json.pix.amount_cents, 7480); assert(Date.parse(r.json.pix.until) > Date.now()); assert(!('url' in r.json)); assert.equal(sent.external_reference, order); assert(sent.notification_url.endsWith('/api/pagamentos?origem=mercadopago'));
       assert.equal(L.site(id).status, 'aguardando_pagamento');
     });
     await t('pedir de novo reaproveita o pedido, mesmo com cliques simultâneos', async () => {
-      const all = await Promise.all([1, 2, 3, 4].map(() => buy(ana, id, 'mensal'))); assert(all.every((r) => r.json.order.id === order)); assert.equal(mp.state.preferences.length, 1); assert.equal((await list(ana, id)).length, 1);
+      const all = await Promise.all([1, 2, 3, 4].map(() => buy(ana, id, 'mensal'))); assert(all.every((r) => r.json.order.id === order)); assert.equal(mp.state.made.length, 1); assert.equal((await list(ana, id)).length, 1);
     });
+    await t('reabrir a tela mostra o mesmo código, só para o dono', async () => {
+      const see = (who) => api(who, 'GET', 'pagamentos', { acao: 'pix', id }), first = (await see(ana)).json.pix; assert.equal(first.order, order); assert.equal(first.code, (await buy(ana, id, 'mensal')).json.pix.code); assert.equal(mp.state.made.length, 1);
+      assert.equal((await see(bia)).status, 404); assert.equal((await see(null)).status, 401);
+    });
+    await t('só Pix: renovação no cartão não liga', async () => { const n = mp.state.calls.length, r = await api(ana, 'POST', 'pagamentos', { acao: 'renovar', id, email: 'a@b.co' }); assert.equal(r.code, 'pix_only'); assert.equal(mp.state.calls.length, n); assert.equal((await api(ana, 'GET', 'publicacao', { acao: 'config' })).json.renovacao, false); });
     await t('outra conta não paga, não vê e não confere pedido alheio', async () => {
       assert.equal((await buy(bia, id, 'mensal')).status, 404); assert.deepEqual(await list(bia, id), []); assert.equal((await api(bia, 'POST', 'pagamentos', { acao: 'conferir', id })).status, 404);
       assert.equal((await buy(null, id, 'mensal')).status, 401); assert.equal((await db.rest(bia.token, 'GET', 'lks_orders?select=id')).data.length, 0);
@@ -186,6 +193,28 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
     await t('nada sigiloso nos registros nem nas respostas', async () => {
       const text = logs.join('\n') + db.sql('select detail from public.lks_audit') + db.sql('select row_to_json(e) from public.lks_payment_events e') + JSON.stringify(await see(ana, id));
       for (const s of [mp.TOKEN, mp.SECRET, db.service, ana.token, 'segredo@pessoa.dev', L.site(id).storage_key]) assert(!text.includes(s));
+    });
+    const caio = await db.signUp('caio@teste.dev');
+    await t('trocar de opção inutiliza o código antigo; se ele já foi pago, nada novo é cobrado', async () => {
+      const x = await novo(caio, 'troca-de-plano'), a = (await buy(caio, x, 'mensal')).json, first = mp.state.made.at(-1).payment, b = (await buy(caio, x, 'dominio')).json; assert.notEqual(a.order.id, b.order.id); assert.equal(b.pix.amount_cents, 22470); assert.equal(mp.state.payments.get(first).status, 'cancelled');
+      const second = mp.state.made.at(-1).payment, n = mp.state.made.length; mp.pay(b.order.id, 224.7); assert.equal(mp.state.payments.get(second).status, 'approved');
+      const c = (await buy(caio, x, 'mensal')).json; assert.equal(c.paid, true); assert.equal(mp.state.made.length, n, 'nenhuma cobrança nova'); assert.equal(L.site(x).setup_paid_at !== null, true); assert.equal((await list(caio, x)).filter((o) => o.status === 'aprovado').length, 1);
+      await L.queue(); assert.equal(L.site(x).status, 'publicado');
+    });
+    await t('código antigo que não pode ser inutilizado segura o novo', async () => {
+      const x = await novo(caio, 'troca-presa'); await buy(caio, x, 'mensal'); const old = mp.state.made.at(-1).payment; mp.set(old, { status: 'in_process' });
+      const r = await buy(caio, x, 'dominio'); assert.equal(r.code, 'payment_down'); assert.equal((await list(caio, x)).some((o) => o.status === 'aprovado'), false); mp.set(old, { status: 'approved' });
+      assert.equal((await buy(caio, x, 'dominio')).json.paid, true, 'pago no meio do caminho: vale o que foi pago'); await L.queue(); assert.equal(L.site(x).status, 'publicado');
+    });
+    await t('código recusado ou vencido: gera outro no mesmo pedido, sem cobrar em dobro', async () => {
+      const x = await novo(caio, 'codigo-novo'), a = (await buy(caio, x, 'mensal')).json, p = mp.state.made.at(-1).payment; mp.set(p, { status: 'cancelled', status_detail: 'expired' }); const b = (await buy(caio, x, 'mensal')).json; assert.equal(b.order.id, a.order.id); assert.notEqual(b.pix.code, a.pix.code); assert.equal((await buy(caio, x, 'mensal')).json.pix.code, b.pix.code);
+      mp.state.refusePix = true; const y = await novo(caio, 'pix-recusado'); assert.equal((await buy(caio, y, 'mensal')).code, 'pix_refused'); mp.state.refusePix = false; assert.equal((await buy(caio, y, 'mensal')).status, 200, 'depois funciona');
+    });
+    await t('pago sem publicação na fila: a LKS publica sozinha; publicação cancelada pelo cliente não volta', async () => {
+      const x = await novo(caio, 'esquecida'), r = await buy(caio, x, 'mensal'); mp.pay(r.json.order.id, 74.8); await api(caio, 'POST', 'pagamentos', { acao: 'conferir', id: x });
+      db.sql(`delete from public.lks_deployments where project_id='${x}'; update public.lks_sites set status='pago' where project_id='${x}'`); assert.equal(await require('../../api/_lib/publicacao').insist() >= 1, true); await L.queue(); assert.equal(L.site(x).status, 'publicado');
+      const y = await novo(caio, 'desistiu'), q = await buy(caio, y, 'mensal'); mp.pay(q.json.order.id, 74.8); await api(caio, 'POST', 'pagamentos', { acao: 'conferir', id: y }); assert.equal((await api(caio, 'POST', 'publicacao', { acao: 'cancelar', id: y })).status, 200);
+      await require('../../api/_lib/publicacao').insist(); await L.queue(); assert.notEqual(L.site(y).status, 'publicado'); assert.equal(L.site(y).live_release, null);
     });
   } finally { await L.stop(); }
   end();
