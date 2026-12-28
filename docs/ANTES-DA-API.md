@@ -17,7 +17,7 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 202
 | Edição e salvamento | Sim | Sim | Não |
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
 | Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
-| Preços novos (R$ 59,90, R$ 14,90 por mês e R$ 149,90 por ano), com hospedagem e domínio separados | Sim | Sim | Em parte: em 28/12/2026 as migrações 013 e 014 foram aplicadas no Supabase de teste e os preços aparecem em `teste.lksdigital.com.br`. O principal ainda mostra os antigos. Nenhuma cobrança foi feita |
+| Preços novos (R$ 59,90, R$ 14,90 por mês e R$ 149,90 por ano), com hospedagem e domínio separados | Sim | Sim | Em parte: os preços aparecem no site principal e no de teste, e os dois bancos já separam hospedagem e domínio (28/12/2026). Nenhuma cobrança foi feita |
 | Avisos de vencimento, suspensão após 7 dias e reativação sozinha | Sim | Sim, com Mercado Pago e Resend simulados | Não |
 | Preços pelo painel | Sim | Sim | Banco pronto no Supabase real. A tela ainda não está no ar |
 | Confirmação segura do pagamento | Sim | Sim, avisos falsos, repetidos e recusados | Não |
@@ -54,7 +54,7 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
-| Aplicar as migrações 013, 014, 016 e 017 no banco real, antes de ligar contas e vendas | Grátis | | Eu, com autorização |
+| ~~Aplicar as migrações 013, 014, 016 e 017 no banco real~~ Feito em 28/12/2026, com autorização | Grátis | | |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |
 | Chave do Pexels, para fotos | Grátis | | Você cria |
 | Conta na Resend, para os e-mails de confirmação | Grátis até 100 por dia. Precisa do domínio | | Juntos |

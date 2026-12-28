@@ -33,7 +33,7 @@
 - **`SUPABASE_SERVICE_ROLE_KEY`** dá acesso total ao banco. Se vazar, troque na hora.
 - **Sessão no navegador.** O login fica no `localStorage`. A política do site impede scripts de fora, mas um aparelho infectado pode ler.
 - **Conteúdo abusivo.** O bloqueio de formulários reconhece nomes comuns de campos sensíveis, mas não há filtro geral de golpes. A equipe precisa suspender quando receber denúncia.
-- **Sair da conta.** A partir da migração 017, a sessão encerrada não lê nem grava nada, nem direto no Supabase. Conferido no ambiente de teste em 28/12/2026. **O banco real ainda não tem a 017**, mas o login lá está desligado e não há contas.
+- **Sair da conta.** A partir da migração 017, a sessão encerrada não lê nem grava nada, nem direto no Supabase. Conferido no ambiente de teste em 28/12/2026. O banco real tem a mesma regra desde 28/12/2026; o login lá continua desligado.
 - **Contas falsas.** Quem criar muitas contas pode gastar o orçamento do dia da IA e parar o atendimento até o dia seguinte. O gasto nunca passa do teto. Se acontecer, ligue o Turnstile no login do Supabase.
 - **Cópias de segurança** só existem depois de ligadas.
 

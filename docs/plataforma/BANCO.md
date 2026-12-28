@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 017. Elas só acrescentam, e podem ser repetidas. **Da 002 à 012 estão aplicadas no banco real** desde 23/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013 e da 014, conferidas no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
+Migrações em `supabase/migrations/`, de 002 a 017. Elas só acrescentam, e podem ser repetidas. **Todas estão aplicadas no banco real**: da 002 à 012 desde 23/12/2026, e 013, 014, 016 e 017 em 28/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013 e da 014, conferidas no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
 
 ## O que está em cada banco (conferido em 28/12/2026)
 
@@ -9,18 +9,18 @@ Migrações em `supabase/migrations/`, de 002 a 017. Elas só acrescentam, e pod
 | 002 a 012 | Sim. 121 funções, colunas e permissões iguais às do código | Sim |
 | Regras de acesso mais rápidas, feitas pelo proprietário em 27/12/2026 (`optimize_rls_initplan`) | Sim, 14:54 UTC | Sim, 14:50 UTC |
 | Preços 5990, 1490 e 14990 em `lks_prices`, postos pelo proprietário em 27/12/2026 | Sim | Sim |
-| 013, hospedagem e domínio separados | **Não** | Sim, em 28/12/2026 |
-| 014, titular do domínio | **Não** | Sim, em 28/12/2026 |
-| 016, pedido de revisão de site suspenso | **Não** | Sim, em 28/12/2026 |
-| 017, sair da conta encerra também o acesso direto ao banco | **Não** | Sim, em 28/12/2026 |
+| 013, hospedagem e domínio separados | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
+| 014, titular do domínio | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
+| 016, pedido de revisão de site suspenso | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
+| 017, sair da conta encerra também o acesso direto ao banco | Sim, em 28/12/2026, com autorização | Sim, em 28/12/2026 |
 
 **Sobre as datas.** Os bancos e o GitHub registram o horário universal (UTC), 3 horas à frente de Brasília. A 013 e a 014 entraram no banco de teste às 00:54 de 28/12 em UTC, que é 21:54 de **27/12** em Brasília. Não há relógio errado nem migração de origem desconhecida.
 
-A mudança de 27/12 está guardada como `015_regras_de_acesso.sql`. As 31 regras dos dois bancos reais são idênticas entre si e às que o código cria. Ela não altera quem vê o quê, e não precisa ser aplicada de novo. Os preços novos no banco real, sem a 013, não cobram ninguém: o servidor recusa a cobrança até a 013 existir.
+A mudança de 27/12 está guardada como `015_regras_de_acesso.sql`. As 31 regras dos dois bancos reais são idênticas entre si e às que o código cria. Ela não altera quem vê o quê, e não precisa ser aplicada de novo.
 
-## Antes de aplicar 013, 014, 016 e 017 no banco real
+## Como 013, 014, 016 e 017 entraram no banco real
 
-Ensaiado em 28/12/2026 em um banco isolado, na ordem em que o banco real está (a 015 entrou antes da 013) e com os preços de lá. As quatro entram sem mudar preços nem contas, repetir não altera nada, e desfazer (017, 016, 014, 013) devolve a estrutura idêntica à de antes. O banco real está sem contas, projetos, pedidos ou assinaturas: é o momento de menor risco. Só aplicar com autorização do proprietário, antes de ligar contas ou vendas. A tela **Pronto para vender** acusa pelo número a que faltar.
+Ensaiado em 28/12/2026 em um banco isolado, na ordem em que o banco real está (a 015 entrou antes da 013) e com os preços de lá. As quatro entram sem mudar preços nem contas, repetir não altera nada, e desfazer (017, 016, 014, 013) devolve a estrutura idêntica à de antes. Aplicadas em 28/12/2026 com autorização do proprietário, com o banco real sem contas, projetos ou pedidos. Conferido logo depois: funções, colunas, índices e regras de acesso idênticos aos do banco de teste, e preços iguais aos de antes. A tela **Pronto para vender** acusa pelo número a que faltar.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|
@@ -51,7 +51,7 @@ Ensaiado em 28/12/2026 em um banco isolado, na ordem em que o banco real está (
 
 ## Atenção ao aplicar
 
-A **013** ainda não foi aplicada em nenhum Supabase. Ela separa a hospedagem mensal (`paid_until`) do domínio anual (`domain_until`) e troca os preços. Quem já tinha o plano anual com domínio fica com as duas datas iguais à que já pagou. Ela troca funções que o código antigo usa: aplique junto com a publicação do código novo.
+A **013** separa a hospedagem mensal (`paid_until`) do domínio anual (`domain_until`) e troca os preços. Quem já tinha o plano anual com domínio fica com as duas datas iguais à que já pagou. Ela troca funções que o código antigo usa: aplique junto com a publicação do código novo.
 
 Sem a 010, a tela Publicação do cliente e os detalhes de um projeto no painel não abrem. Por isso ela vem antes do código.
 
