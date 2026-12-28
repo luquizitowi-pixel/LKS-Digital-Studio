@@ -96,9 +96,9 @@ with sync_playwright() as pw:
     asks = [k for k in ('perfil', 'seguranca', 'avisos') if pg.click('#acc-tab-' + k) or 'login ainda não está aberto' not in pg.inner_text(f'#acc-{k} .acc-need')]
     check('sem login, a seção diz isso em vez de mostrar botão morto', not asks and pg.locator('.acc-need button:visible').count() == 0, asks)
     pg.click('#acc-tab-conexoes'); check('conexão sem configuração é dita com clareza', pg.locator('#c-conexoes .acc-tag').all_inner_texts() == ['Disponível após configuração'] * 4 and pg.locator('#c-conexoes button').count() == 0)
-    pg.click('#acc-tab-planos'); check('planos mostram os preços de verdade', '29,90' in pg.inner_text('#c-opcoes') and '12,00' in pg.inner_text('#c-opcoes') and '79,90' in pg.inner_text('#c-opcoes'))
+    pg.click('#acc-tab-planos'); check('planos mostram os preços de verdade', '59,90' in pg.inner_text('#c-opcoes') and '14,90' in pg.inner_text('#c-opcoes') and '149,90' in pg.inner_text('#c-opcoes'))
     pg.click('#acc-tab-projetos'); pg.click('#c-modelos'); pg.wait_for_selector('.ct[open]'); check('ver modelos abre o catálogo', True); pg.keyboard.press('Escape')
-    pg.click('#acc-tab-ajuda'); pg.click('.acc-faq summary'); check('a ajuda responde na própria tela', '29,90' in pg.inner_text('.acc-faq [open]'))
+    pg.click('#acc-tab-ajuda'); pg.click('.acc-faq summary'); check('a ajuda responde na própria tela', '59,90' in pg.inner_text('.acc-faq [open]'))
     check('a ajuda leva à conversa, sem formulário', pg.is_visible('#c-duvida') and pg.locator('#support-form').count() == 0)
 
     full = open_page(b, True); pages.append(full); go(full, 'privacidade')

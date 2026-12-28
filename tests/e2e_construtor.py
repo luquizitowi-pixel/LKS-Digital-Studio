@@ -97,10 +97,10 @@ with sync_playwright() as p:
 
     print('\nPreços')
     pg.click('[data-a="publicar"]')
-    plans = pg.inner_text('.lks-plans')
+    plans = re.sub(r'\s+', ' ', pg.inner_text('.lks-plans'))
     shot(pg, '4-publicar')
-    check('mostra os três preços oficiais', plans.count('R$ 29,90 para publicar, uma única vez') == 2 and all(v in plans for v in ['R$ 12,00 por mês', 'R$ 79,90 por ano']), plans)
-    old = re.search(r'19,90|24,90|49,90|69,80|R\$ 5(?!\d)', plans)
+    check('mostra os três preços oficiais', all(v in plans for v in ['R$ 59,90 uma única vez', 'R$ 14,90 por mês', 'R$ 149,90 por ano. Um único pagamento pelo período anual completo do domínio próprio.', 'R$ 74,80', 'R$ 224,70', 'academia.lksdigital.com.br', 'www.academiaprime.com.br', 'demonstração']), plans)
+    old = re.search(r'(?<!\d)(?:19,90|24,90|49,90|69,80|29,90|79,90|12,00|41,90|109,80)|R\$ 5(?!\d)', plans)
     check('nenhum preço antigo na tela', not old, plans)
     check('sem a publicação automática, avisa e não cobra', 'nada é cobrado agora' in plans and pg.locator('.lks-plans button, .lks-pix').count() == 0 and 'Pix' not in plans, plans)
 
@@ -187,7 +187,7 @@ with sync_playwright() as p:
     create(pg)
     pg.click('[data-a="editar"]')
     until(pg, "!document.querySelector('.lks-plans').hidden")
-    check('fim das edições grátis mostra os planos, com a hospedagem de R$ 12,00', 'R$ 12,00 por mês' in pg.inner_text('.lks-plans') and 'edições de texto grátis acabaram' in pg.inner_text('.lks-preview-actions'))
+    check('fim das edições grátis mostra os planos, com a hospedagem de R$ 14,90', 'R$ 14,90 por mês' in pg.inner_text('.lks-plans') and 'edições de texto grátis acabaram' in pg.inner_text('.lks-preview-actions'))
     check('nenhum erro de console', not errors, errors)
 
     print('\nPedido longo')

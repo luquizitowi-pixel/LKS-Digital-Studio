@@ -7,7 +7,7 @@ const image = require('./_lib/imagem');
 const Shop = require('./_lib/loja');
 
 const text = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const LIST = 'lks_projects?select=id,title,business_name,current_version,created_at,updated_at,deleted_at,lks_sites(status,slug,plan,paid_until,live_version)&order=updated_at.desc&limit=100';
+const LIST = 'lks_projects?select=id,title,business_name,current_version,created_at,updated_at,deleted_at,lks_sites(status,slug,plan,paid_until,domain_until,live_version)&order=updated_at.desc&limit=100';
 
 /** Só campos conhecidos, e fotos só como referência a arquivos já enviados. */
 function readProject(raw) {

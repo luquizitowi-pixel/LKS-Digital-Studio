@@ -14,7 +14,7 @@ Este guia prepara a troca da Vercel pela Cloudflare. **Nada aqui foi publicado.*
 
 **Não são usados por pedirem cartão ou cobrarem:** Workers Paid, R2 e Cloudflare for SaaS. **Nem por necessidade:** KV, Durable Objects e Queues (o banco já faz a trava e a fila). As contas e os projetos continuam no Supabase.
 
-O plano grátis permite 50 chamadas externas e 10 milésimos de segundo de processamento por pedido. Por isso as publicações sobem em lote, e a fila roda em 5 partes separadas, com uma publicação por minuto. **O tempo de processamento ainda não foi medido na Cloudflare real:** é o primeiro item a conferir em `teste.lksdigital.com.br`.
+O plano grátis permite 50 chamadas externas e 10 milésimos de segundo de processamento por pedido. Por isso as publicações sobem em lote, e a fila roda em 5 partes separadas, com uma publicação por minuto. **O uso comum foi medido na Cloudflare real e cabe no limite; a publicação de um site ainda não foi medida.** Os números estão em [ANTES-DA-API.md](../ANTES-DA-API.md).
 
 ## O que mudou no código
 
@@ -58,7 +58,7 @@ Só apague o projeto da Vercel depois de algumas semanas sem problema.
 ## O que só a Cloudflare de verdade pode provar
 
 - Os sites dos clientes e a hospedagem ficam na mesma zona do `lks-app`. A opção `global_fetch_strictly_public` existe para isso, mas o motor local a ignora.
-- Tempo de processamento dentro do limite grátis.
+- Tempo de processamento da publicação dentro do limite grátis.
 - Domínio próprio de um cliente, da troca dos servidores ao certificado.
 - Cancelamento quando a pessoa fecha a página: o motor local nunca cancela.
 - Tempo de resposta entre a Cloudflare e o Supabase.

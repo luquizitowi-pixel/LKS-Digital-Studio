@@ -29,6 +29,11 @@ function normalize(raw) {
   return parts.length === suffix + 1 ? { host: `www.${host}`, root: host, www: true } : { host, root: parts.slice(-(suffix + 1)).join('.'), www: false };
 }
 
+/* O preço do domínio próprio só cobre o registro das terminações de custo compatível: todas as do Registro.br e estas.
+   As outras custam mais, e o valor precisa ser calculado à parte: a LKS não promete registrar por este preço. */
+const BASE = ['br', 'com', 'net', 'org'];
+const covered = (root) => BASE.includes(root.split('.').at(-1));
+
 /* "não existe" é resposta; falha de rede não é */
 const lookup = (work) => work.catch((e) => { if (e.code === 'ENODATA' || e.code === 'ENOTFOUND') return []; throw new D.AppError('dns_down'); });
 const readTxt = async (root) => (await lookup(resolver().resolveTxt(txtName(root)))).map((v) => v.join('').trim());
@@ -38,7 +43,7 @@ async function availability(raw) {
   const name = normalize(raw);
   const [found, mail] = await Promise.all([readNs(name.root), lookup(resolver().resolveMx(name.root))]);
   /* mail: já existe e-mail neste domínio, então a troca de servidores precisa de cuidado */
-  return { host: name.host, root: name.root, www: name.www, registered: found.length > 0, mail: mail.length > 0 };
+  return { host: name.host, root: name.root, www: name.www, registered: found.length > 0, included: covered(name.root), mail: mail.length > 0 };
 }
 
 async function cf(method, path, body, { quiet } = {}) {
@@ -155,4 +160,4 @@ async function removeHostname({ host, raiz, cf_id: id }) {
   if (!zone || zone.name !== raiz || zone.name === D.env('LKS_SITES_DOMAIN') || !host.endsWith(raiz)) return;
   await cf('DELETE', `/zones/${id}`);
 }
-module.exports = { configured, ping, txtName, normalize, availability, check, checkDue, removeHostname };
+module.exports = { configured, ping, txtName, normalize, covered, availability, check, checkDue, removeHostname };

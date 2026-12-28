@@ -39,15 +39,15 @@ with Plataforma(LKS_TESTE_CONFIRMA='1') as P, sync_playwright() as pw:
     check('ao entrar, volta sozinho para a publicação', pg.evaluate('location.hash') == '#builder')
     # endereço e preço
     pg.fill('#pb-slug', 'forno-da-vila'); until(pg, "() => document.querySelector('.pb').textContent.includes('Livre: ')"); pg.click('text=Usar este endereço'); pg.wait_for_selector('.pb-url')
-    text = pg.inner_text('.pb'); check('os preços aparecem antes de pagar', all(x in text for x in ['R$ 29,90', 'R$ 12,00 por mês', 'R$ 79,90 por ano', 'Pagar R$ 41,90']))
+    text = pg.inner_text('.pb'); check('os preços aparecem antes de pagar', all(x in text for x in ['R$ 59,90', 'R$ 14,90 por mês', 'R$ 149,90 por ano', 'Pagar R$ 74,80']))
     live = P.site('forno-da-vila'); web = b.new_context(viewport={'width': 1280, 'height': 800}).new_page(); web.route('https://images.pexels.com/**', lambda r: r.fulfill(body=N.PNG, content_type='image/png'))
     # pagamento recusado e depois aprovado, com a tela fechada
-    pg.click('.pb button:has-text("Pagar R$ 41,90")'); pg.wait_for_url('**/pagar/**')
+    pg.click('.pb button:has-text("Pagar R$ 74,80")'); pg.wait_for_url('**/pagar/**')
     P.cmd('payLast', {'status': 'rejected'}); P.cmd('queue')
     check('pagamento recusado não publica', web.goto(live).status == 404 and P.cmd('sql', 'select status from public.lks_sites') == 'aguardando_pagamento')
     pg.close(); P.cmd('payLast', {}); P.cmd('queue')
     check('aprovado, publica sozinho com o celular fechado', P.cmd('sql', 'select status from public.lks_sites') == 'publicado')
-    check('a cobrança é igual ao valor mostrado', P.cmd('sql', "select amount_cents from public.lks_orders where status='aprovado'") == '4190')
+    check('a cobrança é igual ao valor mostrado', P.cmd('sql', "select amount_cents from public.lks_orders where status='aprovado'") == '7480')
     # outro aparelho, sem conta
     ok = web.goto(live).status == 200; check('o site abre em outro aparelho, sem conta na LKS', ok and 'Pão quente toda manhã' in web.content() and 'Forno da Vila' in web.title(), web.title())
     check('o contato do cliente funciona no site', web.locator('a[href*="5514999990000"]').count() > 0); shot(web, 'jornada-site')

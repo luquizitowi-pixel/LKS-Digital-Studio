@@ -94,7 +94,7 @@ async function createSubscription(s, email) {
   await onlyTest();
   const home = D.env('LKS_PUBLIC_URL').replace(/\/$/, '');
   return page(await call('POST', '/preapproval', {
-    reason: s.plan === 'dominio' ? 'LKS: site com domínio próprio, por ano' : 'LKS: hospedagem do site, por mês',
+    reason: s.plan === 'dominio' ? 'LKS: domínio próprio, por ano' : 'LKS: hospedagem do site, por mês',
     external_reference: s.id, payer_email: email, status: 'pending', back_url: `${home}/?pagamento=renovacao&projeto=${s.project_id}#conta`,
     auto_recurring: { frequency: s.plan === 'dominio' ? 12 : 1, frequency_type: 'months', start_date: new Date(s.starts_at).toISOString(), transaction_amount: s.amount_cents / 100, currency_id: 'BRL' },
   }, s.id, 'renewal_refused'));

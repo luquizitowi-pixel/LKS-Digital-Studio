@@ -1,5 +1,7 @@
 # Relatório final da missão
 
+> Relatório antigo, guardado como histórico. Os preços daqui mudaram em 28/12/2026: valem os de [PAGAMENTOS.md](plataforma/PAGAMENTOS.md).
+
 23 de dezembro de 2026. Trabalho só na branch `claude/jolly-babbage-cwgk3e`. A `main` não mudou. Nada foi publicado, contratado ou cobrado, e nenhum serviço real foi alterado até a entrega. Depois dela, só a migração 010 entrou no Supabase.
 
 > **A LKS ainda não pode vender.** O código das áreas pedidas está escrito e testado neste computador. Falta ligar os serviços de verdade, na ordem da parte K.

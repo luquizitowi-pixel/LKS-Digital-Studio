@@ -80,7 +80,7 @@ const CHECKS = [
     return r.status === 200 && r.data && Array.isArray(r.data.photos) ? ok('A busca de fotos funciona.') : broken('O Pexels recusou a chave.', 'Confira PEXELS_API_KEY.');
   }],
   ['dominios', 'Domínio próprio dos clientes', false, async () => {
-    if (!Domains.configured()) return missing('O plano com domínio próprio está escondido dos clientes.', `${panel()}, preencha LKS_CF_API_TOKEN e LKS_CF_ACCOUNT_ID.`);
+    if (!Domains.configured()) return missing('O domínio próprio está escondido dos clientes.', `${panel()}, preencha LKS_CF_API_TOKEN e LKS_CF_ACCOUNT_ID.`);
     await Domains.ping();
     return ok('A Cloudflare aceita a chave: cada domínio de cliente entra no plano grátis da conta da LKS.');
   }],

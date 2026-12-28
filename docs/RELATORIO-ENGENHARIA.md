@@ -1,5 +1,7 @@
 # Relatório de engenharia: correção, segurança e preparação para a Cloudflare
 
+> Relatório antigo, guardado como histórico. Os preços daqui mudaram em 28/12/2026: valem os de [PAGAMENTOS.md](plataforma/PAGAMENTOS.md).
+
 Dezembro de 2026. Trabalho só na branch `claude/jolly-babbage-cwgk3e`. Nada foi publicado, contratado ou cobrado, e o banco real não foi alterado.
 
 **A LKS ainda não está pronta para vender.** O código está pronto e testado neste computador. Faltam configurações e autorizações, listadas na parte K.

@@ -44,9 +44,9 @@ Saída de `node scripts/projecao-custos.js`:
 - O Supabase grátis pausa após 1 semana sem uso; a fila usa o banco a cada minuto. Ele não faz cópia: ligue a da LKS ([BACKUP.md](BACKUP.md)).
 - A IA nunca passa do orçamento do painel, que começa em US$ 5 por mês e US$ 1 por dia.
 
-Taxas do Mercado Pago: Pix 0,99%; cartão de 3,98% a 4,99%. Em R$ 12,00: cerca de R$ 0,12 no Pix e R$ 0,60 no cartão.
+Taxas do Mercado Pago: Pix 0,99%; cartão de 3,98% a 4,99%. Em R$ 14,90: cerca de R$ 0,15 no Pix e de R$ 0,59 a R$ 0,74 no cartão.
 
-O plano com domínio inclui o **registro do domínio**, um custo real que a LKS paga. Confira o preço no Registro.br antes de cada pedido.
+O domínio próprio (R$ 149,90 por ano) inclui o **registro do domínio**, um custo real que a LKS paga. Confira o preço no Registro.br antes de cada pedido.
 
 ## Pedido longo na criação do site
 

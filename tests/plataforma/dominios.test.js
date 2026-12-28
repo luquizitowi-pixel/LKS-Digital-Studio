@@ -31,9 +31,9 @@ console.error = (...a) => { if (process.env.VERBOSE) real(...a); };
     const ask = async (who, pid, nome) => { const r = await post(who, 'dominio', pid, { nome }); assert.equal(r.status, 200, r.body.toString()); return r.json.domains.find((x) => x.root === N.normalize(nome).root); };
     await t('consulta se já está registrado e se já tem e-mail', async () => {
       dns.zone['padaria-sol.com.br'] = { NS: ['ns1.provedor.com'], MX: ['mail.provedor.com'] }; const q = async (nome) => (await api(ana, 'GET', 'publicacao', { acao: 'dominio', nome })).json;
-      assert.deepEqual(await q('padaria-sol.com.br'), { host: 'www.padaria-sol.com.br', root: 'padaria-sol.com.br', www: true, registered: true, mail: true }); assert.equal((await q('livre-mesmo.com.br')).registered, false);
+      assert.deepEqual(await q('padaria-sol.com.br'), { host: 'www.padaria-sol.com.br', root: 'padaria-sol.com.br', www: true, registered: true, included: true, mail: true }); const free = await q('livre-mesmo.com.br'); assert.equal(free.registered, false); assert.equal(free.included, true); assert.equal((await q('livre-mesmo.store')).included, false);
     });
-    await t('exige o plano com domínio e a posse do projeto', async () => {
+    await t('exige o domínio contratado e a posse do projeto', async () => {
       assert.equal((await post(bia, 'dominio', id, { nome: 'x.com.br' })).status, 404); L.pay(id, 'mensal'); assert.equal((await post(ana, 'dominio', id, { nome: 'x.com.br' })).code, 'domain_plan_required'); L.pay(id, 'dominio'); assert.deepEqual(cf.names(), []);
     });
     await t('pedir mostra os dois servidores, copia o e-mail que já existia e não coloca nada no ar', async () => {
@@ -97,6 +97,17 @@ console.error = (...a) => { if (process.env.VERBOSE) real(...a); };
       await online(); cf.state.down = true; assert.equal((await post(ana, 'verificar_dominio', id, { dominio: d.id })).code, 'certificate_down'); for (let i = 0; i < 4; i++) { due(); await L.queue(); } cf.state.down = false; assert.equal((await L.visit(d.host)).status, 200); assert.equal((await verify()).status, 'ativo');
       const conn = process.env.LKS_DNS_SERVER; process.env.LKS_DNS_SERVER = '127.0.0.1:1'; for (let i = 0; i < 4; i++) { due(); await L.queue(); } process.env.LKS_DNS_SERVER = conn; assert.equal((await L.visit(d.host)).status, 200);
     });
+    await t('domínio vencido: 7 dias depois só o endereço próprio para; renovar religa sem refazer nada', async () => {
+      const set = (days) => db.sql(`update public.lks_sites set domain_until=now()-interval '${days} days' where project_id='${id}'`), slug = L.host('padaria-sol');
+      set(6); await L.queue(); assert.equal((await L.visit(d.host)).status, 200, 'na tolerância continua');
+      set(8); await L.queue(); await sleep(5200); assert.equal((await L.visit(d.host)).status, 404); assert.equal((await L.visit(slug)).status, 200, 'o endereço da LKS não para'); assert.equal(L.site(id).status, 'publicado');
+      assert.equal(db.sql(`select count(*) from public.lks_domains where project_id='${id}'`), '1', 'o cadastro do domínio fica'); await L.queue(); assert.equal(db.sql(`select count(*) from public.lks_audit where action='dominio_vencido' and project_id='${id}'`), '1');
+      const o = (await api(ana, 'POST', 'pagamentos', { acao: 'criar', id, plano: 'dominio' })).json.order; assert.deepEqual([o.kind, o.amount_cents], ['dominio', 14990]); const hosting = L.site(id).paid_until;
+      await L.notify(L.mp.pay(o.id, 149.9)); await sleep(5200); assert.equal((await L.visit(d.host)).status, 200); assert.equal(L.site(id).paid_until, hosting, 'o domínio não mexe na hospedagem');
+    });
+    await t('terminação mais cara não é registrada pelo preço comum', async () => {
+      assert.equal((await post(bia, 'dominio', other, { nome: 'caro.store', registrar: true })).code, 'domain_costlier'); assert.equal(db.sql(`select count(*) from public.lks_domains where project_id='${other}'`), '0');
+    });
     await t('suspender e excluir valem para o domínio também', async () => {
       db.sql(`select public.lks_take_down('${id}', null, 'equipe', 'suspender', 'x')`); await require('../../api/_lib/publicacao').syncSite(id); await sleep(5200); assert.equal((await L.visit(d.host)).status, 503);
       db.sql(`select public.lks_reactivate('${id}', null, 'equipe')`); await api(ana, 'POST', 'projetos', { acao: 'excluir', id }); await sleep(5200); assert.equal((await L.visit(d.host)).status, 404);
@@ -115,7 +126,7 @@ console.error = (...a) => { if (process.env.VERBOSE) real(...a); };
       await sleep(400); const count = () => Number(db.sql(`select coalesce(sum(requests),0) from public.lks_usage_daily where project_id='${other}'`)); db.sql("delete from public.lks_rate where key='consumo'"); await L.queue(); const n = count(); assert(n > 0); db.sql("delete from public.lks_rate where key='consumo'"); await L.queue(); assert.equal(count(), n);
       const m = db.one(`select public.lks_month(date_trunc('month', now())::date) m`).m; assert(m.bytes > 1000 && m.publicacoes === 1 && m.no_ar === 1, JSON.stringify(m));
     });
-    await t('sem a zona configurada, bloqueia o plano com domínio', async () => {
+    await t('sem a zona configurada, bloqueia a venda do domínio', async () => {
       const k = process.env.LKS_CF_API_TOKEN; delete process.env.LKS_CF_API_TOKEN; assert.equal((await post(bia, 'dominio', other, { nome: 'x.com' })).code, 'domain_not_configured'); assert.equal((await api(bia, 'POST', 'pagamentos', { acao: 'criar', id: other, plano: 'dominio' })).code, 'domain_not_configured'); process.env.LKS_CF_API_TOKEN = k;
     });
   } finally { await L.stop(); }

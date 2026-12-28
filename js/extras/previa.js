@@ -6,7 +6,7 @@
   if (!preview || !S) return;
   var LIMITE = 5;               /* edições no plano grátis */
   var CODIGO_GRATIS = false;    /* true libera o download do site pronto sem pagar */
-  var T = LKS.tela, el = T.el, P = LKS.precos, studio = document.getElementById('view-builder');
+  var T = LKS.tela, el = T.el, studio = document.getElementById('view-builder');
 
   /* só recebe HTML escrito neste arquivo */
   function make(tag, cls, html) {
@@ -15,7 +15,6 @@
     if (html) n.innerHTML = html;
     return n;
   }
-  function reais(centavos) { return 'R$ ' + (centavos / 100).toFixed(2).replace('.', ','); }
 
   /* ---------- Edições grátis ---------- */
   var used = 0;
@@ -102,12 +101,13 @@
   if (LKS.arquivo.team) box.querySelector('[data-a="codigo"]').textContent = 'Exportar site pronto (equipe LKS)';
   var tips = el('details', 'st-tips');
   /* Só informa: enquanto a publicação automática não está ligada, a LKS não cobra. Quem pagasse ficaria sem o site no ar. */
-  function offer() { return '<h3>Como você quer publicar?</h3><div class="lks-buy">' +
-    '<article class="lks-plan"><h4>Com hospedagem mensal</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.hospedagemMes) + ' por mês</strong>. Seu site fica no endereço da LKS.</p></article>' +
-    '<article class="lks-plan"><h4>Com domínio próprio, sem mensalidade</h4><p><strong>' + reais(P.publicacao) + '</strong> para publicar, uma única vez, e <strong>' + reais(P.dominioAno) + ' por ano</strong>. Você não paga os ' + reais(P.hospedagemMes) + ' todo mês.</p></article></div>' +
-    '<p><strong>A publicação ainda não está aberta, e nada é cobrado agora.</strong> O seu site fica guardado neste aparelho. Para não perder, use ⋮ e “Baixar cópia do projeto”.</p>'; }
-  var plans = make('section', 'lks-plans', offer());
-  document.addEventListener('lks:precos', function () { plans.innerHTML = offer(); });
+  function offer(box) {
+    box.replaceChildren(make('h3', '', 'Como você quer publicar?'), LKS.oferta(document.createElement('div')),
+      make('p', '', '<strong>A publicação ainda não está aberta, e nada é cobrado agora.</strong> O seu site fica guardado neste aparelho. Para não perder, use ⋮ e “Baixar cópia do projeto”.'));
+    return box;
+  }
+  var plans = offer(make('section', 'lks-plans', ''));
+  document.addEventListener('lks:precos', function () { offer(plans); });
   plans.hidden = true;
   frame.after(box, tips, plans);
 

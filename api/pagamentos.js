@@ -5,16 +5,22 @@ const D = require('./_lib/plataforma');
 const MP = require('./_lib/mercadopago');
 const M = require('./_lib/publicacao');
 const PLANS = require('./_lib/planos');
+const { workers } = require('./_lib/rede');
 
-const COLUMNS = 'id,subscription_id,kind,amount_cents,description,status,checkout_url,payment_method,refunded_cents,period_from,period_to,paid_at,expires_at,created_at';
+const COLUMNS = 'id,subscription_id,kind,amount_cents,description,status,checkout_url,payment_method,refunded_cents,period_from,period_to,domain_to,paid_at,expires_at,created_at';
 async function orders(id, user) {
   const [list, renewals, requests] = await Promise.all([
     D.select(`lks_orders?project_id=eq.${D.needId(id)}&select=${COLUMNS}&order=created_at.desc&limit=50`, user),
-    D.select(`lks_subscriptions?project_id=eq.${id}&status=in.(ativa,pausada)&select=id,plan,amount_cents,status,starts_at,next_at,last_error,stop_asked_at&order=created_at.desc&limit=1`, user),
+    D.select(`lks_subscriptions?project_id=eq.${id}&status=in.(ativa,pausada)&select=id,plan,amount_cents,status,starts_at,next_at,last_error,stop_asked_at&order=created_at.desc&limit=4`, user),
     D.select(`lks_requests?project_id=eq.${id}&select=order_id,status,answer,created_at&order=id.desc&limit=50`, user),
   ]);
-  const { last_error: refused, stop_asked_at: stopping, ...renewal } = renewals[0] || {};
-  return { orders: list, renewal: renewals.length ? { ...renewal, next_at: renewal.next_at || renewal.starts_at, refused: Boolean(refused), stopping: Boolean(stopping) } : null, requests };
+  const show = (plan) => {
+    const found = renewals.find((r) => r.plan === plan);
+    if (!found) return null;
+    const { last_error: refused, stop_asked_at: stopping, ...renewal } = found;
+    return { ...renewal, next_at: renewal.next_at || renewal.starts_at, refused: Boolean(refused), stopping: Boolean(stopping) };
+  };
+  return { orders: list, renewal: show('mensal'), domain_renewal: show('dominio'), requests };
 }
 async function mine(id, user) {
   if (!MP.configured()) throw new D.AppError('payment_not_configured');
@@ -64,7 +70,7 @@ const client = D.route({
       await mine(id, user);
       if (plano === 'dominio' && !require('./_lib/dominios').configured()) throw new D.AppError('domain_not_configured');
       await D.limit(`pedido:${user.id}`, 20, 3600);
-      const prices = PLANS.catalog(await PLANS.load(true));
+      const prices = await PLANS.charge();
       await M.rehearse(id); /* só cobra depois de provar que o site vai ao ar */
       const order = await D.rpc('lks_create_order', { p_owner: user.id, p_project: id, p_plan: String(plano), p_prices: prices });
       let url = order.checkout_url;
@@ -84,19 +90,19 @@ const client = D.route({
       return orders(id, user);
     },
     /* Liga a renovação automática no cartão. A primeira cobrança é no dia em que o período já pago termina. */
-    renovar: async ({ id, email }, user) => {
+    renovar: async ({ id, email, plano }, user) => {
       await mine(id, user);
       const payer = String(email || '').trim().toLowerCase();
       if (payer.length > 120 || !/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(payer)) throw new D.AppError('email_invalid');
       await D.limit(`pedido:${user.id}`, 20, 3600);
-      const s = await D.rpc('lks_subscription_open', { p_owner: user.id, p_project: id, p_prices: PLANS.catalog(await PLANS.load(true)) });
+      const s = await D.rpc('lks_subscription_open', { p_owner: user.id, p_project: id, p_prices: await PLANS.charge(), p_plan: plano === 'dominio' ? 'dominio' : 'mensal' });
       const made = await MP.createSubscription(s, payer);
       await D.rpc('lks_subscription_link', { p_id: s.id, p_provider: made.id });
       return { url: made.url, amount_cents: s.amount_cents, starts_at: s.starts_at };
     },
-    parar_renovacao: async ({ id }, user) => {
+    parar_renovacao: async ({ id, plano }, user) => {
       await mine(id, user);
-      await D.rpc('lks_subscription_stop', { p_project: id, p_actor: user.id, p_kind: 'cliente', p_reason: 'pedido do cliente' });
+      await D.rpc('lks_subscription_stop', { p_project: id, p_actor: user.id, p_kind: 'cliente', p_reason: 'pedido do cliente', p_plan: plano === 'dominio' ? 'dominio' : 'mensal' });
       await settle(id);
       return orders(id, user);
     },
@@ -115,7 +121,7 @@ const client = D.route({
   payment_not_configured: [503, 'O pagamento pela conta ainda não está ligado. Nada foi cobrado. Salve o projeto e volte mais tarde. Se tiver dúvida, pergunte à IA da LKS em Criar meu site.'],
   payment_test_only: [503, 'Aqui só vale conta de teste do Mercado Pago, e a chave cadastrada não é de teste. Nada foi cobrado.'],
   payment_down: [503, 'O Mercado Pago não respondeu agora. Nada foi cobrado. Tente de novo em instantes.'],
-  domain_not_configured: [503, 'O plano com domínio próprio ainda não está ligado. Nada foi cobrado. Se tiver dúvida, pergunte à IA da LKS em Criar meu site.'],
+  domain_not_configured: [503, 'O domínio próprio ainda não está à venda. Nada foi cobrado. Se tiver dúvida, pergunte à IA da LKS em Criar meu site.'],
   slug_missing: [409, 'Escolha o endereço do site antes de pagar.'],
   publishing_paused: [503, 'A publicação está em manutenção agora. Nada foi cobrado e o problema já foi registrado. Tente de novo em alguns minutos.'],
   empty_site: [409, 'O site está sem nenhuma seção visível. Mostre pelo menos uma em Personalizar, salve e pague depois. Nada foi cobrado.'],
@@ -123,7 +129,7 @@ const client = D.route({
   asset_missing: [409, 'Uma foto do site não foi encontrada. Troque essa foto, salve e tente de novo. Nada foi cobrado.'],
   sensitive_form: [409, 'Por segurança, o formulário não pode pedir senha nem dados de cartão. Tire esse campo e tente de novo. Nada foi cobrado.'],
   suspended: [409, 'Este site está suspenso. Nada foi cobrado. Para entender o que isso significa, pergunte à IA da LKS em Criar meu site.'],
-  plan_active: [409, 'O plano com domínio próprio ainda está valendo e não tem mensalidade.'],
+  hosting_first: [409, 'O domínio próprio precisa da hospedagem em dia. Pague a hospedagem primeiro. Nada foi cobrado.'],
   renew_first: [409, 'O período pago acabou. Renove agora por Pix ou cartão e ligue a renovação automática em seguida.'],
   already_renewing: [409, 'A renovação automática já está ligada. Para trocar o cartão, desligue e ligue de novo.'],
   renewal_refused: [409, 'O Mercado Pago não aceitou ligar a renovação com esse e-mail. Confira se é o da sua conta do Mercado Pago. Nada foi cobrado.'],
@@ -133,7 +139,7 @@ const client = D.route({
   not_refundable: [409, 'Este pagamento não pode mais ser devolvido por aqui.'],
   already_asked: [409, 'Você já pediu a devolução deste pagamento. A resposta aparece em Pagamentos.'],
   reason_required: [400, 'Conte em poucas palavras o motivo.'],
-  already_paid: [409, 'Este site já está pago por mais de um período adiante.'],
+  already_paid: [409, 'Isso já está pago por mais de um período adiante.'],
 } });
 
 async function notice(req, res, url) {
@@ -173,4 +179,17 @@ module.exports = (req, res) => {
   const url = new URL(req.url, 'http://x');
   return url.searchParams.get('origem') === 'mercadopago' ? notice(req, res, url) : client(req, res);
 };
-Object.assign(module.exports, { check, checkRenewals, settle });
+/** Tira do ar o que venceu, só depois de perguntar ao provedor. Sem resposta dele, ninguém é suspenso: tenta de novo na próxima volta. */
+async function expire(days) {
+  if (!MP.configured()) return; /* sem pagamento ligado, ninguém teria como renovar */
+  const late = await D.rpc('lks_overdue', { p_grace_days: days });
+  if (!late.length) return;
+  try { await MP.methods(); } catch (e) { console.error('vencimentos adiados', e.code || e.message); return; } /* provedor fora do ar: nem dá para pagar */
+  for (const { id, parte } of late.slice(0, workers() ? 2 : 10)) { /* na Cloudflare, poucos por minuto cabem no teto de chamadas */
+    try {
+      if (await check(id) + (await checkRenewals(id)).length) { await M.syncSite(id); continue; }
+      if (await D.rpc('lks_expire', { p_project: id, p_part: parte, p_grace_days: days })) await M.syncSite(id);
+    } catch (e) { console.error('vencimento adiado', e.code || e.message); }
+  }
+}
+Object.assign(module.exports, { check, checkRenewals, settle, expire });

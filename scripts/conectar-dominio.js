@@ -202,7 +202,7 @@ async function check(live, say = console.log) {
   const get = (url) => fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
   const tests = [
     ['a página inicial abre', async () => { const r = await get(`${site}/`); return r.status === 200 && (await r.text()).includes('LKS Digital Studio') && !!r.headers.get('content-security-policy'); }],
-    ['a parte que atende pedidos responde, com os preços certos', async () => { const t = await (await get(`${site}/api/publicacao?acao=config`)).text(); return ['2990', '1200', '7990'].every((p) => t.includes(p)); }],
+    ['a parte que atende pedidos responde, com os preços certos', async () => { const t = await (await get(`${site}/api/publicacao?acao=config`)).text(); return ['5990', '1490', '14990'].every((p) => t.includes(p)); }],
     ['página que não existe mostra o aviso', async () => (await get(`${site}/nada-aqui`)).status === 404],
     ['arquivo interno não abre', async () => (await get(`${site}/package.json`)).status === 404],
     ['a hospedagem recusa quem não tem a chave', async () => (await get(`https://${admin}.${d}/_lks/hosts/x`)).status === 401],

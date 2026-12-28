@@ -35,7 +35,7 @@ console.error = (...a) => { if (process.env.VERBOSE) real(...a); };
     });
     for (const key of ['rubro', 'litoral', 'relojoaria', 'encadernado', 'suico', 'compendio', 'quadricula', 'mural']) await t(`modelo ${key}: paga só o plano, publica e baixa os arquivos`, async () => {
       const id = await site(ana, `site-${key}`, key); ok(await api(ana, 'POST', 'pagamentos', { acao: 'criar', id, plano: 'mensal' }));
-      const o = db.one(`select id, amount_cents from public.lks_orders where project_id='${id}'`); assert.equal(o.amount_cents, 4190);
+      const o = db.one(`select id, amount_cents from public.lks_orders where project_id='${id}'`); assert.equal(o.amount_cents, 7480);
       await L.notify(mp.pay(o.id, o.amount_cents / 100)); await L.queue(); assert.equal(L.site(id).status, 'publicado');
       const made = ok(await api(ana, 'GET', 'publicacao', { acao: 'arquivos', id })); const photos = made.files.filter((f) => f.name.endsWith('.webp')).map((f) => f.name.split('/').pop()), page = made.files.filter((f) => f.name === 'index.html').map((f) => Buffer.from(f.data, 'base64').toString('utf8')).join('');
       const used = [...new Set([...page.matchAll(/[0-9a-f]{64}\.webp/g)].map((m) => m[0]))]; assert.ok(used.length >= 1, 'a página usa fotos'); assert.deepEqual(used.filter((n) => !photos.includes(n)), []);

@@ -2,9 +2,9 @@
 window.LKS = (function () {
   /* Preços iniciais, em centavos. Com a plataforma ligada, valem os do painel (tela Preços), que chegam do servidor. */
   var PRECOS = {
-    publicacao: 2990,      /* R$ 29,90, uma única vez por site, nos dois planos */
-    hospedagemMes: 1200,   /* R$ 12,00 por mês */
-    dominioAno: 7990       /* R$ 79,90 por ano com domínio próprio, no lugar da mensalidade */
+    publicacao: 5990,      /* R$ 59,90, uma única vez por site */
+    hospedagemMes: 1490,   /* R$ 14,90 por mês, com ou sem domínio próprio */
+    dominioAno: 14990      /* R$ 149,90 por ano de domínio próprio, somado à hospedagem */
   };
   /* o painel mudou os preços: a tela acompanha */
   function mudar(p) { PRECOS.publicacao = p.publicacao; PRECOS.hospedagemMes = p.mes; PRECOS.dominioAno = p.ano; document.dispatchEvent(new CustomEvent('lks:precos')); }

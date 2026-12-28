@@ -29,7 +29,10 @@ Diferencie sempre: funcionalidade implementada, teste automatizado, teste com se
 - Migração no Supabase real, publicação, contratação, exclusão de dados e operação financeira: só com autorização específica para aquela ação.
 - Nunca exponha chaves, tokens, números ou endereços pessoais em código, registros, relatórios ou commits.
 - Não remova funcionalidades nem enfraqueça proteções ou testes para conseguir aprovação. Não crie funcionalidades que não foram pedidas.
-- Não mude os preços: R$ 29,90 para publicar, R$ 12,00 por mês ou R$ 79,90 por ano com domínio próprio. Os modelos de site não são cobrados à parte.
+- Preços aprovados em 28/12/2026. Não mude sem autorização: **R$ 59,90** para publicar (uma vez por site), **R$ 14,90 por mês** de hospedagem (sempre) e **R$ 149,90 por ano** de domínio próprio (opcional, **somado** à hospedagem). Primeiro pagamento: R$ 74,80, ou R$ 224,70 com domínio. Os modelos de site não são cobrados à parte.
+- Hospedagem e domínio vencem em datas separadas. O valor sai sempre do servidor (`api/_lib/planos.js` e tabela `lks_prices`). Domínio nunca aparece como mensal.
+- Vencimento: avisos 3 dias antes, no dia e durante o atraso; suspensão depois de 7 dias, sem apagar nada; pagar reativa sozinho. Ninguém é suspenso com o provedor de pagamento fora do ar.
+- Atendimento só por IA: não ofereça contato humano. A exceção é o e-mail de privacidade, exigido pela lei.
 - A IA do produto é a configurada em `api/_lib/ia-config.js`. Não troque sem autorização.
 
 ## Testes

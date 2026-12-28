@@ -21,7 +21,8 @@ const MESSAGES = {
   already_done: [409, 'Isso já foi feito.'],
   domain_not_configured: [503, 'O domínio próprio ainda não está ligado. Se tiver dúvida, pergunte à IA da LKS em Criar meu site.'],
   domain_invalid: [400, 'Esse domínio não é válido. Escreva como seusite.com.br.'],
-  domain_plan_required: [402, 'O domínio próprio faz parte do plano anual.'],
+  domain_costlier: [409, 'Essa terminação custa mais para registrar, e o valor precisa ser calculado à parte. Ela ainda não está à venda por aqui. Escolha .com.br, .com, .net ou .org, ou registre no seu nome e ligue ao site.'],
+  domain_plan_required: [402, 'Contrate o domínio próprio em Plano e pagamento, com a hospedagem em dia, para ligar o seu endereço.'],
   too_many_domains: [409, 'Cada site pode ter até 3 domínios.'],
   dns_down: [503, 'Não foi possível consultar o DNS agora. Tente de novo em instantes.'],
   certificate_down: [503, 'O serviço de certificados não respondeu agora. Vamos tentar de novo sozinhos.'],
@@ -30,7 +31,7 @@ const slug = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 
 async function situation(id, user) {
   const [rows, deployments, versions, domains] = await Promise.all([
-    D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id,title,business_name,current_version,updated_at,lks_sites(status,slug,plan,setup_paid_at,paid_until,cancel_asked_at,live_version,live_deployment_id,suspended_reason)`, user),
+    D.select(`lks_projects?id=eq.${D.needId(id)}&deleted_at=is.null&select=id,title,business_name,current_version,updated_at,lks_sites(status,slug,plan,setup_paid_at,paid_until,domain_until,domain_off,cancel_asked_at,live_version,live_deployment_id,suspended_reason)`, user),
     D.select(`lks_deployments?project_id=eq.${id}&select=id,version_number,kind,status,attempts,error_code,files,bytes,url,created_at,finished_at&order=created_at.desc&limit=20`, user),
     D.select(`lks_project_versions?project_id=eq.${id}&select=version_number,label,created_at&order=version_number.desc&limit=50`, user),
     D.select(`lks_domains?project_id=eq.${id}&select=id,host,root,name_servers,token,needs_registration,status,error_code,created_at,active_at,expires_at&order=created_at`, user),
@@ -40,7 +41,7 @@ async function situation(id, user) {
   const paid = Boolean(site.paid_until && Date.parse(site.paid_until) > Date.now());
   const live = site.live_version !== null, last = deployments[0];
   return {
-    project, site: { ...site, live, paid, url: site.slug ? M.publicUrl(M.slugHost(site.slug)) : null,
+    project, site: { ...site, live, paid, domain_paid: Boolean(site.domain_until && Date.parse(site.domain_until) > Date.now()), url: site.slug ? M.publicUrl(M.slugHost(site.slug)) : null,
       retrying: site.status === 'falha' && paid && Boolean(last) && !M.isFinal(last.error_code) }, /* a fila tenta de novo sozinha */
     changed: live && project.current_version !== site.live_version,
     deployments, versions,
@@ -106,7 +107,9 @@ module.exports = D.route({
     dominio: async ({ id, nome, registrar }, user) => {
       if (!Domains.configured()) throw new D.AppError('domain_not_configured');
       await D.limit(`dominio:${user.id}`, 60, 3600);
-      const { host, root } = Domains.normalize(nome), made = await D.rpc('lks_add_domain', { p_owner: user.id, p_project: D.needId(id), p_host: host, p_register: registrar === true, p_root: root });
+      const { host, root } = Domains.normalize(nome);
+      if (registrar === true && !Domains.covered(root)) throw new D.AppError('domain_costlier');
+      const made = await D.rpc('lks_add_domain', { p_owner: user.id, p_project: D.needId(id), p_host: host, p_register: registrar === true, p_root: root });
       await examine(made);
       return situation(id, user);
     },

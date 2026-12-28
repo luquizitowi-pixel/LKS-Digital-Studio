@@ -271,7 +271,9 @@ async function visit(request, env, ctx, url) {
   if (!target && !url.hostname.startsWith('www.') && ((await pointer(env, `www.${url.hostname}`)) || {}).state === 'live') return new Response(null, { status: 301, headers: { ...SAFE, Location: `${url.protocol}//www.${url.host}${url.pathname}${url.search}`, 'Cache-Control': 'no-cache' } });
   if (!target || target.state === 'off') return notice(404, 'Site não encontrado', 'Não há nenhum site publicado neste endereço.');
   if (target.state === 'suspended') return notice(503, 'Site temporariamente indisponível', 'Se este site é seu, entre na sua conta da LKS Digital Studio para ver o motivo.');
-  if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\n', { headers: { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (url.pathname === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`, { headers: { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8' } });
+  /* as páginas do site ficam todas no mesmo endereço: o mapa tem uma linha só */
+  if (url.pathname === '/sitemap.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${url.origin}/</loc></url></urlset>\n`, { headers: { ...SAFE, 'Content-Type': 'application/xml; charset=utf-8' } });
   const response = await serve(env, request, target.site, target.release, url.pathname, true);
   measure(env, ctx, target.site, request.method === 'HEAD' || response.status !== 200 ? 0 : Number(response.headers.get('Content-Length')) || 0);
   return response;

@@ -28,11 +28,11 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
 
     /* ---------- Preços ---------- */
     await t('preços: começam nos valores combinados e só o proprietário muda', async () => {
-      assert.deepEqual(ok(await api(null, 'GET', 'publicacao', { acao: 'config' })).prices, { publicacao: 2990, mes: 1200, ano: 7990 });
+      assert.deepEqual(ok(await api(null, 'GET', 'publicacao', { acao: 'config' })).prices, { publicacao: 5990, mes: 1490, ano: 14990 });
       const now = { publicacao: 3990, mes: 1500, ano: 8990 };
       assert.equal((await act(beto, 'precos_mudar', now)).code, 'role_denied'); assert.equal((await see(beto, 'precos')).code, 'role_denied'); assert.equal((await act(ana, 'precos_mudar', now)).status, 403); assert.equal((await act(null, 'precos_mudar', now)).status, 401);
-      for (const bad of [{ mes: 0 }, { mes: -1200 }, { mes: 12.5 }, { mes: '1200' }, { ano: 1e9 }, { publicacao: null }]) assert.equal((await act(dona, 'precos_mudar', { ...now, ...bad })).code, 'price_invalid', JSON.stringify(bad));
-      assert.equal(ok(await see(dona, 'precos')).mes, 1200, 'nada mudou');
+      for (const bad of [{ mes: 0 }, { mes: -1490 }, { mes: 12.5 }, { mes: '1490' }, { ano: 1e9 }, { publicacao: null }]) assert.equal((await act(dona, 'precos_mudar', { ...now, ...bad })).code, 'price_invalid', JSON.stringify(bad));
+      assert.equal(ok(await see(dona, 'precos')).mes, 1490, 'nada mudou');
       for (const token of [ana.token, db.anon]) assert((await db.rest(token, 'POST', 'rpc/lks_prices_set', { p_actor: dona.id, p: now })).status >= 401);
     });
     await t('preços: o valor novo vale na tela, na conversa da IA e na cobrança; o pedido antigo não muda', async () => {
@@ -41,7 +41,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       assert.match(require('../../api/conversa').prices(await require('../../api/_lib/planos').show()), /39,90[\s\S]*15,00/);
       const { id } = ok(await api(ana, 'POST', 'projetos', { acao: 'salvar', project: project('preco') })); ok(await api(ana, 'POST', 'publicacao', { acao: 'endereco', id, nome: 'preco-novo' }));
       const o = ok(await pay(ana, 'criar', { id, plano: 'mensal' })).order; assert.equal(o.amount_cents, 5490);
-      ok(await act(dona, 'precos_mudar', { publicacao: 2990, mes: 1200, ano: 7990 })); assert.equal(db.sql(`select amount_cents from public.lks_orders where id='${o.id}'`), '5490');
+      ok(await act(dona, 'precos_mudar', { publicacao: 5990, mes: 1490, ano: 14990 })); assert.equal(db.sql(`select amount_cents from public.lks_orders where id='${o.id}'`), '5490');
       assert.equal(db.sql("select count(*) from public.lks_audit where action='precos_mudaram' and result='ok'"), '2'); ok(await api(ana, 'POST', 'projetos', { acao: 'excluir', id }));
     });
 
@@ -54,10 +54,10 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       const { id } = ok(await api(bia, 'POST', 'projetos', { acao: 'salvar', project: project('sem-plano') })); assert.equal((await pay(bia, 'renovar', { id, email: 'a@b.com' })).code, 'renew_first');
     });
     await t('renovação: a primeira cobrança é no fim do que já foi pago, pelo preço do servidor', async () => {
-      fresh(); const r = ok(await pay(ana, 'renovar', { id: sol.id, email: 'Cliente@MP.com', amount: 1 })); assert.equal(r.amount_cents, 1200); assert.equal(Date.parse(r.starts_at), Date.parse(L.site(sol.id).paid_until));
-      pre = sub(sol.id).provider_id; const { body } = mp.state.subs.get(pre); assert.equal(body.auto_recurring.transaction_amount, 12); assert.equal(body.auto_recurring.frequency, 1); assert.equal(body.payer_email, 'cliente@mp.com');
+      fresh(); const r = ok(await pay(ana, 'renovar', { id: sol.id, email: 'Cliente@MP.com', amount: 1 })); assert.equal(r.amount_cents, 1490); assert.equal(Date.parse(r.starts_at), Date.parse(L.site(sol.id).paid_until));
+      pre = sub(sol.id).provider_id; const { body } = mp.state.subs.get(pre); assert.equal(body.auto_recurring.transaction_amount, 14.9); assert.equal(body.auto_recurring.frequency, 1); assert.equal(body.payer_email, 'cliente@mp.com');
       assert.equal((await list(ana, sol.id)).renewal, null, 'só aparece ligada quando o provedor confirma'); assert(!db.sql('select row_to_json(s) from public.lks_subscriptions s').includes('cliente@mp.com'), 'o e-mail do pagador não fica guardado');
-      mp.authorize(pre); fresh(); const now = ok(await pay(ana, 'conferir', { id: sol.id })).renewal; assert.equal(now.status, 'ativa'); assert.equal(now.amount_cents, 1200); assert.equal((await pay(ana, 'renovar', { id: sol.id, email: 'a@b.com' })).code, 'already_renewing');
+      mp.authorize(pre); fresh(); const now = ok(await pay(ana, 'conferir', { id: sol.id })).renewal; assert.equal(now.status, 'ativa'); assert.equal(now.amount_cents, 1490); assert.equal((await pay(ana, 'renovar', { id: sol.id, email: 'a@b.com' })).code, 'already_renewing');
       assert.equal((await list(bia, sol.id)).renewal, null); assert.equal((await db.rest(bia.token, 'GET', 'lks_subscriptions?select=id')).data.length, 0); assert((await db.rest(ana.token, 'GET', 'lks_subscriptions?select=provider_id')).status >= 400);
       assert((await db.rest(ana.token, 'PATCH', `lks_subscriptions?project_id=eq.${sol.id}`, { amount_cents: 1 })).status >= 401); assert.throws(() => db.sql(`update public.lks_subscriptions set amount_cents=1 where project_id='${sol.id}'`), /subscription_locked/);
     });
@@ -65,7 +65,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       const before = days(sol.id), c = mp.charge(pre); fresh();
       const all = await Promise.all([L.notify(c.id, { type: 'subscription_authorized_payment' }), L.notify(c.id, { type: 'subscription_authorized_payment' }), L.queue()]); assert(all.every((r) => r.status === 200), JSON.stringify(all));
       assert(days(sol.id) - before >= 28 && days(sol.id) - before <= 31); fresh(); await L.queue(); await L.notify(c.payment); assert(days(sol.id) - before <= 31);
-      const [o] = (await list(ana, sol.id)).orders; assert.equal(o.status, 'aprovado'); assert.equal(o.amount_cents, 1200); assert.match(o.description, /automática/); assert(o.subscription_id);
+      const [o] = (await list(ana, sol.id)).orders; assert.equal(o.status, 'aprovado'); assert.equal(o.amount_cents, 1490); assert.match(o.description, /automática/); assert(o.subscription_id);
     });
     await t('cartão recusado avisa o cliente, não soma tempo e não derruba o site', async () => {
       const before = L.site(sol.id).paid_until, c = mp.charge(pre, 'rejected'); fresh(); await L.queue(); assert.equal(L.site(sol.id).paid_until, before); assert.equal((await list(ana, sol.id)).renewal.refused, true);
@@ -81,16 +81,23 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       fresh(); await L.queue(); assert.equal(mp.state.subs.get(pre).status, 'cancelled'); assert.equal((await list(ana, sol.id)).renewal, null); assert.equal(L.site(sol.id).status, 'publicado', 'o que foi pago continua valendo');
       const p = await renovar(ana, sol.id); assert.notEqual(p, pre, 'pode ligar de novo'); ok(await pay(ana, 'parar_renovacao', { id: sol.id })); assert.equal(mp.state.subs.get(p).status, 'cancelled');
     });
-    await t('trocar de plano, suspender ou excluir para a cobrança sozinho', async () => {
-      const a = await novo(bia, 'troca'), p = await renovar(bia, a.id), o = ok(await pay(bia, 'criar', { id: a.id, plano: 'dominio' })).order; await L.notify(mp.pay(o.id, 79.9)); assert.equal(L.site(a.id).plan, 'dominio');
-      const late = mp.charge(p); fresh(); await L.queue(); assert.equal(mp.state.subs.get(p).status, 'cancelled'); assert.equal(L.site(a.id).plan, 'dominio'); assert.equal(db.sql(`select outcome from public.lks_payment_events where payment_id='${late.payment}'`), 'duplicado', 'cobrou no meio da troca: a equipe devolve');
+    await t('hospedagem e domínio renovam separados: valores, datas e cobranças não se misturam', async () => {
+      const a = await novo(bia, 'troca'), p = await renovar(bia, a.id); assert.equal((await pay(bia, 'renovar', { id: a.id, email: 'a@b.com', plano: 'dominio' })).code, 'renew_first', 'sem domínio contratado não há o que renovar');
+      const o = ok(await pay(bia, 'criar', { id: a.id, plano: 'dominio' })).order; await L.notify(mp.pay(o.id, 149.9)); fresh(); await L.queue(); assert.equal(mp.state.subs.get(p).status, 'authorized', 'contratar o domínio não desliga a hospedagem');
+      const r = ok(await pay(bia, 'renovar', { id: a.id, email: 'cliente@mp.com', plano: 'dominio' })); assert.equal(r.amount_cents, 14990); assert.equal(Date.parse(r.starts_at), Date.parse(L.site(a.id).domain_until));
+      const q = db.sql(`select provider_id from public.lks_subscriptions where project_id='${a.id}' and plan='dominio'`), { body } = mp.state.subs.get(q); assert.equal(body.auto_recurring.frequency, 12); mp.authorize(q); fresh();
+      const both = ok(await pay(bia, 'conferir', { id: a.id })); assert.equal(both.renewal.amount_cents, 1490); assert.equal(both.domain_renewal.amount_cents, 14990);
+      const was = L.site(a.id); mp.charge(q); fresh(); await L.queue(); const now = L.site(a.id); assert.equal(now.paid_until, was.paid_until); assert(Date.parse(now.domain_until) - Date.parse(was.domain_until) >= 364 * 864e5);
+      ok(await pay(bia, 'parar_renovacao', { id: a.id, plano: 'dominio' })); assert.equal(mp.state.subs.get(q).status, 'cancelled'); assert.equal(mp.state.subs.get(p).status, 'authorized'); ok(await pay(bia, 'parar_renovacao', { id: a.id })); assert.equal(mp.state.subs.get(p).status, 'cancelled');
+    });
+    await t('suspender ou excluir para a cobrança sozinho', async () => {
       const b = await novo(bia, 'suspensa'), q = await renovar(bia, b.id); ok(await act(beto, 'suspender', { id: b.id, motivo: 'conteúdo proibido' })); assert.equal(mp.state.subs.get(q).status, 'cancelled');
       const c = await novo(bia, 'some'), r = await renovar(bia, c.id); ok(await api(bia, 'POST', 'projetos', { acao: 'excluir', id: c.id })); assert.equal(mp.state.subs.get(r).status, 'cancelled');
     });
     await t('a equipe desliga a renovação com motivo; suporte não', async () => {
       const a = await novo(bia, 'pela-equipe'), p = await renovar(bia, a.id); assert.equal((await act(beto, 'parar_renovacao', { id: a.id, motivo: '' })).code, 'reason_required');
       db.sql(`update public.lks_admins set role='suporte' where user_id='${beto.id}'`); assert.equal((await act(beto, 'parar_renovacao', { id: a.id, motivo: 'pedido' })).code, 'role_denied'); assert.equal((await see(beto, 'assinaturas')).code, 'role_denied'); db.sql(`update public.lks_admins set role='equipe' where user_id='${beto.id}'`);
-      const list1 = ok(await see(beto, 'assinaturas')); assert.equal(list1.total, 1); assert.equal(list1.por_mes_centavos, 1200); ok(await act(beto, 'parar_renovacao', { id: a.id, motivo: 'pedido por telefone' })); assert.equal(mp.state.subs.get(p).status, 'cancelled'); assert.equal((await act(beto, 'parar_renovacao', { id: a.id, motivo: 'de novo' })).code, 'already_done');
+      const list1 = ok(await see(beto, 'assinaturas')); assert.equal(list1.total, 1); assert.equal(list1.por_mes_centavos, 1490); ok(await act(beto, 'parar_renovacao', { id: a.id, motivo: 'pedido por telefone' })); assert.equal(mp.state.subs.get(p).status, 'cancelled'); assert.equal((await act(beto, 'parar_renovacao', { id: a.id, motivo: 'de novo' })).code, 'already_done');
     });
 
     /* ---------- Cancelamento ---------- */
@@ -99,7 +106,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
       assert.equal(L.site(a.id).status, 'publicado'); assert.equal((await pay(bia, 'cancelar_plano', { id: a.id })).code, 'already_done'); assert.equal(ok(await see(dona, 'projetos', { filtro: 'cancelados' })).total, 1);
       ok(await pay(bia, 'cancelar_plano', { id: a.id, desfazer: true })); assert.equal(L.site(a.id).cancel_asked_at, null); ok(await pay(bia, 'cancelar_plano', { id: a.id }));
       db.sql(`update public.lks_sites set paid_until=now()-interval '1 minute' where project_id='${a.id}'`); assert.equal(ok(await see(dona, 'projetos', { filtro: 'vencidos' })).total, 0, 'quem cancelou não é inadimplente'); await L.queue(); assert.equal(L.site(a.id).status, 'suspenso');
-      const o = ok(await pay(bia, 'criar', { id: a.id, plano: 'mensal' })).order; assert.equal(o.amount_cents, 1200); await L.notify(mp.pay(o.id, 12)); assert.equal(L.site(a.id).status, 'publicado'); assert.equal(L.site(a.id).cancel_asked_at, null, 'pagar de novo desfaz o cancelamento');
+      const o = ok(await pay(bia, 'criar', { id: a.id, plano: 'mensal' })).order; assert.equal(o.amount_cents, 1490); await L.notify(mp.pay(o.id, 14.9)); assert.equal(L.site(a.id).status, 'publicado'); assert.equal(L.site(a.id).cancel_asked_at, null, 'pagar de novo desfaz o cancelamento');
     });
 
     /* ---------- Devolução ---------- */
@@ -114,7 +121,7 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
     });
     await t('devolução demorada: o site só perde o período quando o provedor confirma', async () => {
       const a = await novo(ana, 'demorada'); mp.state.slowRefund = true; assert.equal((await act(dona, 'devolver', { id: a.id, pagamento: a.payment, motivo: 'pedido do cliente' })).code, 'refund_waiting'); assert.equal(L.site(a.id).status, 'publicado'); mp.state.slowRefund = false;
-      mp.set(a.payment, { status: 'refunded', transaction_amount_refunded: 41.9 }); fresh(); await L.queue(); assert.equal(L.site(a.id).status, 'suspenso');
+      mp.set(a.payment, { status: 'refunded', transaction_amount_refunded: 74.8 }); fresh(); await L.queue(); assert.equal(L.site(a.id).status, 'suspenso');
     });
     await t('devolver uma cobrança automática também desliga a renovação', async () => {
       const a = await novo(ana, 'auto-volta'), p = await renovar(ana, a.id), c = mp.charge(p); fresh(); await L.queue(); assert(days(a.id) > 50); ok(await act(dona, 'devolver', { id: a.id, pagamento: c.payment, motivo: 'cobrança indevida' }));
@@ -129,7 +136,15 @@ console.error = (...a) => { logs.push(a.join(' ')); if (process.env.VERBOSE) rea
     await t('avisos antes de vencer: quem renova sozinho sabe o valor; quem cancelou sabe o dia', async () => {
       const a = await novo(ana, 'avisa-renova'); await renovar(ana, a.id); const b = await novo(ana, 'avisa-fim'); ok(await pay(ana, 'cancelar_plano', { id: b.id }));
       db.sql(`update public.lks_sites set paid_until=now()+interval '2 days' where project_id in ('${a.id}','${b.id}'); select public.lks_notice_due(3)`);
-      assert.equal(db.sql(`select kind || ':' || coalesce(detail->>'centavos','') from public.lks_notices where project_id='${a.id}' and kind in ('renova','vence','encerra')`), 'renova:1200'); assert.equal(db.sql(`select kind from public.lks_notices where project_id='${b.id}' and kind in ('renova','vence','encerra')`), 'encerra');
+      assert.equal(db.sql(`select kind || ':' || coalesce(detail->>'centavos','') from public.lks_notices where project_id='${a.id}' and kind in ('renova','vence','encerra')`), 'renova:1490'); assert.equal(db.sql(`select kind from public.lks_notices where project_id='${b.id}' and kind in ('renova','vence','encerra')`), 'encerra');
+    });
+    await t('avisos de vencimento: 3 dias antes, no dia, 1º, 3º e 6º dia de atraso, cada um uma vez só', async () => {
+      const a = await novo(ana, 'avisa-tudo'), kinds = () => db.sql(`select coalesce(string_agg(split_part(key, ':${a.id}', 1), ' ' order by id), '') from public.lks_notices where project_id='${a.id}' and kind ~ '^(vence|dominio_ven)'`);
+      const at = (col, v) => { db.sql(`update public.lks_sites set ${col}=${v} where project_id='${a.id}'`); for (let i = 0; i < 3; i++) db.sql('select public.lks_notice_due(3)'); };
+      const noon = (days) => `((now() at time zone 'America/Sao_Paulo')::date + interval '1 day' - interval '1 second') at time zone 'America/Sao_Paulo' + interval '${days} days'`;
+      at('paid_until', "now()+interval '4 days'"); assert.equal(kinds(), ''); at('paid_until', noon(2)); assert.equal(kinds(), 'vence'); at('paid_until', noon(0)); assert.equal(kinds(), 'vence vence_hoje');
+      at('paid_until', "now()-interval '1 day 1 hour'"); at('paid_until', "now()-interval '3 days 1 hour'"); at('paid_until', "now()-interval '6 days 1 hour'"); assert.equal(kinds(), 'vence vence_hoje venceu:1 venceu:3 venceu:6');
+      at('paid_until', "now()+interval '25 days'"); at('domain_until', noon(20)); at('domain_until', noon(5)); at('domain_until', noon(0)); at('domain_until', "now()-interval '4 days'"); assert.equal(kinds(), 'vence vence_hoje venceu:1 venceu:3 venceu:6 dominio_vence:30 dominio_vence:7 dominio_vence:0 dominio_venceu:3');
     });
 
     /* ---------- Arquivos e CSS próprio ---------- */

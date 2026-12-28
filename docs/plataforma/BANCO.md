@@ -1,6 +1,6 @@
 # Banco de dados
 
-Migrações em `supabase/migrations/`, de 002 a 012. Elas só acrescentam, e podem ser repetidas. **Da 002 à 012 estão aplicadas no banco real** desde 23/12/2026 (para voltar atrás: `supabase/desfazer/`), e a estrutura foi conferida: é idêntica à do banco de testes.
+Migrações em `supabase/migrations/`, de 002 a 013. Elas só acrescentam, e podem ser repetidas. **Da 002 à 012 estão aplicadas no banco real** desde 23/12/2026 (para voltar atrás: `supabase/desfazer/`, que também tem a volta da 013, conferida no banco de testes), e a estrutura foi conferida: é idêntica à do banco de testes.
 
 | Tabela | Guarda | O cliente |
 |---|---|---|
@@ -28,6 +28,8 @@ Migrações em `supabase/migrations/`, de 002 a 012. Elas só acrescentam, e pod
 - As mudanças de situação do site seguem uma lista de caminhos permitidos (`lks_can_move`).
 
 ## Atenção ao aplicar
+
+A **013** ainda não foi aplicada em nenhum Supabase. Ela separa a hospedagem mensal (`paid_until`) do domínio anual (`domain_until`) e troca os preços. Quem já tinha o plano anual com domínio fica com as duas datas iguais à que já pagou. Ela troca funções que o código antigo usa: aplique junto com a publicação do código novo.
 
 Sem a 010, a tela Publicação do cliente e os detalhes de um projeto no painel não abrem. Por isso ela vem antes do código.
 

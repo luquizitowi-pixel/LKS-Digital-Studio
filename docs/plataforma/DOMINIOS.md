@@ -6,7 +6,7 @@ Todo site ganha `nome.SEU-DOMINIO`. O nome é normalizado (sem acento e sem espa
 
 ## Domínio próprio
 
-Faz parte do plano de R$ 79,90 por ano, mais R$ 29,90 da publicação no primeiro pagamento. O cliente digita o domínio e o sistema:
+Custa R$ 149,90 por ano, em um único pagamento, somado à hospedagem mensal. Vence em data própria: veja [PAGAMENTOS.md](PAGAMENTOS.md). O cliente digita o domínio e o sistema:
 
 1. **Normaliza.** `https://Loja.com.br/x` vira `www.loja.com.br`. O endereço sem `www` leva para ele.
 2. **Consulta.** Diz se já existe registro. "Parece livre" não é garantia: quem confirma é o serviço de registro.
@@ -24,9 +24,19 @@ O Cloudflare for SaaS, usado antes, foi retirado: exige cartão.
 
 ## Quem registra
 
-O caminho principal é o **próprio cliente**: a tela ensina a registrar no nome dele, abre o Registro.br (ou a lista oficial de serviços autorizados, para outras terminações) e entrega os dois servidores prontos para copiar. O sistema confere o DNS sozinho, sem ninguém da LKS.
+O preço cobre o registro por 12 meses nas terminações `.br`, `.com`, `.net` e `.org`. O sistema **não compra domínios sozinho**:
 
-O sistema **não compra domínios**. Quando o cliente toca em **Pedir para a LKS registrar**, o pedido aparece no painel, em Domínios. A equipe registra em nome do cliente, coloca os dois servidores e o sistema termina o resto.
+1. O cliente toca em **Pedir para a LKS registrar**. A tela diz que o domínio só é dele depois do registro concluído.
+2. O pedido chega por e-mail ao proprietário e aparece no painel, em Domínios, situação "Domínio para registrar".
+3. Você registra (o custo é seu, cerca de R$ 40 por ano no `.com.br`), coloca os dois servidores DNS, e o sistema termina o resto.
+
+Quem prefere registrar por conta própria, ou já tem um domínio, segue o passo a passo na tela.
+
+**Outras terminações** custam mais. O sistema recusa o pedido de registro (`domain_costlier`) e explica. Ainda não existe venda com preço à parte: a lista fica em `BASE`, em `api/_lib/dominios.js`.
+
+**Falta decidir:** em nome de quem a LKS registra. O sistema não pede CPF ou CNPJ do titular, que o Registro.br exige.
+
+**Renovação no registro:** pagar os R$ 149,90 renova o contrato com a LKS. Renovar no serviço de registro continua sendo tarefa manual. Use o filtro "Domínio vencendo ou vencido" do painel.
 
 ## Proteção contra tomada de domínio
 

@@ -1,5 +1,7 @@
 # Auditoria de prontidão comercial
 
+> Relatório antigo, guardado como histórico. Os preços daqui mudaram em 28/12/2026: valem os de [PAGAMENTOS.md](plataforma/PAGAMENTOS.md).
+
 > **Atualização de 22/12/2026, depois deste relatório:** as migrações 007, 008 e 009 foram aplicadas no Supabase real. A ordem das próximas etapas mudou: os créditos de IA são a **última** compra. Vale o que está em [ANTES-DA-API.md](ANTES-DA-API.md).
 
 22 de dezembro de 2026. Trabalho só na branch `claude/jolly-babbage-cwgk3e`. Nada foi publicado, contratado ou cobrado, e nenhum serviço real foi alterado.

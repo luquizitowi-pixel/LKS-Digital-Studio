@@ -6,12 +6,12 @@
   var STATUS = { nao_publicado: 'Não publicado', aguardando_pagamento: 'Aguardando pagamento', pago: 'Pago', aguardando_processamento: 'Aguardando processamento', preparando: 'Preparando', publicando: 'Publicando', verificando: 'Verificando', publicado: 'Publicado', falha: 'Falha', suspenso: 'Suspenso', despublicado: 'Despublicado',
     na_fila: 'Na fila', publicada: 'Publicada', falhou: 'Falhou', cancelada: 'Cancelada', aprovado: 'Aprovado', pendente: 'Pendente', recusado: 'Recusado', cancelado: 'Cancelado', expirado: 'Expirado', estornado: 'Estornado', contestado: 'Contestado',
     publicacao: 'Publicação', atualizacao: 'Atualização', recuperacao: 'Recuperação', dominio: 'Domínio', endereco: 'Endereço', versao: 'Versão', credit_card: 'Cartão', debit_card: 'Cartão de débito', account_money: 'Saldo Mercado Pago', reembolso_parcial: 'Reembolso parcial', sem_projeto: 'Projeto apagado', duplicado: 'Pago em duplicidade',
-    publicacao_pedida: 'Publicação pedida', publicacao_automatica: 'Publicação automática', projeto_excluido: 'Projeto excluído', dominio_pedido: 'Domínio pedido', dominio_verificado: 'Domínio verificado', dominio_ativo: 'Domínio ativo', dominio_removido: 'Domínio removido', mensalidade: 'Mensalidade vencida', aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo',
+    publicacao_pedida: 'Publicação pedida', publicacao_automatica: 'Publicação automática', projeto_excluido: 'Projeto excluído', dominio_pedido: 'Domínio pedido', dominio_verificado: 'Domínio verificado', dominio_ativo: 'Domínio ativo', dominio_vencido: 'Domínio próprio vencido e desligado', dominio_removido: 'Domínio removido', mensalidade: 'Mensalidade vencida', aguardando_dns: 'Aguardando DNS', emitindo_certificado: 'Emitindo certificado', ativo: 'Ativo',
     proprietario: 'Proprietário', equipe: 'Equipe', suporte: 'Suporte', retirada: 'Retirada', equipe_mudou: 'Equipe alterada', celular_cadastrado: 'Celular cadastrado', celular_zerado: 'Celular zerado', painel_aberto: 'Painel aberto', painel_codigo: 'Código do painel', acesso_encerrado: 'Acesso encerrado', bloqueado: 'Bloqueado', ia_orcamento: 'Orçamento da IA', ia_desbloqueio: 'IA liberada',
     concluida: 'Concluída', recusada: 'Recusada', reservada: 'Em andamento', sem_resposta: 'Sem resposta', cobranca_segurada: 'Cobrança segurada', funcao: 'Função', sistema: 'Sistema' };
   var ROLES = { proprietario: 'Proprietário: faz tudo, inclusive mudar a equipe', equipe: 'Equipe: cuida dos sites e vê os pagamentos', suporte: 'Suporte: atende clientes, sem ver valores totais nem tirar sites do ar' };
   var SECTIONS = { pronto: 'Pronto para vender', resumo: 'Resumo', projetos: 'Projetos', clientes: 'Clientes', pagamentos: 'Pagamentos', assinaturas: 'Assinaturas', devolucoes: 'Devoluções', precos: 'Preços', publicacoes: 'Publicações', dominios: 'Domínios', ia: 'IA', eventos: 'Eventos', equipe: 'Equipe', acessos: 'Acessos' };
-  var FILTERS = { projetos: { '': 'Todos', no_ar: 'No ar', fora: 'Fora do ar', pagamento: 'Aguardando pagamento', vencidos: 'Inadimplentes', cancelados: 'Cancelados pelo cliente', falha: 'Com falha', suspensos: 'Suspensos', registrar: 'Domínio para registrar', excluidos: 'Excluídos' },
+  var FILTERS = { projetos: { '': 'Todos', no_ar: 'No ar', fora: 'Fora do ar', pagamento: 'Aguardando pagamento', vencendo: 'Vencem em 3 dias', vencidos: 'Inadimplentes', dominio_vencendo: 'Domínio vencendo ou vencido', cancelados: 'Cancelados pelo cliente', falha: 'Com falha', suspensos: 'Suspensos', registrar: 'Domínio para registrar', excluidos: 'Excluídos' },
     pagamentos: { '': 'Todos', aprovado: 'Aprovados', pendente: 'Pendentes', recusado: 'Recusados', estornado: 'Estornados', contestado: 'Contestados' }, publicacoes: { '': 'Todas', falhou: 'Falharam', na_fila: 'Na fila', publicada: 'Publicadas' },
     assinaturas: { '': 'Ligadas', recusadas: 'Com cartão recusado', pausadas: 'Pausadas', pendentes: 'Não concluídas pelo cliente', canceladas: 'Canceladas' }, devolucoes: { '': 'Esperando resposta', devolvido: 'Devolvidas', recusado: 'Recusadas' } };
 
@@ -245,11 +245,11 @@
       e.preventDefault();
       var data = { acao: 'precos_mudar' };
       PRICES.forEach(function (r) { data[r[0]] = Math.round(Number(inputs[r[0]].value) * 100); });
-      if (!(await T.ask('Cobrar a partir de agora ' + money(data.publicacao) + ' para publicar, ' + money(data.mes) + ' por mês e ' + money(data.ano) + ' por ano com domínio próprio?', 'Mudar preços'))) return;
+      if (!(await T.ask('Cobrar a partir de agora ' + money(data.publicacao) + ' para publicar, ' + money(data.mes) + ' por mês e ' + money(data.ano) + ' por ano de domínio próprio, somado à hospedagem?', 'Mudar preços'))) return;
       tell('Aguarde...');
       try { render(prices(await api('POST', data))); tell('Preços salvos. Já valem para as próximas cobranças.'); } catch (error) { tell(error.message, true); }
     });
-    return [el('h2', '', 'Preços'), figures([['1º pagamento, plano mensal', money(d.publicacao + d.mes)], ['Renovação mensal', money(d.mes)], ['1º pagamento, com domínio', money(d.publicacao + d.ano)], ['Renovação anual', money(d.ano)]]), form,
+    return [el('h2', '', 'Preços'), figures([['1º pagamento', money(d.publicacao + d.mes)], ['1º pagamento, com domínio', money(d.publicacao + d.mes + d.ano)], ['Hospedagem, por mês', money(d.mes)], ['Domínio próprio, por ano', money(d.ano)]]), form,
       el('p', 'ad-note', 'O valor novo aparece no site e na conversa da IA em até 1 minuto. Quem já ligou a renovação automática continua pagando o valor que aceitou.' + (d.mudou_em ? ' Última mudança em ' + when(d.mudou_em) + '.' : ''))];
   }
   function giveBack(p, done) {
@@ -271,12 +271,12 @@
     }, 'lks-link'));
     return cell;
   }
-  var RENEWAL = [['Plano', function (r) { return name(r.plan); }], ['Valor', function (r) { return money(r.amount_cents); }], ['Situação', function (r) { return badge(r.status === 'ativa' ? 'ativo' : r.status); }],
+  var RENEWAL = [['Renova', function (r) { return r.plan === 'dominio' ? 'Domínio, por ano' : 'Hospedagem, por mês'; }], ['Valor', function (r) { return money(r.amount_cents); }], ['Situação', function (r) { return badge(r.status === 'ativa' ? 'ativo' : r.status); }],
     ['Próxima cobrança', function (r) { return r.status === 'ativa' && !(r.parando || r.stop_asked_at) ? day(r.next_at || r.starts_at) : ''; }], ['Aviso', function (r) { return r.status === 'cancelada' ? 'Motivo: ' + name(r.stop_reason || 'Mercado Pago') : r.parando || r.stop_asked_at ? 'Desligando no Mercado Pago' : r.recusada || r.last_error ? 'Cartão recusado' : ''; }], ['Criada em', function (r) { return day(r.created_at); }]];
   var LISTS = {
     assinaturas: ['assinaturas', [['Projeto', projectOf], ['Cliente', function (r) { return r.email || 'Conta apagada'; }]].concat(RENEWAL)],
     devolucoes: ['devolucoes', [['Projeto', projectOf], ['Cliente', function (r) { return r.email || 'Conta apagada'; }], ['Valor', function (r) { return money(r.amount_cents); }], ['Pago em', function (r) { return day(r.paid_at); }], ['Pedido em', function (r) { return day(r.created_at) + (r.em_7_dias ? ' (até 7 dias depois de pagar)' : ''); }], ['Motivo', function (r) { return r.reason; }], ['Resposta', answer]]],
-    projetos: ['projetos', [['Projeto', function (p) { return open(p.id, p.title); }], ['Cliente', function (p) { return p.email; }], ['Situação', function (p) { return badge(p.status); }], ['Endereço', function (p) { return [p.slug, p.domains].filter(Boolean).join(', '); }], ['Plano', function (p) { return p.plan ? name(p.plan) + (p.paid_until ? ' até ' + day(p.paid_until) : '') : ''; }], ['Alterado', function (p) { return when(p.updated_at); }]]],
+    projetos: ['projetos', [['Projeto', function (p) { return open(p.id, p.title); }], ['Cliente', function (p) { return p.email; }], ['Situação', function (p) { return badge(p.status); }], ['Endereço', function (p) { return [p.slug, p.domains].filter(Boolean).join(', '); }], ['Hospedagem até', function (p) { return day(p.paid_until); }], ['Domínio até', function (p) { return day(p.domain_until); }], ['Alterado', function (p) { return when(p.updated_at); }]]],
     clientes: ['clientes', [['E-mail', function (c) { return c.email; }], ['Projetos', function (c) { var a = el('a', 'lks-link', String(c.projetos)); a.href = '#projetos?busca=' + encodeURIComponent(c.email); return a; }], ['No ar', function (c) { return String(c.no_ar); }], ['Pago', function (c) { return c.pago_centavos === undefined ? '' : money(c.pago_centavos); }], ['Cadastro', function (c) { return day(c.created_at); }], ['Último acesso', function (c) { return when(c.last_sign_in_at); }]]],
     pagamentos: ['pedidos', [['Projeto', projectOf]].concat(ORDER)],
     publicacoes: ['publicacoes', [['Projeto', projectOf]].concat(DEPLOY)],
@@ -317,7 +317,7 @@
     if (p.deleted_at) box.push(el('p', 'ad-warn', 'O cliente excluiu este projeto em ' + when(p.deleted_at) + '.'));
     if (s.cancel_asked_at) box.push(el('p', 'ad-warn', 'O cliente cancelou o plano em ' + when(s.cancel_asked_at) + '. O site sai do ar no fim do período pago.'));
     if (s.suspended_reason) box.push(el('p', 'ad-warn', 'Motivo da suspensão: ' + name(s.suspended_reason) + '.'));
-    box.push(figures([['Cliente', d.email || 'Conta apagada'], ['Plano', s.plan ? name(s.plan) : 'Nenhum'], ['Pago até', day(s.paid_until) || 'Sem pagamento'], ['Versão atual', String(p.current_version)], ['Versão no ar', s.live_version ? String(s.live_version) : 'Nenhuma'],
+    box.push(figures([['Cliente', d.email || 'Conta apagada'], ['Hospedagem paga até', day(s.paid_until) || 'Sem pagamento'], ['Domínio pago até', day(s.domain_until) || 'Não contratado'], ['Versão atual', String(p.current_version)], ['Versão no ar', s.live_version ? String(s.live_version) : 'Nenhuma'],
       ['Acessos em 30 dias', number(d.consumo.acessos)], ['Transferência em 30 dias', size(d.consumo.bytes)], ['Fotos guardadas', size(d.fotos_bytes)]]));
     if (d.url) { var where = el('p'); where.append('Endereço: ', link(d.url)); box.push(where); }
     box.push(el('p', 'ad-note', 'Código do projeto: ' + id));

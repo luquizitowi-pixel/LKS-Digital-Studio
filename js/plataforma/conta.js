@@ -10,7 +10,8 @@
   /* ---------- Textos ---------- */
   var NOTICES = {
     no_ar: ['Site no ar', 'a-certo'], voltou: ['Site de volta ao ar', 'a-certo'], falha: ['A publicação precisa de atenção', 'a-alerta'], suspenso_pagamento: ['Site fora do ar por falta de pagamento', 'a-alerta'], suspenso: ['Site suspenso pela LKS', 'a-alerta'],
-    dominio_ativo: ['Domínio ligado', 'a-conexoes'], vence: ['O plano está para vencer', 'a-planos'], venceu: ['O plano venceu', 'a-alerta'], renova: ['Renovação automática chegando', 'a-planos'], encerra: ['Últimos dias do plano', 'a-planos'],
+    dominio_ativo: ['Domínio ligado', 'a-conexoes'], vence: ['A hospedagem está para vencer', 'a-planos'], vence_hoje: ['A hospedagem vence hoje', 'a-alerta'], venceu: ['Hospedagem em atraso', 'a-alerta'],
+    dominio_vence: ['O domínio próprio está para vencer', 'a-conexoes'], dominio_venceu: ['Domínio próprio em atraso', 'a-alerta'], dominio_renova: ['O domínio renova em breve', 'a-conexoes'], dominio_parou: ['O domínio próprio foi desligado', 'a-alerta'], renova: ['Renovação automática chegando', 'a-planos'], encerra: ['Últimos dias do plano', 'a-planos'],
     renovacao_ativa: ['Renovação automática ligada', 'a-planos'], renovacao_parou: ['Renovação automática desligada', 'a-alerta'], renovacao_recusada: ['O cartão não passou', 'a-alerta'], plano_cancelado: ['Plano cancelado', 'a-planos'],
     devolvido: ['Pagamento devolvido', 'a-planos'], devolucao_recusada: ['Resposta sobre a devolução', 'a-planos'], pagamento_aprovado: ['Pagamento confirmado', 'a-certo'], pagamento_recusado: ['Pagamento recusado', 'a-alerta'], pagamento_contestado: ['Pagamento contestado', 'a-alerta'],
     pedido: ['Pedido novo na sua loja', 'a-certo'], acesso: ['Novo acesso à sua conta', 'a-seguranca'], conexao: ['Conta conectada', 'a-conexoes']
@@ -37,7 +38,6 @@
   function day(v) { return new Date(v).toLocaleDateString('pt-BR', { timeZone: zone() }); }
   function when(v) { return new Date(v).toLocaleString('pt-BR', { timeZone: zone(), day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); }
-  function planName(p) { return p === 'dominio' ? 'Anual com domínio próprio' : p === 'mensal' ? 'Mensal' : 'Sem plano'; }
 
   /* ---------- Peças ---------- */
   function fill(id, nodes, empty) { var box = $(id); box.replaceChildren.apply(box, nodes.length || !empty ? nodes : [el('li', 'acc-none', empty)]); }
@@ -204,9 +204,15 @@
     /* planos */
     var plans = p.filter(function (x) { return x.plan; });
     $('c-planos').replaceChildren.apply($('c-planos'), plans.map(function (x) {
-      var card = el('div', 'acc-card acc-plan'), auto = A.assinaturas.filter(function (s) { return s.project_id === x.id; })[0], over = !x.paid_until || Date.parse(x.paid_until) < Date.now();
-      card.append(el('h3', '', x.title), tag(over ? 'Vencido' : 'Em dia', over ? 'bad' : 'ok'), el('p', '', planName(x.plan) + (x.paid_until ? '. ' + (over ? 'Venceu' : 'Vale') + (over ? ' em ' : ' até ') + day(x.paid_until) + '.' : '.') + (x.desde ? ' Contratado em ' + day(x.desde) + '.' : '')),
-        el('p', '', auto && !auto.parando ? (auto.status === 'pausada' ? 'Renovação automática pausada pelo Mercado Pago.' : 'Próxima cobrança: ' + money(auto.amount_cents) + (auto.next_at ? ' em ' + day(auto.next_at) : '') + '.') : 'Sem renovação automática: nada é cobrado sozinho.'),
+      var card = el('div', 'acc-card acc-plan'), late = function (t) { return !t || Date.parse(t) < Date.now(); }, over = late(x.paid_until);
+      var next = function (plan) {
+        var auto = A.assinaturas.filter(function (s) { return s.project_id === x.id && s.plan === plan; })[0];
+        return auto && !auto.parando ? (auto.status === 'pausada' ? 'Renovação automática pausada pelo Mercado Pago.' : 'Próxima cobrança: ' + money(auto.amount_cents) + (auto.next_at ? ' em ' + day(auto.next_at) : '') + '.') : 'Sem renovação automática: nada é cobrado sozinho.';
+      };
+      card.append(el('h3', '', x.title), tag(over ? 'Vencido' : 'Em dia', over ? 'bad' : 'ok'),
+        el('p', '', 'Hospedagem mensal. ' + (x.paid_until ? (over ? 'Venceu em ' : 'Vale até ') + day(x.paid_until) + '.' : '') + (x.desde ? ' Contratada em ' + day(x.desde) + '.' : '')), el('p', '', next('mensal')));
+      if (x.domain_until) card.append(el('p', '', 'Domínio próprio, anual. ' + (late(x.domain_until) ? 'Venceu em ' : 'Vale até ') + day(x.domain_until) + '.'), el('p', '', next('dominio')));
+      card.append(
         T.button('Gerenciar plano', function () { LKS.publicar.open(x.id); }, 'btn btn-ghost'));
       return card;
     }));
@@ -241,17 +247,8 @@
   /* Preços de verdade: os mesmos que o pagamento cobra */
   function options() {
     var P = LKS.precos;
-    $('c-opcoes').replaceChildren.apply($('c-opcoes'), [
-      ['Criar e salvar', 'Grátis', ['Até 20 projetos na conta', '200 MB para fotos', 'Versões guardadas'], null],
-      ['Publicar com plano mensal', money(P.publicacao) + ' uma vez + ' + money(P.hospedagemMes) + ' por mês', ['Endereço da LKS', 'Hospedagem e certificado de segurança', 'Cancele quando quiser'], 1],
-      ['Publicar com domínio próprio', money(P.publicacao) + ' uma vez + ' + money(P.dominioAno) + ' por ano', ['O seu endereço, como loja.com.br', 'Sem mensalidade', 'Hospedagem e certificado de segurança'], 1]
-    ].map(function (o) {
-      var card = el('div', 'acc-card'), ul = el('ul');
-      o[2].forEach(function (t) { var li = el('li'); li.append(T.icon('a-certo'), t); ul.append(li); });
-      card.append(el('h3', '', o[0]), el('p', 'acc-price', o[1]), ul);
-      return card;
-    }));
-    $('c-faq-preco').textContent = 'Publicar custa ' + money(P.publicacao) + ', uma vez por site, mais ' + money(P.hospedagemMes) + ' por mês ou ' + money(P.dominioAno) + ' por ano com domínio próprio.';
+    LKS.oferta($('c-opcoes'));
+    $('c-faq-preco').textContent = 'Publicar custa ' + money(P.publicacao) + ', uma vez por site, mais ' + money(P.hospedagemMes) + ' por mês de hospedagem. O domínio próprio é opcional e custa mais ' + money(P.dominioAno) + ' por ano.';
   }
   document.addEventListener('lks:precos', options);
 

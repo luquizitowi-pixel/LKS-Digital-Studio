@@ -1,6 +1,6 @@
 # Antes de pagar a API
 
-Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 26 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
+Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 28 de dezembro de 2026. O relatório mais novo está em [RELATORIO-SAAS.md](RELATORIO-SAAS.md).
 
 > **Ainda não é hora de comprar créditos de IA.** Restam pendências que se resolvem sem eles.
 
@@ -17,6 +17,8 @@ Regra completa em [CLAUDE.md](../CLAUDE.md). Situação em 26 de dezembro de 202
 | Edição e salvamento | Sim | Sim | Não |
 | Pagamento | Sim | Sim, Mercado Pago simulado | Não |
 | Renovação automática, cancelamento e devolução | Sim | Sim, Mercado Pago simulado | Não |
+| Preços novos (R$ 59,90, R$ 14,90 por mês e R$ 149,90 por ano), com hospedagem e domínio separados | Sim | Sim | Não. A migração 013 ainda não foi aplicada em nenhum Supabase |
+| Avisos de vencimento, suspensão após 7 dias e reativação sozinha | Sim | Sim, com Mercado Pago e Resend simulados | Não |
 | Preços pelo painel | Sim | Sim | Banco pronto no Supabase real. A tela ainda não está no ar |
 | Confirmação segura do pagamento | Sim | Sim, avisos falsos, repetidos e recusados | Não |
 | Publicação automática | Sim | Sim, no motor da Cloudflare | Não |
@@ -51,6 +53,7 @@ O teste `jornada` percorre o caminho inteiro em ordem: descrever, responder "nã
 
 | Pendência | Custo | Alternativa grátis | Quem faz |
 |---|---|---|---|
+| Aplicar a migração 013 no banco de teste e publicar a versão nova no endereço de teste | Grátis | | Eu, com autorização |
 | Credenciais **de teste** do Mercado Pago | Grátis | | Você cria, e cadastra em formulário seguro |
 | Chave do Pexels, para fotos | Grátis | | Você cria |
 | Conta na Resend, para os e-mails de confirmação | Grátis até 100 por dia. Precisa do domínio | | Juntos |

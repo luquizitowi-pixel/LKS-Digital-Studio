@@ -5,6 +5,7 @@
   var LKS = window.LKS, N = LKS.nuvem;
   if (!N) return;
   var T = LKS.tela, el = T.el, S = LKS.estudio, PRICE = LKS.precos;
+  var price = function (c) { return el('b', 'price', money(c)); };
   var STEPS = [['aguardando_processamento', 'Na fila'], ['preparando', 'Preparando os arquivos'], ['publicando', 'Enviando para a hospedagem'], ['verificando', 'Conferindo se o site abriu']];
   var ORDER = { pendente: 'Aguardando pagamento', aprovado: 'Pago', recusado: 'Pagamento recusado', cancelado: 'Cancelado', expirado: 'Expirado', estornado: 'Devolvido', contestado: 'Contestado no cartão' };
   var DEPLOY = { na_fila: 'Na fila', preparando: 'Preparando', publicando: 'Enviando', verificando: 'Conferindo', publicada: 'Publicada', falhou: 'Falhou', cancelada: 'Cancelada' };
@@ -18,7 +19,7 @@
   var when = function (t) { return new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); };
   var why = function (code) { return WHY[String(code || '').split(':')[0]] || 'Algo deu errado do nosso lado.'; };
 
-  var dialog = null, id = '', data = null, orders = [], renewal = null, asked = [], config = {}, busy = false, timer = null, watch = 0, slugOpen = false, plan = 'mensal', body, say;
+  var dialog = null, id = '', data = null, orders = [], renewal = null, domainRenewal = null, asked = [], config = {}, busy = false, timer = null, watch = 0, slugOpen = false, plan = 'mensal', body, say;
   var renewing = false; /* voltou do Mercado Pago depois de ligar a renovação */
   var running = function () { return STEPS.some(function (s) { return s[0] === data.site.status; }); };
 
@@ -39,7 +40,7 @@
   }
   function lock(on) { if (body) body.querySelectorAll('button,input').forEach(function (b) { if (on) { b.dataset.was = b.disabled ? '1' : ''; b.disabled = true; } else if ('was' in b.dataset) { b.disabled = b.dataset.was === '1'; delete b.dataset.was; } }); }
   var post = function (acao, more) { return N.api('POST', 'publicacao', Object.assign({ acao: acao, id: id }, more)); };
-  function take(r) { orders = r.orders; renewal = r.renewal; asked = r.requests; }
+  function take(r) { orders = r.orders; renewal = r.renewal; domainRenewal = r.domain_renewal; asked = r.requests; }
   async function reload() {
     var both = await Promise.all([N.api('GET', 'publicacao', { acao: 'situacao', id: id }), N.api('GET', 'pagamentos', { acao: 'pedidos', id: id })]);
     take(both[1]);
@@ -79,7 +80,7 @@
     var top = el('div', 'pb-top'), info = el('div'), s = data.site, local = S.chats().find(function (c) { return c.cloud && c.cloud.id === id; });
     if (local && local.project) top.append(T.thumb(function () { return local.project; }));
     info.append(el('strong', '', data.project.title), el('span', 'pl-badge is-' + s.status, N.STATUS[s.status]));
-    if (s.paid_until) info.append(el('p', '', (s.plan === 'dominio' ? 'Plano com domínio próprio' : 'Plano mensal') + (s.paid ? ', pago até ' : ', venceu em ') + date(s.paid_until) + '.'));
+    if (s.paid_until) info.append(el('p', '', 'Hospedagem ' + (s.paid ? 'paga até ' : 'vencida em ') + date(s.paid_until) + '.' + (s.domain_until ? ' Domínio próprio ' + (s.domain_paid ? 'pago até ' : 'vencido em ') + date(s.domain_until) + '.' : '')));
     if (s.live && s.status !== 'suspenso') {
       var a = el('a', 'btn btn-primary', 'Abrir o site no ar');
       a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -87,7 +88,7 @@
     }
     top.append(info);
     body.append(top);
-    if (s.status === 'suspenso') body.append(el('p', 'pb-warn', s.suspended_reason === 'pagamento' ? 'O site está fora do ar porque o plano venceu ou o pagamento foi devolvido. Nada foi apagado: pague abaixo e ele volta sozinho.' : 'O site foi suspenso pela equipe da LKS. Nada foi apagado, e o projeto continua na sua conta.'));
+    if (s.status === 'suspenso') body.append(el('p', 'pb-warn', s.suspended_reason === 'pagamento' ? 'O site está fora do ar porque a hospedagem venceu ou o pagamento foi devolvido. Nada foi apagado: pague abaixo e ele volta sozinho.' : 'O site foi suspenso pela equipe da LKS. Nada foi apagado, e o projeto continua na sua conta.'));
     if (s.status === 'suspenso' && s.suspended_reason !== 'pagamento') body.append(doubt('Meu site foi suspenso. O que isso significa?'));
   }
   function drawSlug() {
@@ -134,12 +135,14 @@
   }
   function drawPay() {
     var s = data.site, box = block('2. Plano e pagamento'), open = orders.find(function (o) { return o.status === 'pendente' || o.status === 'recusado'; });
-    if (s.paid) box.append(el('p', '', 'Pago até ' + date(s.paid_until) + '.'));
+    if (s.paid) box.append(el('p', '', 'Hospedagem paga até ' + date(s.paid_until) + '.'));
+    if (s.domain_until) box.append(el('p', s.domain_paid ? '' : 'pb-warn', s.domain_paid ? 'Domínio próprio pago até ' + date(s.domain_until) + '.' : 'O período anual do domínio próprio venceu em ' + date(s.domain_until) + '. ' + (s.domain_off ? 'O site não abre mais nesse endereço, só no da LKS.' : 'Renove para o seu endereço não ser desligado.')));
     if (s.cancel_asked_at) {
       box.append(el('p', 'pb-warn', 'Você cancelou este plano. ' + (s.paid ? 'O site fica no ar até ' + date(s.paid_until) + ' e depois sai sozinho, sem nova cobrança.' : 'Não haverá nova cobrança.')));
       if (s.paid) box.append(T.button('Voltar atrás no cancelamento', function () { settle('Desfazendo...', { acao: 'cancelar_plano', desfazer: true }, 'Cancelamento desfeito. A renovação automática não volta sozinha: ligue de novo se quiser.'); }, 'btn btn-ghost'));
     }
-    drawRenewal(box);
+    drawRenewal(box, 'mensal');
+    if (s.domain_until) drawRenewal(box, 'dominio');
     if (!config.payments) { box.append(el('p', 'pb-warn', 'O pagamento pela conta ainda não está ligado. A publicação fica bloqueada até lá.')); return; }
     if (s.status === 'suspenso' && s.suspended_reason !== 'pagamento') return;
     if (open) {
@@ -147,16 +150,20 @@
       box.append(T.button('Já paguei, conferir', function () { check(); }, 'btn btn-ghost'));
     }
     if (!s.slug) { box.append(el('p', 'st-small', 'Escolha o endereço primeiro.')); return; }
-    var first = !s.setup_paid_at, values = { mensal: first ? PRICE.publicacao + PRICE.hospedagemMes : PRICE.hospedagemMes, dominio: (first ? PRICE.publicacao : 0) + PRICE.dominioAno };
-    var choices = { mensal: ['Hospedagem mensal', first ? money(PRICE.publicacao) + ' para publicar, uma única vez, e ' + money(PRICE.hospedagemMes) + ' por mês.' : money(PRICE.hospedagemMes) + ' por mês.'],
-      dominio: ['Domínio próprio, sem mensalidade', (first ? money(PRICE.publicacao) + ' para publicar, uma única vez, e ' : '') + money(PRICE.dominioAno) + ' por ano.'] };
-    if (!config.domains) { plan = 'mensal'; delete choices.dominio; }
-    if (s.plan === 'dominio' && s.paid) { plan = 'dominio'; delete choices.mensal; }
-    var set = el('fieldset', 'pb-plans'), go = T.button('', function () { pay(plan); }, 'btn ' + (s.paid ? 'btn-ghost' : 'btn-primary'));
+    var first = !s.setup_paid_at, base = PRICE.publicacao + PRICE.hospedagemMes, year = PRICE.dominioAno;
+    var values = { mensal: first ? base : PRICE.hospedagemMes, dominio: first ? base + year : year };
+    var choices = { mensal: first ? ['Com o endereço da LKS', 'Publicação e hospedagem. O endereço da LKS está incluído.'] : ['Hospedagem por mais 1 mês', 'Mantém o site no ar.'],
+      dominio: [first ? 'Com domínio próprio' : s.domain_until ? 'Domínio próprio por mais 1 ano' : 'Adicionar domínio próprio', money(year) + ' por ano. Um único pagamento pelo período anual completo do domínio próprio.' + (first ? ' Somado à publicação e à hospedagem.' : ' A hospedagem mensal continua à parte.')] };
+    if (!config.domains || (!first && !s.paid)) { plan = 'mensal'; delete choices.dominio; }
+    var set = el('fieldset', 'pb-plans'), sum = el('dl', 'pb-sum'), after = el('p', 'st-small'), go = T.button('', function () { pay(plan); }, 'btn ' + (s.paid ? 'btn-ghost' : 'btn-primary'));
     set.append(el('legend', 'sr-only', 'Plano'));
-    function label() { go.textContent = (s.paid ? (plan === s.plan ? 'Renovar por ' : 'Trocar de plano por ') : 'Pagar ') + money(values[plan]); }
+    function label() { go.textContent = (first || !s.paid ? 'Pagar ' : plan === 'mensal' || s.domain_until ? 'Renovar por ' : 'Contratar domínio por ') + money(values[plan]);
+      var rows = [first && ['Publicação, uma única vez', PRICE.publicacao], (first || plan === 'mensal') && [first ? 'Hospedagem, 1º mês' : 'Hospedagem, 1 mês', PRICE.hospedagemMes], plan === 'dominio' && ['Domínio próprio, 12 meses', year], ['Total agora', values[plan]]];
+      sum.replaceChildren.apply(sum, rows.filter(Boolean).map(function (r) { var line = el('div'), dd = el('dd'); dd.append(price(r[1])); line.append(el('dt', '', r[0]), dd); return line; }));
+      after.textContent = (first ? 'Depois, a hospedagem custa ' + money(PRICE.hospedagemMes) + ' por mês.' : '') + (plan === 'dominio' ? ' O domínio só volta a ser pago daqui a 12 meses, se você quiser continuar com ele.' : '') + (first ? ' O site vai ao ar em até 48 horas depois do pagamento confirmado, e costuma levar minutos.' : '');
+    }
     Object.keys(choices).forEach(function (k) {
-      var row = el('label', 'pb-plan'), radio = el('input'), text = el('span');
+      var row = el('label', 'pb-plan' + (k === 'dominio' ? ' is-best' : '')), radio = el('input'), text = el('span');
       radio.type = 'radio'; radio.name = 'pb-plan'; radio.value = k; radio.checked = plan === k;
       radio.addEventListener('change', function () { plan = k; label(); });
       text.append(el('strong', '', choices[k][0]), choices[k][1]);
@@ -164,36 +171,36 @@
       set.append(row);
     });
     label();
-    if (!config.domains) set.append(el('p', 'st-small', 'O plano com domínio próprio ainda não está ligado aqui.'), doubt('Por que o plano com domínio próprio não está ligado?'));
-    box.append(set, go, el('p', 'st-small', 'Você paga por Pix ou cartão na página do Mercado Pago. A LKS não recebe os dados do seu cartão. ' + (renewal ? 'Pagar agora soma um período, mesmo com a renovação automática ligada.' : 'A cobrança não se repete sozinha, a não ser que você ligue a renovação automática.')));
+    if (!config.domains) set.append(el('p', 'st-small', 'O domínio próprio ainda não está à venda aqui.'), doubt('Por que o domínio próprio não está ligado?'));
+    box.append(set, sum, after, go, el('p', 'st-small', 'Você paga por Pix ou cartão na página do Mercado Pago. A LKS não recebe os dados do seu cartão. ' + (renewal ? 'Pagar agora soma um período, mesmo com a renovação automática ligada.' : 'A cobrança não se repete sozinha, a não ser que você ligue a renovação automática.')));
     drawCancel(box);
   }
   /* Uma ação de dinheiro que muda pedidos, renovação ou cancelamento e depois relê a situação do site */
   function settle(waiting, data, done) { return run(waiting, async function () { take(await N.api('POST', 'pagamentos', Object.assign({ id: id }, data))); return N.api('GET', 'publicacao', { acao: 'situacao', id: id }); }, done); }
-  function drawRenewal(box) {
-    var s = data.site;
-    if (renewal) {
-      var each = money(renewal.amount_cents) + (renewal.plan === 'dominio' ? ' por ano' : ' por mês'), card = el('div', 'pb-domain'), head = el('div', 'pl-head');
-      head.append(el('strong', '', 'Renovação automática'), el('span', 'pl-badge is-' + (renewal.status === 'ativa' && !renewal.stopping ? 'publicado' : 'verificando'), renewal.stopping ? 'Desligando' : renewal.status === 'ativa' ? 'Ligada' : 'Pausada'));
-      card.append(head, el('p', '', renewal.stopping ? 'Pedimos ao Mercado Pago para desligar. Assim que ele confirmar, isto some daqui.' : renewal.status === 'ativa' ? each + ' no cartão. Próxima cobrança em ' + date(renewal.next_at) + '.' : 'O Mercado Pago pausou a cobrança de ' + each + '. Resolva por lá ou pague abaixo para o site não sair do ar.'));
-      if (renewal.refused && !renewal.stopping) card.append(el('p', 'pb-warn', 'A última cobrança foi recusada pelo cartão. Confira o cartão no Mercado Pago ou pague este período abaixo.'));
-      if (!renewal.stopping) card.append(T.button('Desligar renovação automática', async function () {
-        if (await T.ask('Desligar a renovação automática? O site continua no ar até ' + date(s.paid_until) + '. Depois disso, você renova quando quiser.', 'Desligar')) settle('Desligando...', { acao: 'parar_renovacao' }, 'Pronto. Não haverá cobrança automática.');
+  function drawRenewal(box, kind) {
+    var s = data.site, yearly = kind === 'dominio', auto = yearly ? domainRenewal : renewal, until = yearly ? s.domain_until : s.paid_until, title = yearly ? 'Renovação automática do domínio' : 'Renovação automática da hospedagem';
+    if (auto) {
+      var each = money(auto.amount_cents) + (yearly ? ' por ano' : ' por mês'), card = el('div', 'pb-domain'), head = el('div', 'pl-head');
+      head.append(el('strong', '', title), el('span', 'pl-badge is-' + (auto.status === 'ativa' && !auto.stopping ? 'publicado' : 'verificando'), auto.stopping ? 'Desligando' : auto.status === 'ativa' ? 'Ligada' : 'Pausada'));
+      card.append(head, el('p', '', auto.stopping ? 'Pedimos ao Mercado Pago para desligar. Assim que ele confirmar, isto some daqui.' : auto.status === 'ativa' ? each + ' no cartão. Próxima cobrança em ' + date(auto.next_at) + '.' : 'O Mercado Pago pausou a cobrança de ' + each + '. Resolva por lá ou pague abaixo ' + (yearly ? 'para não perder o endereço' : 'para o site não sair do ar') + '.'));
+      if (auto.refused && !auto.stopping) card.append(el('p', 'pb-warn', 'A última cobrança foi recusada pelo cartão. Confira o cartão no Mercado Pago ou pague este período abaixo.'));
+      if (!auto.stopping) card.append(T.button('Desligar renovação automática', async function () {
+        if (await T.ask((yearly ? 'Desligar a renovação do domínio? O seu endereço continua valendo até ' : 'Desligar a renovação automática? O site continua no ar até ') + date(until) + '. Depois disso, você renova quando quiser.', 'Desligar')) settle('Desligando...', { acao: 'parar_renovacao', plano: kind }, 'Pronto. Não haverá cobrança automática.');
       }, 'lks-link'));
       box.append(card);
       return;
     }
-    if (!config.payments || !s.paid || s.status === 'suspenso' || s.cancel_asked_at || Date.parse(s.paid_until) < Date.now() + 36e5) return;
-    var more = el('details', 'pb-help'), form = el('form', 'pb-slug'), label = el('label', '', 'E-mail da sua conta no Mercado Pago'), input = el('input'), row = el('div'), price = s.plan === 'dominio' ? PRICE.dominioAno : PRICE.hospedagemMes;
-    input.type = 'email'; input.required = true; input.maxLength = 120; input.autocomplete = 'email'; input.id = label.htmlFor = 'pb-payer';
+    if (!config.payments || !s.paid || s.status === 'suspenso' || s.cancel_asked_at || Date.parse(until) < Date.now() + 36e5) return;
+    var more = el('details', 'pb-help'), form = el('form', 'pb-slug'), label = el('label', '', 'E-mail da sua conta no Mercado Pago'), input = el('input'), row = el('div'), each2 = yearly ? PRICE.dominioAno : PRICE.hospedagemMes;
+    input.type = 'email'; input.required = true; input.maxLength = 120; input.autocomplete = 'email'; input.id = label.htmlFor = 'pb-payer-' + kind;
     N.me().then(function (user) { if (user && !input.value) input.value = user.email; }, function () { /* a pessoa digita */ });
     row.append(input);
-    form.append(el('p', '', 'Para não precisar lembrar: a partir de ' + date(s.paid_until) + ', o Mercado Pago cobra ' + money(price) + (s.plan === 'dominio' ? ' por ano' : ' por mês') + ' no seu cartão. Hoje você não paga nada. Desligue quando quiser.'), label, row, T.button('Ligar no Mercado Pago', function () { form.requestSubmit(); }, 'btn btn-ghost'), el('p', 'st-small', 'Vale para cartão de crédito. No Pix, continue renovando por aqui.'));
+    form.append(el('p', '', 'Para não precisar lembrar: a partir de ' + date(until) + ', o Mercado Pago cobra ' + money(each2) + (yearly ? ' por ano' : ' por mês') + ' no seu cartão. Hoje você não paga nada. Desligue quando quiser.'), label, row, T.button('Ligar no Mercado Pago', function () { form.requestSubmit(); }, 'btn btn-ghost'), el('p', 'st-small', 'Vale para cartão de crédito. No Pix, continue renovando por aqui.'));
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      run('Abrindo o Mercado Pago...', async function () { var r = await N.api('POST', 'pagamentos', { acao: 'renovar', id: id, email: input.value }); location.assign(r.url); return new Promise(function () { /* a página está saindo */ }); });
+      run('Abrindo o Mercado Pago...', async function () { var r = await N.api('POST', 'pagamentos', { acao: 'renovar', id: id, plano: kind, email: input.value }); location.assign(r.url); return new Promise(function () { /* a página está saindo */ }); });
     });
-    more.append(el('summary', '', 'Ligar renovação automática no cartão'), form);
+    more.append(el('summary', '', yearly ? 'Ligar renovação automática do domínio no cartão' : 'Ligar renovação automática no cartão'), form);
     box.append(more);
   }
   function drawCancel(box) {
@@ -221,7 +228,8 @@
       return N.api('GET', 'publicacao', { acao: 'situacao', id: id });
     }).then(function () {
       if (!dialog || !data) return;
-      if (renewing) say.textContent = renewal && renewal.status === 'ativa' ? 'Renovação automática ligada.' : 'O Mercado Pago ainda não confirmou a renovação automática. Se você concluiu por lá, ela aparece aqui em alguns minutos.';
+      if (renewing && data.site.domain_until) say.textContent = 'Veja abaixo quais renovações automáticas estão ligadas. Uma nova pode levar alguns minutos para aparecer.';
+      else if (renewing) say.textContent = renewal && renewal.status === 'ativa' ? 'Renovação automática ligada.' : 'O Mercado Pago ainda não confirmou a renovação automática. Se você concluiu por lá, ela aparece aqui em alguns minutos.';
       else if (data.site.paid) say.textContent = 'Pagamento confirmado.';
       else if (!say.textContent) say.textContent = 'O Mercado Pago ainda não confirmou o pagamento. O Pix costuma levar alguns segundos; o cartão pode ficar em análise.';
     });
@@ -241,7 +249,7 @@
     if (s.status === 'falha' && last) box.append(el('p', 'pb-warn', why(last.error_code) + (s.retrying ? ' Vamos tentar de novo sozinhos até dar certo; você não precisa fazer nada.' : '') + (s.live ? ' A versão anterior continua no ar.' : '')));
     var missing = [];
     if (!s.slug) missing.push('escolher o endereço');
-    if (!s.paid) missing.push(s.paid_until ? 'renovar o plano' : 'pagar o plano');
+    if (!s.paid) missing.push(s.paid_until ? 'renovar a hospedagem' : 'pagar a publicação');
     if (s.status === 'suspenso') missing.push('resolver a suspensão');
     var same = s.live && !data.changed && s.status === 'publicado';
     box.append(el('p', '', missing.length ? 'Para publicar falta: ' + missing.join(' e ') + '.' : same ? 'O site no ar já está com a versão mais nova.' : s.live ? 'Há mudanças que ainda não foram para o site no ar (versão ' + s.live_version + ' no ar, versão ' + data.project.current_version + ' salva). Atualizar já está incluído no plano.' : 'Tudo certo para publicar.'));
@@ -273,7 +281,7 @@
     box.open = true;
     box.append(el('summary', '', 'Como registrar ' + root + ' no seu nome'), steps([
       (br ? 'Abra o Registro.br, o serviço oficial dos endereços .br' : 'Escolha um serviço de registro') + ' e crie a sua conta. O domínio fica no seu nome: ele é seu, não da LKS.',
-      'Pesquise ' + root + ', confirme e pague por lá. O valor do registro é cobrado pelo serviço, à parte do plano da LKS.',
+      'Pesquise ' + root + ', confirme e pague por lá. O registro feito por você é pago lá, à parte.',
       'Volte aqui e toque em Já registrei, ligar ao site. Mostramos os dois servidores DNS para você colar lá, prontos para copiar.'
     ]), link);
     return box;
@@ -291,7 +299,7 @@
   function copy(label, value) { return T.button('Copiar ' + label, function () { navigator.clipboard.writeText(value).then(function () { say.textContent = 'Copiado: ' + label + '.'; }, function () { say.textContent = 'Não foi possível copiar. Toque e segure no texto para selecionar.'; }); }, 'lks-link'); }
   function drawDomain() {
     var s = data.site;
-    if (!data.domains.length && !(s.plan === 'dominio' && s.paid && config.domains)) return;
+    if (!data.domains.length && !(s.domain_paid && s.paid && config.domains)) return;
     var box = block('4. Domínio próprio');
     data.domains.forEach(function (d) {
       var card = el('div', 'pb-domain'), head = el('div', 'pl-head');
@@ -321,7 +329,7 @@
       card.append(row);
       box.append(card);
     });
-    if (data.domains.length >= 3 || s.plan !== 'dominio' || !s.paid || s.status === 'suspenso' || !config.domains) return;
+    if (data.domains.length >= 3 || !s.domain_paid || !s.paid || s.status === 'suspenso' || !config.domains) return;
     var form = el('form', 'pb-slug'), input = el('input'), label = el('label', '', data.domains.length ? 'Adicionar outro domínio' : 'Qual é o domínio?'), row = el('div'), result = el('div', 'pb-slug');
     input.id = label.htmlFor = 'pb-domain';
     input.placeholder = 'seusite.com.br'; input.maxLength = 253; input.autocomplete = 'off'; input.spellcheck = false; input.inputMode = 'url';
@@ -339,7 +347,9 @@
         if (r.www) result.append(el('p', 'st-small', 'O site vai abrir em ' + r.host + '. Quem digitar só ' + r.root + ' cai no mesmo lugar.'));
         if (r.mail) result.append(el('p', '', 'Este domínio já tem e-mail. Ligar ao site troca os servidores DNS dele. Copiamos os registros que encontramos, mas combine com quem cuida do e-mail antes de trocar.'));
         result.append(T.button(r.registered ? 'Este domínio é meu, ligar ao site' : 'Já registrei, ligar ao site', add(false), 'btn btn-ghost'));
-        if (!r.registered) result.append(howToRegister(r.root), el('p', 'st-small', 'Se preferir, peça para a LKS registrar no seu nome. O pedido não gera cobrança.'), T.button('Pedir para a LKS registrar', add(true), 'btn btn-ghost'));
+        if (!r.registered && r.included) result.append(el('p', '', 'O registro por 12 meses já está incluído no que você pagou. O pedido não gera cobrança. O domínio só é seu depois que o registro for concluído, e a situação aparece aqui.'), T.button('Pedir para a LKS registrar', add(true), 'btn btn-primary'));
+        if (!r.registered && !r.included) result.append(el('p', 'pb-warn', 'Esta terminação custa mais para registrar e ainda não está à venda pela LKS. Escolha .com.br, .com, .net ou .org, ou registre você mesmo e ligue ao site.'));
+        if (!r.registered) result.append(howToRegister(r.root));
       } catch (error) { result.replaceChildren(el('p', '', error.message)); }
     });
     box.append(form);
@@ -361,7 +371,7 @@
     paid.append(el('summary', '', 'Pagamentos (' + orders.length + ')'), list);
     orders.forEach(function (o) {
       var li = el('li'), info = el('div');
-      info.append(el('strong', '', o.description + ': ' + money(o.amount_cents)), el('span', '', when(o.created_at) + ' · ' + ORDER[o.status] + (o.refunded_cents && o.status === 'aprovado' ? ' · ' + money(o.refunded_cents) + ' devolvidos' : '') + (o.period_to ? ' · vale até ' + date(o.period_to) : '') + ' · pedido ' + o.id.slice(0, 8)));
+      info.append(el('strong', '', o.description + ': ' + money(o.amount_cents)), el('span', '', when(o.created_at) + ' · ' + ORDER[o.status] + (o.refunded_cents && o.status === 'aprovado' ? ' · ' + money(o.refunded_cents) + ' devolvidos' : '') + (o.period_to ? ' · hospedagem até ' + date(o.period_to) : '') + (o.domain_to ? ' · domínio até ' + date(o.domain_to) : '') + ' · pedido ' + o.id.slice(0, 8)));
       var ask = asked.find(function (r) { return r.order_id === o.id; });
       if (ask) info.append(el('span', '', ask.status === 'aberto' ? 'Devolução pedida em ' + date(ask.created_at) + ', em análise.' : ask.status === 'devolvido' ? 'Devolução aprovada.' : 'Devolução não aprovada: ' + ask.answer));
       li.append(info);
@@ -390,7 +400,7 @@
   async function open(project, after) {
     config = await N.setup();
     if (dialog) dialog.close();
-    id = project; data = null; orders = []; renewal = null; asked = []; renewing = false; slugOpen = false; plan = 'mensal'; watch = 0;
+    id = project; data = null; orders = []; renewal = null; domainRenewal = null; asked = []; renewing = false; slugOpen = false; plan = 'mensal'; watch = 0;
     var box = el('dialog', 'st-dialog pb'), head = el('div', 'st-dialog-head');
     dialog = box;
     body = el('div', 'st-dialog-body');
@@ -408,7 +418,7 @@
     document.body.append(box);
     box.showModal();
     await run('Buscando a situação do site...', reload);
-    if (data && data.site.plan) { plan = data.site.plan; draw(); }
+    if (data && data.site.plan) draw();
     if (data && after) await after();
   }
   /* Do construtor: salva o que está na tela e abre a publicação. */

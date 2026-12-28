@@ -22,7 +22,7 @@ with Plataforma() as P, sync_playwright() as pw:
     # cliente com plano de domínio
     pg = page(b, P); login(pg, 'ana@teste.dev'); new_site(pg); pg.click('[data-a="publicar"]'); pg.wait_for_selector('#pb-slug'); pg.fill('#pb-slug', 'flor-bela'); until(pg, "() => document.querySelector('.pb').textContent.includes('Livre: ')"); pg.click('text=Usar este endereço'); pg.wait_for_selector('.pb-url')
     check('sem plano de domínio, a parte 4 não aparece', '4. Domínio próprio' not in pg.inner_text('.pb'))
-    pid = P.cmd('sql', 'select id from public.lks_projects'); P.cmd('pay', pid); P.cmd('sql', "update public.lks_sites set plan='dominio'")
+    pid = P.cmd('sql', 'select id from public.lks_projects'); P.cmd('pay', pid); P.cmd('sql', "update public.lks_sites set domain_until=now()+interval '1 year'")
     pg.click('.pb [aria-label="Fechar"]'); pg.click('[data-a="publicar"]'); pg.wait_for_selector('#pb-domain')
     pg.fill('#pb-domain', 'nada'); pg.click('text=Consultar'); until(pg, "() => document.querySelector('.pb').textContent.includes('não é válido')"); check('domínio inválido explica', True)
     pg.fill('#pb-domain', 'https://florbela.com.br/'); pg.click('text=Consultar'); pg.wait_for_selector('text=Já registrei, ligar ao site')

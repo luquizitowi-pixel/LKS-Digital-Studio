@@ -83,7 +83,7 @@ async function start({ env = {} } = {}) {
       return { status: r.status, json: await r.json() };
     },
     /* Atalho só dos testes do motor: marca o plano como pago direto no banco */
-    pay: (id, plan = 'mensal') => db.sql(`update public.lks_sites set status = case when status in ('nao_publicado','aguardando_pagamento') then 'pago' else status end, plan='${plan}', setup_paid_at=now(), paid_until=now()+interval '1 month' where project_id='${id}'`),
+    pay: (id, plan = 'mensal') => db.sql(`update public.lks_sites set status = case when status in ('nao_publicado','aguardando_pagamento') then 'pago' else status end, plan='mensal', setup_paid_at=now(), paid_until=now()+interval '1 month', domain_off=false, domain_until=${plan === 'dominio' ? "now()+interval '1 year'" : 'null'} where project_id='${id}'`),
     site: (id) => db.one(`select * from public.lks_sites where project_id='${id}'`),
     /* O dono troca os servidores DNS no serviço de registro. on = false: volta para os de lá. */
     point: (root, on = true) => { dns.zone[root] = { ...dns.zone[root], NS: on ? cf.NS : ['a.auto.dns.br', 'b.auto.dns.br'] }; },
