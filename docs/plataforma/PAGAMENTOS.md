@@ -115,6 +115,8 @@ Em `teste.lksdigital.com.br`, o servidor pergunta ao Mercado Pago (`/users/me`) 
 
 Tarifas públicas para receber Pix, consultadas em 28/12/2026. As do seu contrato podem ser outras.
 
+A do Mercado Pago veio de sites de terceiros: a página oficial recusou a consulta. **Confira na conta antes de vender.** Efí, Woovi e Asaas foram lidas nas páginas oficiais; a do Asaas é ambígua sobre qual valor vale hoje.
+
 | | Tarifa | Pix de R$ 14,90 | R$ 74,80 | R$ 224,70 | Um cliente no 1º ano (R$ 238,70) |
 |---|---|---|---|---|---|
 | **Mercado Pago (em uso)** | 0,99% | R$ 0,15 | R$ 0,74 | R$ 2,22 | R$ 2,39 |
