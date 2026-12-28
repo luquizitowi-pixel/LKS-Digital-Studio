@@ -4,13 +4,21 @@ Preços consultados em dezembro de 2026, por busca nas páginas oficiais. **Conf
 
 ## Fixo por mês: R$ 0
 
-Tudo o que a LKS usa cabe em plano grátis que aceita uso comercial. Nenhum pede cartão.
+Tudo o que a LKS usa cabe em plano grátis. Nenhum pede cartão.
+
+**Uso comercial, conferido nas páginas oficiais em 28/12/2026:**
+
+- **Vercel Hobby: não serve.** "You shall only use the Services under a Hobby plan for your personal or non-commercial use" ([termos](https://vercel.com/legal/terms), seção 4). O Pro custa US$ 20 por mês.
+- **Cloudflare, site da LKS:** a página do [plano grátis](https://www.cloudflare.com/plans/free/) cita loja virtual entre os usos, e nenhum termo lido proíbe uso comercial.
+- **Cloudflare, sites dos clientes: sem confirmação expressa.** Os [termos](https://www.cloudflare.com/terms/), seção 2.2.1(a), proíbem vender acesso aos serviços a terceiros sem permissão por escrito. O cliente da LKS não recebe acesso à Cloudflare, mas os termos não dizem se hospedar o site dele conta. **Pedir a confirmação por escrito antes de vender.** O plano pago Workers for Platforms (US$ 25 por mês) é feito para clientes finais.
+- **Cartão:** a seção 2.2.1(h) proíbe coletar dados de cartão em site no plano grátis. A LKS só usa Pix e não pede cartão.
+- Os termos da Cloudflare mudam em 15/01/2027. As duas regras acima continuam.
 
 | Serviço | Grátis até | Ao passar do limite |
 |---|---|---|
 | Cloudflare Workers (LKS, sites e fila) | 100 mil acessos por dia; 10 milésimos de segundo por pedido | Para até o dia virar. Sem cobrança |
-| Cloudflare D1 (arquivos dos sites) | 500 MB por banco | Recusa gravar. A LKS para em 450 MB |
-| Cloudflare DNS e certificados | Sem limite de acessos | |
+| Cloudflare D1 (arquivos dos sites) | 500 MB por banco e 5 GB na conta; 5 milhões de linhas lidas e 100 mil gravadas por dia | Recusa gravar. A LKS para em 450 MB |
+| Cloudflare DNS, certificados e tráfego | Sem cobrança por tráfego | Pode limitar quem serve muito vídeo ou arquivo grande |
 | Supabase Free | 500 MB de banco, 5 GB de saída por mês | Só leitura, ou pausa. Sem cobrança |
 | Resend Free | 100 e-mails por dia, 3 mil por mês, 1 domínio | O resto espera a vez |
 | Pexels | 200 buscas por hora | Site sai com ilustração |
