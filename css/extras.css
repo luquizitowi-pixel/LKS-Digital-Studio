@@ -457,4 +457,7 @@ html:not(.reduce-motion) .lks-block.mv-in .lks-chips>button:nth-child(2){animati
 @keyframes rt-pick{from{outline-color:transparent;outline-offset:14px}}
 @keyframes rt-glint{0%{transform:none;opacity:0}20%,80%{opacity:1}to{transform:translateX(122.2%);opacity:0}}
 /* a argola para de ser animada quando sai da tela */
-.ring3d.is-off img{animation-play-state:paused}
+.ring3d.is-off img,html.intro-active .ring3d img{animation-play-state:paused}
+/* a demonstração entra antes da lista por script: a lista só aparece depois, para não saltar (aparece sozinha se o script falhar) */
+.has-js:not(.mv-pronto) .hero+.container{visibility:hidden;animation:mvReserva 0s 4s forwards}
+@keyframes mvReserva{to{visibility:visible}}

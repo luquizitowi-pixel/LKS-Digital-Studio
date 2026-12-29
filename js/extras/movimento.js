@@ -76,6 +76,7 @@
   var READY = 5, LAST = STEPS.length - 1;
   var list = document.querySelector('#view-inicio .index-list');
   if (list) { demo(list.parentNode); path(list.parentNode); }
+  root.classList.add('mv-pronto');
 
   function drawing(paths) {
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');

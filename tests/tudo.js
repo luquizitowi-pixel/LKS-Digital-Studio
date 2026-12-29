@@ -12,7 +12,7 @@ const MOTOR = process.env.LKS_MOTOR === 'cloudflare' ? { NODE_OPTIONS: `-r ${pat
 
 /* [nome, comando, servidores próprios, sozinha: não divide a máquina com ninguém] */
 const SUITES = [
-  ['api', 'node tests/api.test.js'], ['auth', 'node tests/plano-02-auth.test.js'], ['ensaio_ia', 'node scripts/testar-ia.js --ensaio'], ['design', 'node tests/design.test.js'], ['deploy', 'node tests/deploy.test.js'], ['estrutura', 'bash scripts/testar.sh .'],
+  ['api', 'node tests/api.test.js'], ['auth', 'node tests/plano-02-auth.test.js'], ['ensaio_ia', 'node scripts/testar-ia.js --ensaio'], ['design', 'node tests/design.test.js'], ['deploy', 'node tests/deploy.test.js'], ['versoes', 'node scripts/versoes.js --conferir'], ['estrutura', 'bash scripts/testar.sh .'],
   ...['banco', 'ia', 'projetos', 'publicacao', 'pagamentos', 'modelos', 'comercial', 'dominios', 'equipe', 'seguranca', 'painel', 'backup', 'conta', 'loja'].map((n) => [n, `node tests/plataforma/${n}.test.js`]),
   ['nuvem', 'node tests/plataforma/nuvem.test.js', 0, true], /* sozinha: confere a pasta nuvem/publico, que cada suíte no motor da Cloudflare refaz ao ligar */
   ['conectar', 'node tests/plataforma/conectar.test.js', 0, true], /* sozinha: usa a mesma pasta nuvem/publico */

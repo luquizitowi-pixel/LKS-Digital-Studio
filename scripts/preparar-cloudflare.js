@@ -23,7 +23,8 @@ function patterns(source) {
 }
 function headers() {
   const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers;
-  return `${rules.flatMap((r) => patterns(r.source).map((p) => [p, ...r.headers.map((h) => `  ${h.key}: ${h.value}`)].join('\n'))).join('\n\n')}\n`;
+  /* regras com condição (has) não têm tradução em _headers: aplicadas sem a condição, guardariam o arquivo errado */
+  return `${rules.filter((r) => !r.has).flatMap((r) => patterns(r.source).map((p) => [p, ...r.headers.map((h) => `  ${h.key}: ${h.value}`)].join('\n'))).join('\n\n')}\n`;
 }
 
 /**

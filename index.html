@@ -34,18 +34,19 @@
   <link rel="preload" href="assets/fonts/InterDisplay-Light.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/logo-lks.webp" as="image" type="image/webp">
-  <link rel="preload" href="assets/argola-lks.webp" as="image" type="image/webp">
-  <script src="js/boot.js?v=3"></script>
-  <link rel="stylesheet" href="css/styles.css?v=11">
-  <noscript><link rel="stylesheet" href="css/noscript.css"></noscript>
-<link rel="stylesheet" href="css/extras.css?v=19">
-  <link rel="stylesheet" href="css/estudio.css?v=10">
-<link rel="stylesheet" href="css/cenas.css?v=5">
-<link rel="stylesheet" href="css/equipe.css?v=4">
-<link rel="stylesheet" href="css/site.css?v=13">
-  <link rel="stylesheet" href="css/plataforma.css?v=12">
-  <link rel="stylesheet" href="css/tema.css?v=3">
-  <link rel="stylesheet" href="css/conta.css?v=2">
+  <link rel="preload" href="assets/argola-lks.webp" imagesrcset="assets/argola-lks-640.webp 640w, assets/argola-lks-760.webp 760w, assets/argola-lks.webp 950w" imagesizes="(min-width: 1000px) min(56vw, 120vh, 1000px), (max-width: 820px) min(100vw, 640px), 78vw" as="image" type="image/webp" fetchpriority="high">
+  <script src="js/boot.js?v=d8f068f6"></script>
+  <link rel="stylesheet" href="css/styles.css?v=0637d686">
+  <noscript><link rel="stylesheet" href="css/noscript.css?v=6673acb3"></noscript>
+<link rel="stylesheet" href="css/extras.css?v=2a13cd8d">
+  <link rel="stylesheet" href="css/estudio.css?v=b5033998">
+<link rel="stylesheet" href="css/cenas.css?v=1cb1f14a">
+<link rel="stylesheet" href="css/equipe.css?v=2b108c3a">
+<!-- Desenho dos sites criados: não aparece na primeira tela, então não segura a pintura (js/estilos.js liga). -->
+<link rel="stylesheet" href="css/site.css?v=c11352de" media="print" data-tardio>
+  <link rel="stylesheet" href="css/plataforma.css?v=37e07c6d">
+  <link rel="stylesheet" href="css/tema.css?v=5f882f9f">
+  <link rel="stylesheet" href="css/conta.css?v=9e28f3dd">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -156,7 +157,7 @@
       <div class="hero-art" aria-hidden="true">
         <div class="ring3d">
           <picture>
-            <source srcset="assets/argola-lks.webp" type="image/webp">
+            <source srcset="assets/argola-lks-640.webp 640w, assets/argola-lks-760.webp 760w, assets/argola-lks.webp 950w" sizes="(min-width: 1000px) min(56vw, 120vh, 1000px), (max-width: 820px) min(100vw, 640px), 78vw" type="image/webp">
             <img src="assets/argola-lks.png" alt="" width="950" height="890" fetchpriority="high" decoding="async">
           </picture>
         </div>
@@ -696,45 +697,46 @@
   </div>
 </footer>
 
-<script src="js/config.js?v=14" defer></script>
-<script src="js/app.js?v=7" defer></script>
-<script src="js/site-projeto.js?v=11" defer></script>
-<script src="js/site-modelos.js?v=4" defer></script>
-<script src="js/site-renderer.js?v=16" defer></script>
-<script src="js/site-pagina.js?v=3" defer></script>
-<script src="js/estudio/tela.js?v=3" defer></script>
-<script src="js/estudio/memoria.js?v=2" defer></script>
-<script src="js/estudio/anexos.js?v=2" defer></script>
-<script src="js/estudio/voz.js?v=1" defer></script>
-<script src="js/estudio/arquivo.js?v=6" defer></script>
-<script src="js/estudio/loja.js?v=1" defer></script>
-<script src="js/estudio/regras.js?v=1" defer></script>
-<script src="js/estudio/guiado.js?v=6" defer></script>
-<script src="js/builder.js?v=20" defer></script>
-<script src="js/estudio/painel.js?v=6" defer></script>
-<script src="js/estudio/catalogo.js?v=9" defer></script>
-<script src="js/auth-config.js?v=2" defer></script>
-<script src="js/auth-client.js?v=8" defer></script>
-<script src="js/account.js?v=5" defer></script>
-<script src="js/extras/compartilhar.js" defer></script>
-<script src="js/extras/ideias.js?v=5" defer></script>
-<script src="js/extras/menu.js" defer></script>
-<script src="js/extras/topo.js?v=4" defer></script>
-<script src="js/extras/fundo.js?v=3" defer></script>
-<script src="js/extras/barra.js?v=5" defer></script>
-<script src="js/extras/orcamento.js?v=2" defer></script>
-<script src="js/extras/perguntas.js?v=5" defer></script>
-<script src="js/extras/movimento.js?v=8" defer></script>
-<script src="js/extras/cenas.js?v=6" defer></script>
-<script src="js/estudio/codigo.js?v=1" defer></script>
-<script src="js/extras/oferta.js?v=4" defer></script>
-<script src="js/extras/previa.js?v=15" defer></script>
-<script src="js/plataforma/nuvem.js?v=6" defer></script>
-<script src="js/plataforma/publicar.js?v=16" defer></script>
-<script src="js/plataforma/loja.js?v=1" defer></script>
-<script src="js/plataforma/projetos.js?v=5" defer></script>
-<script src="js/plataforma/conta.js?v=7" defer></script>
-<script src="js/account-auth.js?v=9" defer></script>
-<script src="js/vitrine.js?v=4" defer></script>
+<script src="js/estilos.js?v=571fcd31" defer></script>
+<script src="js/config.js?v=ec91a523" defer></script>
+<script src="js/app.js?v=52ad86e6" defer></script>
+<script src="js/site-projeto.js?v=356e032a" defer></script>
+<script src="js/site-modelos.js?v=df836266" defer></script>
+<script src="js/site-renderer.js?v=3c88c99c" defer></script>
+<script src="js/site-pagina.js?v=6b17bea7" defer></script>
+<script src="js/estudio/tela.js?v=63760e3a" defer></script>
+<script src="js/estudio/memoria.js?v=aba1edfd" defer></script>
+<script src="js/estudio/anexos.js?v=1a6de28a" defer></script>
+<script src="js/estudio/voz.js?v=48b68ffb" defer></script>
+<script src="js/estudio/arquivo.js?v=ed5255eb" defer></script>
+<script src="js/estudio/loja.js?v=8459271b" defer></script>
+<script src="js/estudio/regras.js?v=92e994b3" defer></script>
+<script src="js/estudio/guiado.js?v=686b3727" defer></script>
+<script src="js/builder.js?v=ba35ece7" defer></script>
+<script src="js/estudio/painel.js?v=5923f893" defer></script>
+<script src="js/estudio/catalogo.js?v=8b4f7a84" defer></script>
+<script src="js/auth-config.js?v=a043edde" defer></script>
+<script src="js/auth-client.js?v=feae2085" defer></script>
+<script src="js/account.js?v=b0d8246e" defer></script>
+<script src="js/extras/compartilhar.js?v=0941ab6a" defer></script>
+<script src="js/extras/ideias.js?v=7845c4d3" defer></script>
+<script src="js/extras/menu.js?v=d6f6b8c1" defer></script>
+<script src="js/extras/topo.js?v=258065fe" defer></script>
+<script src="js/extras/fundo.js?v=93b2f314" defer></script>
+<script src="js/extras/barra.js?v=9d61b185" defer></script>
+<script src="js/extras/orcamento.js?v=ee9f1fd9" defer></script>
+<script src="js/extras/perguntas.js?v=cf9d30f1" defer></script>
+<script src="js/extras/movimento.js?v=3b1c7d93" defer></script>
+<script src="js/extras/cenas.js?v=df8e4fc2" defer></script>
+<script src="js/estudio/codigo.js?v=03c4b77f" defer></script>
+<script src="js/extras/oferta.js?v=5c106513" defer></script>
+<script src="js/extras/previa.js?v=9b0095ed" defer></script>
+<script src="js/plataforma/nuvem.js?v=f5ce0e75" defer></script>
+<script src="js/plataforma/publicar.js?v=5a466e22" defer></script>
+<script src="js/plataforma/loja.js?v=8d0e4d14" defer></script>
+<script src="js/plataforma/projetos.js?v=bee0cfb1" defer></script>
+<script src="js/plataforma/conta.js?v=77e8c406" defer></script>
+<script src="js/account-auth.js?v=05c3f6d7" defer></script>
+<script src="js/vitrine.js?v=aa1188e0" defer></script>
 </body>
 </html>
