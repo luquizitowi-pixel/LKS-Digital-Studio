@@ -41,25 +41,26 @@
 
   /* Animações contínuas só rodam enquanto estão na tela: poupam a bateria. */
   if ('IntersectionObserver' in window) {
-    var watch = new IntersectionObserver(function (list) { list.forEach(function (x) { x.target.classList.toggle('cn-on', x.isIntersecting); }); }, { threshold: 0.25 });
+    var watch = new IntersectionObserver(function (list) { list.forEach(function (x) { x.target.classList.toggle('cn-on', x.isIntersecting); }); });
     all('.cn-art,.sp-art,.st-hello,.acc-id').forEach(function (n) { watch.observe(n); });
   }
-  /* Enquanto a pessoa rola a página, os desenhos esperam: a rolagem tem prioridade. */
-  var resting = null, wakeUp = null;
-  function resume() { resting.forEach(function (n) { n.classList.remove('cn-rest'); }); resting = null; }
-  addEventListener('scroll', function () {
-    if (!resting) { resting = all('.view.is-active :is(.cn-on,.mv-stage)'); resting.forEach(function (n) { n.classList.add('cn-rest'); }); }
-    clearTimeout(wakeUp); wakeUp = setTimeout(resume, 160);
-  }, { passive: true });
-
-  /* Luz que acompanha o dedo ou o mouse nos cartões. */
-  document.addEventListener('pointermove', function (e) {
+  /* Luz que acompanha o mouse nos cartões; no toque, acende onde o dedo encostou.
+     Arrastar o dedo é rolagem: nada é redesenhado durante o gesto. */
+  var light = null, drawing = 0;
+  function shine() {
+    drawing = 0;
+    var b = light.card.getBoundingClientRect();
+    light.card.style.setProperty('--x', light.x - b.left + 'px');
+    light.card.style.setProperty('--y', light.y - b.top + 'px');
+  }
+  function aim(e) {
+    if (e.type === 'pointermove' && e.pointerType === 'touch') return;
     var card = e.target.closest && e.target.closest('.cn-card,.assistant-card,.acc-stat,.acc-id,.of-card,.of-site');
     if (!card || still()) return;
-    var b = card.getBoundingClientRect();
-    card.style.setProperty('--x', e.clientX - b.left + 'px');
-    card.style.setProperty('--y', e.clientY - b.top + 'px');
-  }, { passive: true });
+    light = { card: card, x: e.clientX, y: e.clientY };
+    if (!drawing) drawing = requestAnimationFrame(shine); /* uma medição por quadro */
+  }
+  ['pointermove', 'pointerdown'].forEach(function (k) { document.addEventListener(k, aim, { passive: true }); });
 
   /* A marca prateada desliza até a aba escolhida. */
   function glide(list) {
