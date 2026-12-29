@@ -14,8 +14,10 @@
   function measure() { max = document.documentElement.scrollHeight - innerHeight; update(); }
   /* some enquanto passa por cima dos valores dos planos; volta logo depois */
   function onPrices() {
+    var prices = document.querySelectorAll('.view.is-active :is(.of-card, .of-resumo, .of-table)');
+    if (!prices.length) return false; /* fora dos planos não há o que medir a cada quadro */
     var style = getComputedStyle(btn), size = 48, right = innerWidth - parseFloat(style.right), bottom = innerHeight - parseFloat(style.bottom);
-    return [].some.call(document.querySelectorAll('.of-card, .of-resumo, .of-table'), function (el) {
+    return [].some.call(prices, function (el) {
       var r = el.getBoundingClientRect();
       return r.width && r.right > right - size && r.left < right && r.bottom > bottom - size && r.top < bottom;
     });

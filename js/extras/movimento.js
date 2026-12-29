@@ -58,6 +58,7 @@
   }
   function ask() { if (!queued && document.body.classList.contains('view-inicio')) { queued = true; requestAnimationFrame(turn); } }
   if (ring) {
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (l) { ring.classList.toggle('is-off', !l[l.length - 1].isIntersecting); }).observe(ring);
     addEventListener('scroll', ask, { passive: true });
     new MutationObserver(ask).observe(root, { attributes: true, attributeFilter: ['class'] }); /* ligar "reduzir movimento" endireita a argola na hora */
     if (matchMedia('(hover: hover) and (pointer: fine)').matches) addEventListener('pointermove', function (e) { px = e.clientX / innerWidth - 0.5; py = e.clientY / innerHeight - 0.5; ask(); }, { passive: true });
