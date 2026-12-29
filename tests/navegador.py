@@ -1,5 +1,6 @@
 """Funções comuns dos testes do construtor no navegador."""
 import base64, os, time
+import pronto  # noqa: F401 (espera o site terminar de ligar)
 
 OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
 B = f'http://localhost:{3200 + OFFSET}/'

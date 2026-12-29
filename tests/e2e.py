@@ -1,5 +1,6 @@
 """Testes de navegador (Playwright/Chromium). Uso: node tests/e2e-servers.js & python3 tests/e2e.py"""
 import os, re, sys, urllib.request
+import pronto  # noqa: F401 (espera o site terminar de ligar)
 from playwright.sync_api import sync_playwright, expect
 
 OFFSET = int(os.environ.get('E2E_OFFSET', '0'))
