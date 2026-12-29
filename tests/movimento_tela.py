@@ -19,6 +19,16 @@ def open_page(browser, **options):
     return pg
 
 
+def moves(pg):
+    """Esconde o conteúdo e compara duas fotos do fundo: ele tem de estar se mexendo."""
+    hide = "v => document.querySelectorAll('body>*:not(.lks-bg)').forEach(n => n.style.visibility = v)"
+    pg.evaluate(hide, 'hidden')
+    pg.wait_for_timeout(1500)  # o conteúdo ainda some aos poucos
+    a = pg.screenshot(); pg.wait_for_timeout(1500); b = pg.screenshot()
+    pg.evaluate(hide, '')
+    return a != b
+
+
 def walk(pg):
     """Desce a página inteira, como faria o visitante."""
     for y in range(0, pg.evaluate('document.documentElement.scrollHeight'), 450):
@@ -85,14 +95,15 @@ with sync_playwright() as pw:
 
     LIVE = "q => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().duration > 1000 && a.effect.target.matches(q)).length"
     calm = open_page(browser, reduced_motion='reduce')
-    check('"Reduzir Movimento" do iPhone: fundo, reflexo e argola continuam vivos', calm.evaluate(LIVE, '.lks-smoke') == 3 and calm.evaluate(LIVE, '.lks-dust') == 2 and calm.evaluate(LIVE, '.lks-shine, .lks-shine canvas') == 4 and calm.evaluate(LIVE, '.ring3d img') == 1)
+    calm.wait_for_timeout(600)
+    check('"Reduzir Movimento" do iPhone: fundo, reflexo e argola continuam vivos', moves(calm) and calm.evaluate(LIVE, '.ring3d img') == 1)
     check('e nada fica escondido esperando a rolagem', calm.evaluate(HIDDEN, 'inicio') == 0)
     calm.evaluate("scrollTo({ top: 500, behavior: 'instant' })"); calm.wait_for_timeout(150)
     check('mas a argola não corre com a página', calm.evaluate("document.querySelector('.ring3d').style.transform") == '')
     calm.evaluate("document.querySelector('.mv-stage').scrollIntoView({ block: 'center', behavior: 'instant' })"); until(calm, f"Number({STEP}) > 0 && Number({STEP}) < 7", limit=10); check('a demonstração roda e pode ser pausada', calm.is_visible('.mv-pause'))
     calm.evaluate("location.hash = 'servicos'"); until(calm, "document.querySelector('.view.is-active').id === 'view-servicos'")
     calm.evaluate("document.querySelector('.cn-art').scrollIntoView({ block: 'center', behavior: 'instant' })"); until(calm, f"({LIVE})('.cn-art *') > 0"); check('os desenhos se movem, e a troca de aba não desliza', calm.evaluate("getComputedStyle(document.querySelector('#view-servicos>.page')).animationName") == 'none')
-    calm.evaluate("document.documentElement.classList.add('reduce-motion')"); check('"Reduzir animações", na conta, para tudo', calm.evaluate("document.getAnimations().filter(a => a.effect.getComputedTiming().iterations === Infinity && a.playState === 'running').length") == 0)
+    calm.evaluate("document.documentElement.classList.add('reduce-motion')"); calm.wait_for_timeout(600); check('"Reduzir animações" também para o fundo', not moves(calm)); check('"Reduzir animações", na conta, para tudo', calm.evaluate("document.getAnimations().filter(a => a.effect.getComputedTiming().iterations === Infinity && a.playState === 'running').length") == 0)
     check('e as cenas paradas aparecem completas', calm.evaluate("[...document.querySelectorAll('.cn-art *')].every(n => getComputedStyle(n).animationName === 'none') && getComputedStyle(document.querySelector('.cn-chat .talk>g')).opacity === '1'"))
 
     pg = open_page(browser)
